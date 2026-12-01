@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  ŠABLONA STRÁNKY S TEORIÍ – Ann School (system/Sablona_material_v05.html)
+  Pro studijní materiály (<tema>_material_vXX.html) a zápisky (<tema>_zapisky_vXX.html). Návod: system/Navod_material_vXX.md.
+  Měnit se smí JEN dva bloky: „HLAVIČKA STRÁNKY“ (title, data-typ) a „OBSAH STRÁNKY“. Zbytek kontroluje Kontrola_repo
+  proti šabloně (jako u testů).
+
+  Jak stránka funguje:
+  - Obsah je rozdělený na KAPITOLY (<section class="kapitola" data-kapitola="2. Název">). Na obrazovce je vždy jen
+    jedna kapitola, mezi kapitolami se přechází časovou osou dole (kolečko = kapitola, šipky ‹ ›, „Σ Souhrn“)
+    nebo tlačítkem „Další kapitola“ na konci kapitoly.
+  - Kapitola má SEKCE – každá část, kde je něco vysvětleno (definice, pravidlo, důkaz, postup). Konec každé sekce
+    označuje <div data-porozumeni="2. Název sekce"></div>; sledovani.js do něj vloží malá tlačítka Chápu / Nechápu.
+  - Do další kapitoly se smí, až když má každá sekce všech předchozích kapitol volbu Chápu, nebo Nechápu
+    (Nechápu také pustí dál). Zpět se smí vždy. Volbu jde změnit; druhé klepnutí ji zruší a pozdější kapitoly
+    se tím znovu zamknou. Kapitola bez tlačítek (class="kapitola priloha", např. opravy oproti sešitu) se nezamyká
+    a je v časové ose jako štítek vpravo.
+  - Barvy na časové ose: bílá = neotevřená, šedá = otevřená a nerozhodnutá, zelená = všechny sekce Chápu,
+    červená = všechny sekce rozhodnuté a aspoň jedna Nechápu, poloprůhledná = zamčená. Aktuální má silný okraj.
+  - PŘESKOČENÍ (v02, T02): dokud kapitola nemá u všech sekcí volbu, je na jejím konci „Přeskočit bez volby ›“
+    (s potvrzením na místě). Přeskočená kapitola pustí dál, i když v ní volby chybí; na časové ose má značku „›“,
+    pamatuje se v prohlížeči a do výsledků jde událost „preskoceni“ (kapitola, sekce bez volby).
+  - VYZKOUŠEJ SE (v02, T02): u každé sekce vedle Chápu / Nechápu tlačítko „Vyzkoušej se“. Pod ním se plynule
+    rozbalí pole, kam žák napíše, co si zapamatoval; látka sekce (vše kromě nadpisu h3) se přitom zakryje na místě
+    (výška stránky se nemění, nic neposkočí). „Ukázat látku / Skrýt látku“ ji odkryje a zakryje, „Hotovo“ pole
+    sbalí. Text se pamatuje v prohlížeči a do výsledků jde událost „vyzkousej“ (celý text, kolikrát a jak dlouho
+    byla látka odkrytá, kolik znaků bylo napsáno před prvním odkrytím) – při Hotovo, opuštění pole, po 20 s bez
+    psaní a při odchodu ze stránky, jen když se něco změnilo. Psaní neovlivní Chápu / Nechápu ani zamykání.
+    Látka sekce = vše mezi nadpisem a <div data-porozumeni>; za data-porozumeni v sekci nic nepatří.
+    v03 (04.11.2026): místo textového pole PAPÍR jako v testu (okno 320 px, papír 820 × 1200 px se v něm posouvá
+    prstem, na okraji papíru prst posouvá stránku; pero a myš píšou; Zpět, Smazat s potvrzením na místě, 3 barvy,
+    3 tloušťky, Guma). Text z klávesnice jen po „⌨ Psát textem“. Tahy se pamatují v prohlížeči (klíč
+    annschool:papir:<sekce>|<adresa>, při plném úložišti se mažou nejstarší papíry). Do výsledků jde v události
+    „vyzkousej“ i obrázek papíru (JPEG oříznutý na tahy, jen když se papír změnil), počet tahů a tahy před prvním odkrytím.
+  - VOLNÝ PŘECHOD (v04, 09.11.2026): když má stránka v bloku OBSAH <div class="uvod" data-prechod="volny">, Chápu / Nechápu
+    je jen označení – žádná kapitola se nezamyká, „Další kapitola“ jde vždy a „Přeskočit bez volby“ se neukazuje.
+    Bez data-prechod se stránka chová jako dřív (zamykání).
+  - UMÍM / NEUMÍM A BEZ VYZKOUŠEJ SE (v05, 22.11.2026, dějepis): <div class="uvod" data-popisky="umim"> = tlačítka
+    „Umíš to? Umím / Neumím“ místo „Rozumíš tomu? Chápu / Nechápu“ (i v hláškách a souhrnu; uložené hodnoty a události
+    zůstávají chapu / nechapu, přehled výsledků se nemění); data-vyzkousej="ne" = bez tlačítka a pole „Vyzkoušej se“.
+    Atributy jdou kombinovat s data-prechod. Bez nich se stránka chová jako v04.
+  - Nová verze stránky převezme z nejvyšší starší verze volby, přeskočení, texty a otevřené kapitoly.
+  - Souhrn ukazuje stav všech sekcí; klepnutí na sekci skočí na ni.
+  - Sledování: oblast = název kapitoly (čas po kapitolách v přehledu), porozumění posílá sledovani.js.
+    Poslední otevřená kapitola a otevřené kapitoly se pamatují v prohlížeči; adresa #k3 otevře kapitolu 3.
+  - Verze v hlavičce se bere z názvu souboru (nemůže se rozejít), název z <title> (část před „ – “).
+  - Tisk: všechny kapitoly pod sebou, bez ovládání.
+-->
+<link rel="apple-touch-icon" href="../system/img/apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+  :root { --bg:#fafaf7; --paper:#fff; --text:#1d1d1b; --muted:#6b6b66; --line:#dcdcd5; --accent:#2b5cab; --mark:#fff4c2;
+    --prakticky:#eef4fb; --st-zelena:#1f8a3c; --st-cervena:#b3261e; --st-seda:#a9a9a2; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin:0; background:var(--bg); color:var(--text); font:17px/1.55 -apple-system,"Segoe UI",Roboto,sans-serif; }
+  header#panel { position:sticky; top:0; z-index:10; background:rgba(255,255,255,.97); border-bottom:1px solid var(--line);
+    padding:8px 16px; padding-top:calc(8px + env(safe-area-inset-top)); display:flex; gap:12px; align-items:center; }
+  header#panel .t { flex:1; min-width:0; font-weight:600; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header#panel .t .kap { font-weight:400; color:var(--muted); }
+  header#panel a { font-size:14px; padding:4px 10px; border-radius:8px; border:1px solid var(--accent); color:var(--accent); text-decoration:none; background:#fff; white-space:nowrap; }
+  main { max-width:860px; margin:0 auto; padding:16px 16px calc(var(--tl-h, 56px) + 40px); }
+  h1 { font-size:26px; margin:8px 0 4px; }
+  .meta { color:var(--muted); font-size:14px; }
+  section.kapitola { background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:4px 18px 14px; margin:14px 0; }
+  .js section.kapitola { display:none; }
+  .js section.kapitola.vidim { display:block; }
+  .js .uvod { display:none; } .js .uvod.vidim { display:block; }
+  h2 { font-size:21px; margin:14px 0 8px; }
+  h3 { font-size:17px; margin:18px 0 6px; color:var(--accent); }
+  .sekce { padding:2px 0 4px; scroll-margin-top:70px; }
+  .sekce + .sekce { border-top:1px dashed var(--line); margin-top:6px; }
+  .sekce.blik { animation: blik 1.4s ease-out 1; }
+  @keyframes blik { 0% { background:#fff4c2; } 100% { background:transparent; } }
+  .rule { background:var(--mark); border-radius:8px; padding:6px 12px; margin:8px 0; }
+  .prakticky { background:var(--prakticky); border-radius:8px; padding:6px 12px; margin:8px 0; }
+  .prakticky::before { content:"Na konkrétních číslech: "; font-weight:600; color:var(--accent); }
+  .ex { border-left:3px solid var(--line); padding:2px 0 2px 12px; margin:10px 0; }
+  .ex .lab { font-weight:600; }
+  .note { font-size:14px; color:var(--muted); }
+  .katex-display { overflow-x:auto; overflow-y:hidden; padding:2px 0; margin:.5em 0; }
+  .katex { font-size:1.08em; }
+  .siroke { overflow-x:auto; }
+  table.two { border-collapse:collapse; } table.two td { padding:2px 18px 2px 0; vertical-align:top; }
+  table.tab { border-collapse:collapse; margin:8px 0; } table.tab td, table.tab th { border:1px solid var(--line); padding:3px 10px; text-align:left; }
+  details { margin-top:6px; } summary { cursor:pointer; color:var(--accent); }
+  ul.fix li { margin:4px 0; }
+  svg { max-width:100%; height:auto; }
+  /* konec kapitoly: stav a přechod dál (malá tlačítka – Pouceni bod 18) */
+  .konec { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin:14px 0 2px;
+    padding-top:10px; border-top:1px solid var(--line); font-size:14px; color:var(--muted); }
+  .konec button, .sum-tab button.odkaz { font:inherit; font-size:14px; padding:4px 10px; border-radius:8px; border:1px solid var(--accent);
+    background:#fff; color:var(--accent); cursor:pointer; }
+  .konec button.dal:not(.zamceno) { background:var(--accent); color:#fff; }
+  .konec button.zamceno { opacity:.45; }
+  /* souhrn */
+  #souhrn { background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:4px 18px 14px; margin:14px 0; }
+  .js #souhrn { display:none; } .js #souhrn.vidim { display:block; }
+  .sum-kap { margin:12px 0 4px; font-weight:600; }
+  .sum-tab { width:100%; border-collapse:collapse; font-size:15px; }
+  .sum-tab td { padding:3px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .sum-tab td.st { width:7.5em; white-space:nowrap; }
+  .sum-tab button.odkaz { border:0; padding:0; text-align:left; background:none; color:var(--text); }
+  .ok { color:var(--st-zelena); font-weight:600; } .ne { color:var(--st-cervena); font-weight:600; } .nic { color:var(--muted); }
+  /* hláška */
+  #hlaska { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--tl-h, 56px) + 12px); z-index:30; max-width:92vw;
+    background:#1d1d1b; color:#fff; font-size:14px; padding:7px 14px; border-radius:10px; opacity:0; pointer-events:none; transition:opacity .25s; }
+  #hlaska.vidim { opacity:.94; }
+  /* časová osa (jako v testech) */
+  #timeline { position:fixed; left:0; right:0; bottom:0; z-index:20; background:rgba(255,255,255,.97);
+    border-top:1px solid var(--line); padding:6px 8px; padding-bottom:calc(6px + env(safe-area-inset-bottom));
+    display:flex; align-items:center; gap:8px; }
+  #tlItems { flex:1 1 auto; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; }
+  .tl-b { width:28px; height:28px; border-radius:50%; border:1.5px solid var(--line); background:#fff; color:var(--text);
+    font:600 12px/1 -apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; padding:0; flex:0 0 auto; }
+  .tl-b.st-seda { background:var(--st-seda); border-color:var(--st-seda); color:#fff; }
+  .tl-b.st-zelena { background:var(--st-zelena); border-color:var(--st-zelena); color:#fff; }
+  .tl-b.st-cervena { background:var(--st-cervena); border-color:var(--st-cervena); color:#fff; }
+  .tl-b.zamceno { opacity:.35; border-style:dashed; }
+  .tl-b.cur { border:2.5px solid var(--text); opacity:1; }
+  .tl-b.stitek { width:auto; border-radius:14px; padding:0 10px; border-color:var(--accent); color:var(--accent); font-weight:500; }
+  .tl-b.stitek.cur { background:var(--accent); color:#fff; border-color:var(--text); }
+  .tl-nav { flex:0 0 auto; display:flex; gap:6px; }
+  .tl-nav button { width:34px; height:30px; border-radius:7px; border:1px solid var(--accent); background:#fff; color:var(--accent);
+    font:700 18px/1 -apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; padding:0; }
+  .tl-nav button:disabled, .tl-nav button.zamceno { opacity:.35; }
+  .tl-b.presk { position:relative; }
+  .tl-b.presk::after { content:"›"; position:absolute; right:-6px; top:-7px; width:15px; height:15px; border-radius:50%;
+    background:var(--accent); color:#fff; font:700 11px/14px -apple-system,"Segoe UI",Roboto,sans-serif; text-align:center; }
+  .konec .potvrd { color:var(--text); }
+  .konec button.presk { border-color:var(--line); color:var(--muted); }
+  /* Vyzkoušej se (v02): pole pod Chápu / Nechápu, látka sekce se zakryje na místě (výška se nemění) */
+  .sekce .porozumeni { flex-wrap:wrap; }
+  .porozumeni button.vyz { border-color:var(--accent); color:var(--accent); }
+  .porozumeni button.vyz.on { background:var(--accent); color:#fff; }
+  .latka { position:relative; }
+  .latka.skryta > * { visibility:hidden; }
+  .latka.skryta::after { content:"Látka je skrytá – zkus si ji vybavit. Když nevíš, klepni dole na „Ukázat látku“.";
+    position:absolute; inset:0; display:flex; align-items:flex-start; justify-content:center; text-align:center;
+    padding:14px 12px; border:1.5px dashed var(--line); border-radius:8px; background:var(--bg); color:var(--muted); font-size:14px; }
+  main { overflow-anchor:none; }        /* prohlížeč nesmí při rozbalení pole posouvat stránku (scroll anchoring) */
+  .vyz-box { overflow:hidden; height:0; transition:height .4s ease-in-out; }
+  .vyz-box[hidden] { display:none; }
+  .vyz-in { padding:2px 0 8px; }
+  .vyz-papir { border:1px solid var(--line); border-radius:8px; background:#fff; overflow:hidden;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  .vp-bar { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; padding:4px 6px; border-bottom:1px solid #ecece6; font-size:12px; color:#9a9a93; }
+  .vp-bar button { font:inherit; font-size:12px; padding:2px 7px; border-radius:6px; border:1px solid var(--line); background:#fff; color:var(--text); cursor:pointer; }
+  .vp-bar button.on { border-color:var(--text); }
+  .vp-bar .vp-barva { width:20px; height:20px; padding:0; border-radius:50%; border:3px solid transparent; background-clip:padding-box; }
+  .vp-bar .vp-barva.on { border-color:var(--text); }
+  .vp-bar .vp-tl { width:28px; height:22px; padding:0 5px; display:inline-flex; align-items:center; }
+  .vp-bar .vp-tl i { display:block; width:100%; background:var(--text); border-radius:3px; }
+  .vp-bar .vp-guma.on { background:var(--text); color:#fff; }
+  .vp-sep { width:1px; height:18px; background:var(--line); margin:0 2px; }
+  .vp-tip { flex:1 1 12em; margin-left:4px; }
+  .vp-view { height:320px; overflow:auto; overscroll-behavior:contain; touch-action:none; }
+  .vp-view canvas { display:block; background-color:#fff;
+    background-image:linear-gradient(#edf1f6 1px, transparent 1px), linear-gradient(90deg, #edf1f6 1px, transparent 1px);
+    background-size:24px 24px; }
+  .vyz-box textarea[hidden] { display:none; }
+  .vyz-box textarea { display:block; width:100%; margin-top:6px; min-height:4.6em; max-height:60vh; resize:none; overflow-y:auto;
+    font:16px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text); background:#fff;
+    border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  .vyz-box textarea:focus { outline:none; border-color:var(--accent); }
+  .vyz-lista { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px 8px; margin-top:6px; font-size:13px; color:var(--muted); }
+  .vyz-lista .info { margin-right:auto; }
+  @media (max-width:600px) { .vyz-lista .info { flex-basis:100%; min-height:1.6em; } }
+  .vyz-lista button { font:inherit; font-size:13px; line-height:1.2; padding:3px 10px; border-radius:12px; border:1px solid var(--accent);
+    background:#fff; color:var(--accent); cursor:pointer; }
+  .vyz-lista button.hotovo { background:var(--accent); color:#fff; }
+  @media (prefers-reduced-motion: reduce) { .vyz-box { transition:none; } }
+  @media print {
+    .vyz-box, .porozumeni button.vyz { display:none !important; }
+    .latka.skryta > * { visibility:visible; } .latka.skryta::after { display:none; }
+    #timeline, #hlaska, .konec, #souhrn, header#panel a { display:none !important; }
+    .js section.kapitola, .js .uvod { display:block !important; }
+    section.kapitola { break-before:page; border:0; }
+    main { padding-bottom:0; }
+  }
+</style>
+<!-- ===== HLAVIČKA STRÁNKY (měň jen title a data-typ) ===== -->
+<title>Číselné soustavy podle hodiny – zápisky</title>
+<script src="../system/lib/zaznam.js"></script>
+<script src="../system/lib/sledovani.js" data-typ="zapisky-hodina"></script>
+<!-- ===== KONEC HLAVIČKY ===== -->
+</head>
+<body>
+<script>document.documentElement.classList.add("js");</script>
+<header id="panel"><span class="t" id="nazev">…</span><a href="../">Rozcestník</a></header>
+<main id="obsah">
+<!-- ===== OBSAH STRÁNKY =====
+  Pravidla (Navod_material kap. 3):
+  - nahoře <div class="uvod"> s <h1> a krátkým popisem (ukáže se nad první kapitolou);
+    <div class="uvod" data-prechod="volny"> = kapitoly se nezamykají, Chápu / Nechápu je jen označení (v04),
+  - každá kapitola: <section class="kapitola" data-kapitola="N. Název"> s <h2>N. Název</h2>,
+  - každá sekce: <div class="sekce"> … <div data-porozumeni="N. Název sekce"></div></div>; název začíná číslem kapitoly,
+    je jednoznačný a nemění se mezi verzemi (podle něj přehled spojuje volby),
+  - u každé definice nebo pravidla zapsaného značkami příklad na konkrétních číslech: <div class="prakticky">…</div>,
+  - řešené příklady patří do sekce, ke které se vztahují (bez vlastních tlačítek),
+  - opravy oproti sešitu do poslední kapitoly <section class="kapitola priloha" data-kapitola="Opravy oproti sešitu">,
+  - vzorce: LaTeX $…$ a $$…$$, pak node system/Vzorce_v01.js <soubor> (předem vyrenderuje KaTeX),
+  - vlastní styly stránky smí být v <style> uvnitř tohoto bloku.
+-->
+<style>
+  /* ---------- vlastní styly stránky (standardní vzhled, bez rámečků) ---------- */
+  .zivot { border-left:3px solid var(--accent); padding:2px 0 2px 12px; margin:10px 0; }
+  .zivot b:first-child { color:var(--accent); }
+  .povzbuzeni { margin:10px 0; font-weight:600; color:var(--accent); }
+  .pozor { border-left:3px solid var(--st-cervena); padding:2px 0 2px 12px; margin:10px 0; }
+  .pozor::before { content:"Pozor: "; font-weight:700; color:var(--st-cervena); }
+  .navic { border-left:3px dotted var(--muted); padding:2px 0 2px 12px; margin:10px 0; }
+  .navic::before { content:"Navíc oproti prezentaci: "; font-weight:600; color:var(--muted); }
+  .slajd { color:var(--muted); font-size:14px; margin:2px 0 8px; }
+  ol.postup { margin:6px 0; padding-left:1.4em; } ol.postup li { margin:3px 0; }
+  table.tab th { background:#f1f1ea; font-weight:600; }
+  table.tab td.c, table.tab th.c { text-align:center; }
+  table.tab td.v { text-align:center; font-weight:700; color:var(--accent); }
+  table.tab tr.zv td { background:#eef3fb; }
+  /* řada číslic s hodnotami míst: nahoře hodnota místa, dole číslice; jednička je zvýrazněná */
+  .bity { display:flex; flex-wrap:wrap; gap:4px; margin:10px 0; align-items:flex-end; }
+  .bity .b { display:flex; flex-direction:column; align-items:center; min-width:44px; padding:0; border:0; background:none; font:inherit; color:inherit; }
+  .bity .b .h { font-size:13px; color:var(--muted); line-height:1.5; }
+  .bity .b .c { width:100%; min-width:40px; text-align:center; font-size:21px; font-weight:700; line-height:1.9; border:1.5px solid var(--line); border-radius:8px; background:#fff; color:var(--muted); }
+  .bity .b.on .c { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .bity .b.on .h { color:var(--accent); font-weight:700; }
+  .bity .mez { width:10px; }
+  .bity.male .b { min-width:34px; } .bity.male .b .c { min-width:30px; font-size:18px; }
+  .bity.klik .b { cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .hra { margin:10px 0; } .hra-vys { font-weight:600; min-height:1.6em; }
+  .vysl { font-weight:700; color:var(--accent); }
+  /* počítání pod sebou */
+  table.cis { border-collapse:collapse; margin:10px 0; font-variant-numeric:tabular-nums; }
+  table.cis td { padding:2px 9px; text-align:center; min-width:1.9em; font-size:19px; }
+  table.cis td.pop { text-align:left; color:var(--muted); font-size:14px; padding-left:14px; min-width:0; white-space:nowrap; }
+  table.cis td.zn { text-align:left; font-weight:600; font-size:16px; padding-left:0; padding-right:12px; min-width:0; white-space:nowrap; }
+  table.cis tr.prenos td { color:var(--st-cervena); font-size:13px; padding-bottom:0; }
+  table.cis tr.cara td { border-top:2px solid var(--text); font-weight:700; }
+  table.cis tr.cara td.pop { border-top:0; font-weight:400; }
+  table.cis tr.cara2 td { border-top:2px solid var(--text); }
+  table.cis td.j { color:var(--accent); font-weight:700; }
+  table.cis td.sl { background:#eef3fb; }
+  .sipka { color:var(--accent); font-weight:700; white-space:nowrap; }
+  .tecky { letter-spacing:3px; font-size:20px; line-height:1.3; }
+  .tecky .sk { display:inline-block; padding:1px 6px; margin:2px 3px 2px 0; border:1.5px solid var(--accent); border-radius:8px; color:var(--accent); }
+  .barva { display:inline-block; width:1em; height:1em; border-radius:3px; border:1px solid var(--line); vertical-align:-2px; }
+  svg.obvod { display:block; margin:6px 0; color:var(--text); }
+  svg.obvod .d { stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round; }
+  svg.obvod .k { fill:currentColor; }
+  svg.obvod text { fill:currentColor; font:14px -apple-system,"Segoe UI",Roboto,sans-serif; }
+  svg.obvod text.m { fill:var(--muted); font-size:13px; }
+  details.res { margin:6px 0 12px; } details.res summary { cursor:pointer; color:var(--accent); font-size:15px; }
+  .zad { font-weight:600; margin:14px 0 2px; }
+</style>
+
+<div class="uvod" data-prechod="volny">
+<h1>Číselné soustavy – podle hodiny</h1>
+<div class="meta">Všechno z prezentace z hodiny, téma po tématu, s doplněným vysvětlením: co je číselná soustava, desítková a binární soustava, převody, sčítání, odčítání a násobení, operace AND, OR, XOR a NOT a hexadecimální soustava.</div>
+<div class="povzbuzeni">Celé je to jen počítání s nulami a jedničkami. Kdo umí sečíst 1 + 1, zvládne i tohle.</div>
+<p class="meta">U každé části je šedě napsáno, ke kterému slajdu patří. Modré kostičky jsou jedničky, nad každou číslicí je hodnota jejího místa. Ve dvou kapitolách si můžeš číslice sama přepínat klepnutím.</p>
+</div>
+
+<section class="kapitola" data-kapitola="1. Co je číselná soustava">
+<h2>1. Co je číselná soustava</h2>
+
+<div class="sekce">
+<h3>Způsob zápisu čísel a základ</h3>
+<div class="slajd">Slajd „Co je to číselná soustava?“</div>
+<div class="rule"><b>Číselná soustava</b> je způsob zápisu čísel pomocí předem daných znaků (číslic). <b>Základ</b> soustavy říká, kolik číslic máme, než musíme přidat další řád.</div>
+<div class="prakticky">desítková soustava má základ 10, tedy deset číslic 0 až 9. Po devítce číslice dojdou, proto se přidá další řád a píše se 10.</div>
+<p>Řád je totéž co místo v čísle (jednotky, desítky, stovky…). Je to jako počítadlo kilometrů v autě. Každé kolečko má jen určitý počet číslic. Když dojede na poslední, vrátí se na nulu a o jedno pootočí kolečko vlevo od sebe.</p>
+<div class="siroke"><table class="tab">
+<tr><th>soustava</th><th class="c">základ</th><th>číslice</th><th>kdy přidám další řád</th></tr>
+<tr><td>desítková</td><td class="c">10</td><td>0 až 9</td><td>po 9 → 10</td></tr>
+<tr><td>binární (dvojková)</td><td class="c">2</td><td>0, 1</td><td>po 1 → 10</td></tr>
+<tr><td>hexadecimální (šestnáctková)</td><td class="c">16</td><td>0 až 9, A až F</td><td>po F → 10</td></tr>
+</table></div>
+<div data-porozumeni="1. Způsob zápisu čísel a základ"></div>
+</div>
+<div class="sekce">
+<h3>Stejné číslo, tři zápisy</h3>
+<div class="slajd">Slajd „Co je to číselná soustava?“: 11 X 1011 X B (jedenáct zapsané ve třech soustavách)</div>
+<p>Počet věcí se nemění, mění se jen zápis. Tady je jedenáct teček:</p>
+<div class="tecky">●●●●●●●●●●●</div>
+<div class="siroke"><table class="tab">
+<tr><th>soustava</th><th>jak tečky seskupím</th><th class="c">zápis</th></tr>
+<tr><td>desítková</td><td class="tecky"><span class="sk">●●●●●●●●●●</span><span class="sk">●</span></td><td class="v">11</td></tr>
+<tr><td>binární</td><td class="tecky"><span class="sk">●●●●●●●●</span><span class="sk">●●</span><span class="sk">●</span></td><td class="v">1011</td></tr>
+<tr><td>hexadecimální</td><td class="tecky"><span class="sk">●●●●●●●●●●●</span></td><td class="v">B</td></tr>
+</table></div>
+<ul>
+<li><b>Desítkově 11:</b> jedna desítka a jedna jednotka.</li>
+<li><b>Binárně 1011:</b> jedna osmička, žádná čtyřka, jedna dvojka a jedna jednička (8 + 2 + 1 = 11).</li>
+<li><b>Hexadecimálně B:</b> jedenáct se vejde do jediné číslice, protože číslic je šestnáct. B je číslice pro jedenáct.</li>
+</ul>
+<p class="note">Binární soustava je podrobně v kapitole 3, hexadecimální v kapitole 7.</p>
+<div class="pozor">Zápis 11 může znamenat jedenáct (desítkově), ale také tři (binárně: 2 + 1). Vždy musí být jasné, ve které soustavě číslo je.</div>
+<div data-porozumeni="1. Stejné číslo, tři zápisy"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="2. Desítková soustava">
+<h2>2. Desítková soustava</h2>
+
+<div class="sekce">
+<h3>Základ 10 a deset číslic</h3>
+<div class="slajd">Slajd „Desítková soustava“</div>
+<ul>
+<li><b>Základ:</b> 10</li>
+<li><b>Znaky:</b> 0, 1, 2, 3, 4, 5, 6, 7, 8, 9</li>
+<li><b>Proč zrovna deset?</b> Máme 10 prstů, na kterých lidé odjakživa počítali.</li>
+</ul>
+<div class="zivot"><b>Ze života:</b> Ceny, známky i telefonní čísla jsou v desítkové soustavě. Je to soustava pro lidi. Počítač ji nepoužívá, ten si všechno převádí do binární.</div>
+<div data-porozumeni="2. Základ 10 a deset číslic"></div>
+</div>
+<div class="sekce">
+<h3>Mocniny deseti: jednotky, desítky, stovky</h3>
+<div class="slajd">Slajd „Desítková soustava“: 153 = (1 × 100) + (5 × 10) + (3 × 1)</div>
+<div class="rule">Každé místo v čísle má svou hodnotu. Zprava: 1, 10, 100, 1000… Každé další místo vlevo má <b>desetkrát</b> větší hodnotu. Jsou to mocniny deseti (10⁰ = 1, 10¹ = 10, 10² = 100).</div>
+<div class="siroke"><table class="cis">
+<tr class="prenos"><td class="zn" style="color:var(--muted)">hodnota místa</td><td>100</td><td>10</td><td>1</td></tr>
+<tr><td class="zn">číslice</td><td class="j">1</td><td class="j">5</td><td class="j">3</td></tr>
+</table></div>
+<div class="prakticky">153 = (1 × 100) + (5 × 10) + (3 × 1) = 100 + 50 + 3.</div>
+<p><b>Proč je to důležité:</b> přesně stejně fungují i ostatní soustavy. Jen místo desítky se násobí jejich základem: v binární dvojkou, v hexadecimální šestnáctkou.</p>
+<div data-porozumeni="2. Mocniny deseti"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="3. Binární soustava">
+<h2>3. Binární soustava</h2>
+
+<div class="sekce">
+<h3>Základ 2: zapnuto a vypnuto</h3>
+<div class="slajd">Slajd „Binární soustava“</div>
+<ul>
+<li><b>Základ:</b> 2</li>
+<li><b>Znaky:</b> 0, 1</li>
+<li><b>Proč?</b> 1 = zapnuto, 0 = vypnuto. Součástky v počítači rozlišují jen tyhle dva stavy (zjednodušeně: proud teče, nebo neteče).</li>
+<li><b>Princip:</b> mocniny dvou.</li>
+</ul>
+<div class="prakticky">vypínač na zdi je jedna binární číslice: zhasnuto = 0, rozsvíceno = 1. Dva vypínače vedle sebe dají čtyři možnosti: 00, 01, 10, 11.</div>
+<p>Jedna binární číslice se jmenuje <b>bit</b>.</p>
+<p>Počítá se stejně jako v desítkové, jen číslice dojdou hned po jedničce:</p>
+<div class="siroke"><table class="tab">
+<tr><th>desítkově</th><td class="c">0</td><td class="c">1</td><td class="c">2</td><td class="c">3</td><td class="c">4</td><td class="c">5</td><td class="c">6</td><td class="c">7</td><td class="c">8</td></tr>
+<tr><th>binárně</th><td class="c">0</td><td class="c">1</td><td class="c">10</td><td class="c">11</td><td class="c">100</td><td class="c">101</td><td class="c">110</td><td class="c">111</td><td class="c">1000</td></tr>
+</table></div>
+<p class="note">Video z hodiny: <a href="https://youtu.be/zELAfmp3fXY" target="_blank" rel="noopener">odkaz z prezentace</a> (otevře se na YouTube).</p>
+<div data-porozumeni="3. Základ 2: zapnuto a vypnuto"></div>
+</div>
+<div class="sekce">
+<h3>Jak číst binární číslo: mocniny dvou zprava doleva</h3>
+<div class="slajd">Slajd „Jak číst binární soustavu?“</div>
+<div class="rule">Místa mají hodnoty mocnin dvou. Čtou se <b>zprava doleva</b>: 1, 2, 4, 8, 16, 32, 64, 128… Každé další místo vlevo má <b>dvakrát</b> větší hodnotu.</div>
+<div class="bity"><span class="b on"><span class="h">128</span><span class="c">1</span></span><span class="b on"><span class="h">64</span><span class="c">1</span></span><span class="b on"><span class="h">32</span><span class="c">1</span></span><span class="b on"><span class="h">16</span><span class="c">1</span></span><span class="b on"><span class="h">8</span><span class="c">1</span></span><span class="b on"><span class="h">4</span><span class="c">1</span></span><span class="b on"><span class="h">2</span><span class="c">1</span></span><span class="b on"><span class="h">1</span><span class="c">1</span></span></div>
+<p>Představ si osm žárovek. Každá má na sobě napsanou svou hodnotu. Číslice 1 znamená „svítí“, číslice 0 „nesvítí“. Hodnota čísla je součet hodnot žárovek, které svítí.</p>
+<div class="prakticky">binární číslo 1101 má rozsvícená místa 8, 4 a 1: 8 + 4 + 1 = 13. Proto je na slajdu „13 =&gt; 1101“.</div>
+<div class="bity"><span class="b on"><span class="h">8</span><span class="c">1</span></span><span class="b on"><span class="h">4</span><span class="c">1</span></span><span class="b"><span class="h">2</span><span class="c">0</span></span><span class="b on"><span class="h">1</span><span class="c">1</span></span></div>
+<p><b>Zkus si to:</b> klepni na číslice a sleduj, jak se mění součet.</p>
+<div class="hra" data-bitu="8"><div class="bity klik"></div><div class="hra-vys"></div></div>
+<div class="pozor">Hodnoty míst začínají vpravo jedničkou. Nejčastější chyba je psát je zleva.</div>
+<div data-porozumeni="3. Jak číst binární číslo"></div>
+</div>
+<div class="sekce">
+<h3>Výpočet: z binární do desítkové</h3>
+<div class="slajd">Slajd „Výpočet“: 1011</div>
+<ol class="postup">
+<li>Nad číslice napiš zprava hodnoty míst: 1, 2, 4, 8…</li>
+<li>Každou číslici vynásob hodnotou jejího místa.</li>
+<li>Všechno sečti.</li>
+</ol>
+<div class="bity"><span class="b on"><span class="h">8</span><span class="c">1</span></span><span class="b"><span class="h">4</span><span class="c">0</span></span><span class="b on"><span class="h">2</span><span class="c">1</span></span><span class="b on"><span class="h">1</span><span class="c">1</span></span></div>
+<div class="rule">1011 = (1 × 8) + (0 × 4) + (1 × 2) + (1 × 1) = 8 + 0 + 2 + 1 = <b>11</b></div>
+<div class="prakticky">nula krát cokoli je nula, takže stačí sečíst jen místa, kde je jednička: 8 + 2 + 1 = 11.</div>
+<p><b>Proč to tak je:</b> je to stejný rozklad jako 153 = (1 × 100) + (5 × 10) + (3 × 1). Jen číslice je vždy 0, nebo 1, takže hodnotu místa buď vezmeš celou, nebo vůbec.</p>
+<div data-porozumeni="3. Výpočet z binární do desítkové"></div>
+</div>
+<div class="sekce">
+<h3>Dlouhé číslo ze slajdu: 10010101110</h3>
+<div class="slajd">Slajd „Jak číst binární soustavu?“: číslo 10010101110</div>
+<p>Postup je úplně stejný, jen hodnot míst je víc. Číslo má 11 číslic, takže místo úplně vlevo má hodnotu 1024.</p>
+<div class="siroke"><div class="bity male"><span class="b on"><span class="h">1024</span><span class="c">1</span></span><span class="b"><span class="h">512</span><span class="c">0</span></span><span class="b"><span class="h">256</span><span class="c">0</span></span><span class="b on"><span class="h">128</span><span class="c">1</span></span><span class="b"><span class="h">64</span><span class="c">0</span></span><span class="b on"><span class="h">32</span><span class="c">1</span></span><span class="b"><span class="h">16</span><span class="c">0</span></span><span class="b on"><span class="h">8</span><span class="c">1</span></span><span class="b on"><span class="h">4</span><span class="c">1</span></span><span class="b on"><span class="h">2</span><span class="c">1</span></span><span class="b"><span class="h">1</span><span class="c">0</span></span></div></div>
+<div class="prakticky">svítí místa 1024, 128, 32, 8, 4 a 2: 1024 + 128 + 32 + 8 + 4 + 2 = 1198.</div>
+<div class="povzbuzeni">Dlouhé číslo není těžší než krátké. Jen se sčítá víc čísel.</div>
+<div data-porozumeni="3. Dlouhé číslo 10010101110"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="4. Z desítkové do binární">
+<h2>4. Z desítkové do binární</h2>
+
+<div class="sekce">
+<h3>Výpočet: dělení dvěma</h3>
+<div class="slajd">Slajd „Výpočet“: 25 : 2 = 12 (1) …</div>
+<ol class="postup">
+<li>Číslo vyděl dvěma. Zapiš podíl a do závorky <b>zbytek</b> (vyjde 0, nebo 1).</li>
+<li>Podíl znovu vyděl dvěma a zase zapiš zbytek.</li>
+<li>Opakuj, dokud podíl nevyjde 0.</li>
+<li>Zbytky přečti <b>odspodu nahoru</b>. To je binární zápis.</li>
+</ol>
+<div class="siroke"><table class="tab"><tr><th>dělení</th><th class="c">zbytek</th><th></th></tr><tr><td>25 : 2 = 12</td><td class="v">1</td><td class="sipka">↑</td></tr><tr><td>12 : 2 = 6</td><td class="v">0</td><td class="sipka">↑</td></tr><tr><td>6 : 2 = 3</td><td class="v">0</td><td class="sipka">↑</td></tr><tr><td>3 : 2 = 1</td><td class="v">1</td><td class="sipka">↑</td></tr><tr><td>1 : 2 = 0</td><td class="v">1</td><td class="sipka">↑ čti odspodu</td></tr></table></div>
+<div class="rule">Zbytky čtené odspodu nahoru dávají binární zápis čísla.</div>
+<div class="prakticky">zbytky odspodu jsou 1, 1, 0, 0, 1, proto 25 = <b>11001</b> binárně.</div>
+<p><b>Zkouška:</b> převeď výsledek zpátky.</p>
+<div class="bity"><span class="b on"><span class="h">16</span><span class="c">1</span></span><span class="b on"><span class="h">8</span><span class="c">1</span></span><span class="b"><span class="h">4</span><span class="c">0</span></span><span class="b"><span class="h">2</span><span class="c">0</span></span><span class="b on"><span class="h">1</span><span class="c">1</span></span></div>
+<p>16 + 8 + 1 = 25. Sedí.</p>
+<div class="pozor">Na slajdu výsledek napsaný není, musíš ho přečíst ze zbytků v závorkách. A nezapomeň na poslední řádek 1 : 2 = 0 (1) – to je první číslice výsledku.</div>
+<div data-porozumeni="4. Dělení dvěma"></div>
+</div>
+<div class="sekce">
+<h3>Proč se zbytky čtou odspodu</h3>
+<p>Zbytek po dělení dvěma říká, jestli je číslo liché (zbytek 1), nebo sudé (zbytek 0). A to je přesně <b>poslední</b> číslice binárního zápisu, tedy místo s hodnotou 1.</p>
+<p>Podíl je to, co z čísla zbude, když poslední číslici odtrhneš. S ním uděláš totéž a dostaneš předposlední číslici. Číslice tedy vznikají od konce, proto se čtou odspodu.</p>
+<div class="rule">Sudé číslo končí v binární soustavě nulou, liché jedničkou.</div>
+<div class="prakticky">12 = 1100 (sudé, končí 0), 13 = 1101 (liché, končí 1).</div>
+<p><b>Druhý příklad</b> (ze slajdu „13 =&gt; 1101“):</p>
+<div class="siroke"><table class="tab"><tr><th>dělení</th><th class="c">zbytek</th><th></th></tr><tr><td>13 : 2 = 6</td><td class="v">1</td><td class="sipka">↑</td></tr><tr><td>6 : 2 = 3</td><td class="v">0</td><td class="sipka">↑</td></tr><tr><td>3 : 2 = 1</td><td class="v">1</td><td class="sipka">↑</td></tr><tr><td>1 : 2 = 0</td><td class="v">1</td><td class="sipka">↑ čti odspodu</td></tr></table></div>
+<p>Zbytky odspodu: 1, 1, 0, 1, tedy 13 = <b>1101</b>.</p>
+<div data-porozumeni="4. Proč se zbytky čtou odspodu"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="5. Sčítání, odčítání a násobení">
+<h2>5. Sčítání, odčítání a násobení</h2>
+
+<div class="sekce">
+<h3>Jaké operace s binárními čísly děláme</h3>
+<div class="slajd">Slajd „Operace nad binární soustavou“</div>
+<div class="siroke"><table class="tab">
+<tr><th>druh</th><th>operace</th><th>jak fungují</th></tr>
+<tr><td><b>aritmetické</b></td><td>sčítání, odčítání, (násobení)</td><td>počítá se s celým číslem, mezi sloupci se <b>přenáší</b> nebo <b>půjčuje</b></td></tr>
+<tr><td><b>logické</b></td><td>AND, OR, NOT, XOR</td><td>každý sloupec zvlášť, <b>nic se nepřenáší</b></td></tr>
+</table></div>
+<p>Aritmetické operace jsou stejné, jaké znáš z desítkové soustavy. Píší se pod sebe a počítá se zprava doleva.</p>
+<div data-porozumeni="5. Přehled operací"></div>
+</div>
+<div class="sekce">
+<h3>Sčítání</h3>
+<div class="slajd">Slajd „Sčítání“: 101 + 011 = 1000</div>
+<div class="rule">
+<table class="two">
+<tr><td>0 + 0 = 0</td><td></td></tr>
+<tr><td>0 + 1 = 1</td><td></td></tr>
+<tr><td>1 + 1 = 10</td><td>píšu 0, jedničku přenáším doleva</td></tr>
+<tr><td>1 + 1 + 1 = 11</td><td>píšu 1, jedničku přenáším doleva</td></tr>
+</table>
+</div>
+<div class="prakticky">1 + 1 jsou dvě a dvojka se binárně píše 10. Je to stejné jako v desítkové 7 + 5 = 12: píšeš 2 a jedničku přenášíš.</div>
+<p><b>Příklad ze slajdu.</b> Přenosy jsou červeně nad sloupcem, do kterého patří:</p>
+<div class="siroke"><table class="cis"><tr class="prenos"><td></td><td>1</td><td>1</td><td>1</td><td></td><td class="pop">přenosy</td></tr><tr><td></td><td></td><td>1</td><td>0</td><td>1</td><td class="pop">(5)</td></tr><tr><td>+</td><td></td><td>0</td><td>1</td><td>1</td><td class="pop">(3)</td></tr><tr class="cara"><td></td><td>1</td><td>0</td><td>0</td><td>0</td><td class="pop">(8)</td></tr></table></div>
+<ol class="postup">
+<li>První sloupec zprava: 1 + 1 = 10. Píšu 0, přenáším 1.</li>
+<li>Druhý sloupec: 0 + 1 a přenos 1, dohromady 10. Píšu 0, přenáším 1.</li>
+<li>Třetí sloupec: 1 + 0 a přenos 1, dohromady 10. Píšu 0, přenáším 1.</li>
+<li>Čtvrtý sloupec: zbyl jen přenos 1. Píšu 1.</li>
+</ol>
+<p>Výsledek 1000, tedy 5 + 3 = 8. Na slajdu jsou vypsané dva přenosy („z prvního sloupce“ a „z druhého sloupce“). Ve skutečnosti jsou tři: i třetí sloupec dá 10 a jeho přenos je jednička úplně vlevo ve výsledku.</p>
+<p>Když je jedno číslo kratší, doplň ho zleva nulami (na slajdu 011 místo 11), ať jsou sloupce přesně pod sebou.</p>
+<p><b>Ještě jeden příklad</b>, kde se sejdou tři jedničky:</p>
+<div class="siroke"><table class="cis"><tr class="prenos"><td></td><td>1</td><td>1</td><td>1</td><td></td><td class="pop">přenosy</td></tr><tr><td></td><td></td><td>1</td><td>1</td><td>1</td><td class="pop">(7)</td></tr><tr><td>+</td><td></td><td>1</td><td>1</td><td>1</td><td class="pop">(7)</td></tr><tr class="cara"><td></td><td>1</td><td>1</td><td>1</td><td>0</td><td class="pop">(14)</td></tr></table></div>
+<p>Ve druhém a třetím sloupci je 1 + 1 a přenos 1, dohromady 11: píšu 1 a přenáším 1.</p>
+<div class="pozor">Výsledek může být o jedno místo delší než sčítaná čísla. Poslední přenos nezapomeň napsat.</div>
+<div data-porozumeni="5. Sčítání"></div>
+</div>
+<div class="sekce">
+<h3>Odčítání</h3>
+<div class="slajd">Slajd „Odčítání“: 110 − 010 = 100</div>
+<div class="rule">
+<table class="two">
+<tr><td>0 − 0 = 0</td><td></td></tr>
+<tr><td>1 − 0 = 1</td><td></td></tr>
+<tr><td>1 − 1 = 0</td><td></td></tr>
+<tr><td>0 − 1 nejde</td><td>půjčím si 1 z místa vlevo; tady má hodnotu 10 (dvě), a 10 − 1 = 1</td></tr>
+</table>
+</div>
+<div class="prakticky">v desítkové to znáš: u 52 − 7 si půjčíš desítku a počítáš 12 − 7. V binární si půjčuješ dvojku a počítáš 10 − 1 = 1.</div>
+<p>Odčítá se menší číslo od většího, větší je nahoře.</p>
+<p><b>Příklad ze slajdu</b> (bez půjčování):</p>
+<div class="siroke"><table class="cis"><tr><td></td><td>1</td><td>1</td><td>0</td><td class="pop">(6)</td></tr><tr><td>−</td><td>0</td><td>1</td><td>0</td><td class="pop">(2)</td></tr><tr class="cara"><td></td><td>1</td><td>0</td><td>0</td><td class="pop">(4)</td></tr></table></div>
+<p>Zprava: 0 − 0 = 0, 1 − 1 = 0, 1 − 0 = 1. Výsledek 100, tedy 6 − 2 = 4.</p>
+<div class="navic">příklad s půjčkou. Červené −1 je nad sloupcem, ze kterého se půjčilo.</div>
+<div class="siroke"><table class="cis"><tr class="prenos"><td></td><td>−1</td><td>−1</td><td>−1</td><td></td><td class="pop">půjčky</td></tr><tr><td></td><td>1</td><td>0</td><td>1</td><td>0</td><td class="pop">(10)</td></tr><tr><td>−</td><td>0</td><td>0</td><td>1</td><td>1</td><td class="pop">(3)</td></tr><tr class="cara"><td></td><td>0</td><td>1</td><td>1</td><td>1</td><td class="pop">(7)</td></tr></table></div>
+<ol class="postup">
+<li>První sloupec zprava: 0 − 1 nejde. Půjčím si z druhého sloupce: 10 − 1 = 1.</li>
+<li>Druhý sloupec: byla tam 1, jednu jsem si z něj půjčila, zbyla 0. A 0 − 1 zase nejde, půjčím si ze třetího sloupce: 10 − 1 = 1.</li>
+<li>Třetí sloupec: byla tam 0 a jednu jsem si z něj půjčila, takže si musím půjčit ze čtvrtého: 10 − 1 − 0 = 1.</li>
+<li>Čtvrtý sloupec: byla tam 1, jednu jsem si z něj půjčila, zbyla 0. A 0 − 0 = 0.</li>
+</ol>
+<p>Výsledek 0111, tedy 10 − 3 = 7. Nulu na začátku čísla smíš vynechat, 0111 je totéž co 111. <b>Zkouška</b> jako v desítkové: výsledek plus menšitel musí dát menšence, 0111 + 0011 = 1010.</p>
+<div data-porozumeni="5. Odčítání"></div>
+</div>
+<div class="sekce">
+<h3>Násobení</h3>
+<div class="slajd">Slajd „Násobení“: 101 × 11 = 1111 (na slajdu je místo × hvězdička)</div>
+<div class="rule">Násobí se pod sebou jako v desítkové, jen je to lehčí: násobíš vždy jen jedničkou, nebo nulou. Krát 1 = číslo <b>opíšu</b>. Krát 0 = <b>samé nuly</b>. Každý další řádek posunu o jedno místo doleva a nakonec řádky sečtu.</div>
+<div class="prakticky">101 × 11: spodní číslo má dvě jedničky, takže 101 opíšu dvakrát, podruhé posunuté o místo doleva, a sečtu.</div>
+<div class="siroke"><table class="cis"><tr><td></td><td></td><td></td><td>1</td><td>0</td><td>1</td><td class="pop">(5)</td></tr><tr><td>×</td><td></td><td></td><td></td><td>1</td><td>1</td><td class="pop">(3)</td></tr><tr class="cara2"><td></td><td></td><td></td><td>1</td><td>0</td><td>1</td><td class="pop">101 × 1</td></tr><tr><td>+</td><td></td><td>1</td><td>0</td><td>1</td><td></td><td class="pop">101 × 1, posunuto o 1 místo doleva</td></tr><tr class="cara"><td></td><td></td><td>1</td><td>1</td><td>1</td><td>1</td><td class="pop">(15)</td></tr></table></div>
+<p>Výsledek 1111, tedy 5 × 3 = 15.</p>
+<p><b>Ještě jeden příklad</b> s nulou uprostřed:</p>
+<div class="siroke"><table class="cis"><tr><td></td><td></td><td></td><td></td><td>1</td><td>1</td><td>0</td><td class="pop">(6)</td></tr><tr><td>×</td><td></td><td></td><td></td><td>1</td><td>0</td><td>1</td><td class="pop">(5)</td></tr><tr class="cara2"><td></td><td></td><td></td><td></td><td>1</td><td>1</td><td>0</td><td class="pop">110 × 1</td></tr><tr><td>+</td><td></td><td></td><td>0</td><td>0</td><td>0</td><td></td><td class="pop">110 × 0, posunuto o 1 místo doleva</td></tr><tr><td>+</td><td></td><td>1</td><td>1</td><td>0</td><td></td><td></td><td class="pop">110 × 1, posunuto o 2 místa doleva</td></tr><tr class="cara"><td></td><td></td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td class="pop">(30)</td></tr></table></div>
+<p>Prostřední řádek jsou samé nuly, protože se násobí nulou. Výsledek 11110, tedy 6 × 5 = 30.</p>
+<div class="pozor">Řádky se nakonec sčítají binárně, takže i tady platí 1 + 1 = 10 s přenosem.</div>
+<div data-porozumeni="5. Násobení"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="6. Logické operace AND, OR, XOR, NOT">
+<h2>6. Logické operace AND, OR, XOR, NOT</h2>
+
+<div class="sekce">
+<h3>Logická operace = každý sloupec zvlášť</h3>
+<div class="slajd">Slajdy „Operace nad binární soustavou“, „AND &amp;, OR ||“ a „XOR, NOT !“</div>
+<p>U logických operací se nedíváš na číslo jako celek. Čísla napíšeš pod sebe a v <b>každém sloupci zvlášť</b> rozhodneš podle jednoduchého pravidla, jestli vyjde 0, nebo 1.</p>
+<div class="rule">Logické operace: žádný přenos, žádné půjčování. Sloupce se navzájem neovlivňují. Obě čísla musí mít stejný počet číslic (kratší doplň zleva nulami) a stejný počet jich má i výsledek. Nuly na začátku se tu <b>píšou vždy</b>.</div>
+<div class="prakticky">ve sloupci s číslicemi 1 a 1 dá AND 1, OR 1 a XOR 0. O sloupce vedle se přitom vůbec nestaráš.</div>
+<p>Pomůže si místo 1 říkat <b>ano</b> a místo 0 <b>ne</b>.</p>
+<div class="siroke"><table class="tab">
+<tr><th>operace</th><th>značka v prezentaci</th><th>česky</th><th>kdy vyjde 1</th></tr>
+<tr><td>AND</td><td class="c">&amp;</td><td>a zároveň</td><td>jen když jsou obě číslice 1</td></tr>
+<tr><td>OR</td><td class="c">||</td><td>nebo</td><td>když je aspoň jedna číslice 1</td></tr>
+<tr><td>XOR</td><td class="c">–</td><td>buď, anebo</td><td>když jsou číslice různé</td></tr>
+<tr><td>NOT</td><td class="c">!</td><td>ne</td><td>když je číslice 0 (obrací)</td></tr>
+</table></div>
+<div data-porozumeni="6. Logická operace po sloupcích"></div>
+</div>
+<div class="sekce">
+<h3>AND &amp; – a zároveň</h3>
+<div class="slajd">Slajd „AND &amp;, OR ||“: 1011 AND 1100 = 1000</div>
+<div class="rule"><b>AND</b> dá 1 jen tehdy, když jsou <b>obě</b> číslice ve sloupci 1. Jinak dá 0.</div>
+<div class="siroke"><table class="tab"><tr><th class="c">nahoře</th><th class="c">dole</th><th class="c">AND</th></tr><tr><td class="c">0</td><td class="c">0</td><td class="v">0</td></tr><tr><td class="c">0</td><td class="c">1</td><td class="v">0</td></tr><tr><td class="c">1</td><td class="c">0</td><td class="v">0</td></tr><tr><td class="c">1</td><td class="c">1</td><td class="v">1</td></tr></table></div>
+<div class="prakticky">příklad ze slajdu:</div>
+<div class="siroke"><table class="cis"><tr><td></td><td>1</td><td>0</td><td>1</td><td>1</td><td class="pop"></td></tr><tr><td>AND</td><td>1</td><td>1</td><td>0</td><td>0</td><td class="pop"></td></tr><tr class="cara"><td></td><td>1</td><td>0</td><td>0</td><td>0</td><td class="pop"></td></tr></table></div>
+<p>Sloupce zleva: 1 a 1 → 1. Potom 0 a 1 → 0. Potom 1 a 0 → 0. Nakonec 1 a 0 → 0. Jednička vyšla jen v prvním sloupci zleva, kde ji mají obě čísla.</p>
+<p><b>Pomůcka:</b> AND vychází jako násobení: 1 × 1 = 1 a cokoli krát 0 je 0.</p>
+<div class="zivot"><b>Ze života:</b> Bankomat ti vydá peníze, jen když vložíš kartu <b>a zároveň</b> zadáš správný PIN. Jedno bez druhého nestačí.</div>
+<div data-porozumeni="6. AND"></div>
+</div>
+<div class="sekce">
+<h3>OR || – nebo</h3>
+<div class="slajd">Slajd „AND &amp;, OR ||“: 1011 OR 1000 = 1011</div>
+<div class="rule"><b>OR</b> dá 1, když je <b>aspoň jedna</b> číslice ve sloupci 1. Dá 0 jen tehdy, když jsou obě 0.</div>
+<div class="siroke"><table class="tab"><tr><th class="c">nahoře</th><th class="c">dole</th><th class="c">OR</th></tr><tr><td class="c">0</td><td class="c">0</td><td class="v">0</td></tr><tr><td class="c">0</td><td class="c">1</td><td class="v">1</td></tr><tr><td class="c">1</td><td class="c">0</td><td class="v">1</td></tr><tr><td class="c">1</td><td class="c">1</td><td class="v">1</td></tr></table></div>
+<div class="prakticky">příklad ze slajdu:</div>
+<div class="siroke"><table class="cis"><tr><td></td><td>1</td><td>0</td><td>1</td><td>1</td><td class="pop"></td></tr><tr><td>OR</td><td>1</td><td>0</td><td>0</td><td>0</td><td class="pop"></td></tr><tr class="cara"><td></td><td>1</td><td>0</td><td>1</td><td>1</td><td class="pop"></td></tr></table></div>
+<p>Sloupce zleva: 1 nebo 1 → 1. Potom 0 nebo 0 → 0. Potom 1 nebo 0 → 1. Nakonec 1 nebo 0 → 1.</p>
+<div class="pozor">OR není sčítání. V prvním sloupci zleva je 1 a 1 a vyjde 1, žádné 10 a žádný přenos.</div>
+<div class="zivot"><b>Ze života:</b> Světlo v autě svítí, když jsou otevřené levé <b>nebo</b> pravé dveře, klidně oboje.</div>
+<div data-porozumeni="6. OR"></div>
+</div>
+<div class="sekce">
+<h3>XOR – buď, anebo</h3>
+<div class="slajd">Slajd „XOR, NOT !“: 1011 XOR 1100 = 0111</div>
+<div class="rule"><b>XOR</b> dá 1, když jsou číslice ve sloupci <b>různé</b>. Když jsou stejné (obě 0 nebo obě 1), dá 0.</div>
+<div class="siroke"><table class="tab"><tr><th class="c">nahoře</th><th class="c">dole</th><th class="c">XOR</th></tr><tr><td class="c">0</td><td class="c">0</td><td class="v">0</td></tr><tr><td class="c">0</td><td class="c">1</td><td class="v">1</td></tr><tr><td class="c">1</td><td class="c">0</td><td class="v">1</td></tr><tr><td class="c">1</td><td class="c">1</td><td class="v">0</td></tr></table></div>
+<div class="prakticky">příklad ze slajdu:</div>
+<div class="siroke"><table class="cis"><tr><td></td><td>1</td><td>0</td><td>1</td><td>1</td><td class="pop"></td></tr><tr><td>XOR</td><td>1</td><td>1</td><td>0</td><td>0</td><td class="pop"></td></tr><tr class="cara"><td></td><td>0</td><td>1</td><td>1</td><td>1</td><td class="pop"></td></tr></table></div>
+<p>Sloupce zleva: 1 a 1 jsou stejné → 0. Potom 0 a 1 jsou různé → 1. Potom 1 a 0 jsou různé → 1. Nakonec 1 a 0 jsou různé → 1.</p>
+<p>Od OR se XOR liší jen ve sloupci, kde jsou dvě jedničky: OR tam dá 1, XOR dá 0.</p>
+<div class="zivot"><b>Ze života:</b> Světlo na schodech má vypínač dole a nahoře. Na začátku je zhasnuto. Přepneš jeden vypínač a svítí. Přepneš i druhý a zhasne. Svítí tedy, právě když je přepnutý jen jeden z nich.</div>
+<div data-porozumeni="6. XOR"></div>
+</div>
+<div class="sekce">
+<h3>NOT ! – ne</h3>
+<div class="slajd">Slajd „XOR, NOT !“: NOT 1011 = 0100</div>
+<div class="rule"><b>NOT</b> pracuje jen s jedním číslem. Každou číslici <b>obrátí</b>: z 1 udělá 0 a z 0 udělá 1.</div>
+<div class="siroke"><table class="tab"><tr><th class="c">číslice</th><th class="c">NOT</th></tr><tr><td class="c">0</td><td class="v">1</td></tr><tr><td class="c">1</td><td class="v">0</td></tr></table></div>
+<div class="prakticky">příklad ze slajdu:</div>
+<div class="siroke"><table class="cis"><tr><td></td><td>1</td><td>0</td><td>1</td><td>1</td><td class="pop"></td></tr><tr class="cara"><td>NOT</td><td>0</td><td>1</td><td>0</td><td>0</td><td class="pop">každá číslice se obrátí</td></tr></table></div>
+<div class="pozor">Obrací se i nuly na začátku čísla. Proto musí být jasné, kolik číslic číslo má: NOT 1011 je 0100, a ta nula vlevo se píše.</div>
+<div class="zivot"><b>Ze života:</b> Pouliční lampa se rozsvítí, když čidlo hlásí, že <b>není</b> světlo.</div>
+<div data-porozumeni="6. NOT"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="7. Hexadecimální soustava">
+<h2>7. Hexadecimální soustava</h2>
+
+<div class="sekce">
+<h3>Základ 16: číslice 0 až 9 a A až F</h3>
+<div class="slajd">Slajd „Hexadecimální soustava“</div>
+<ul>
+<li><b>Základ:</b> 16</li>
+<li><b>Znaky:</b> 0–9 a písmena A, B, C, D, E, F</li>
+<li><b>Proč?</b> Zkrácený zápis. Binární čísla jsou dlouhá a snadno se v nich udělá chyba.</li>
+</ul>
+<div class="rule">Šestnáct číslic nemáme, proto po devítce pokračují písmena: <b>A&nbsp;=&nbsp;10, B&nbsp;=&nbsp;11, C&nbsp;=&nbsp;12, D&nbsp;=&nbsp;13, E&nbsp;=&nbsp;14, F&nbsp;=&nbsp;15</b>. Jedna hexadecimální číslice zastoupí přesně <b>čtyři</b> binární číslice, protože čtyři binární číslice dají právě 16 možností (0000 až 1111).</div>
+<div class="siroke"><table class="tab">
+<tr><th>desítkově</th><th>binárně</th><th>hex</th><th>desítkově</th><th>binárně</th><th>hex</th></tr>
+<tr><td class="c">0</td><td class="c">0000</td><td class="v">0</td><td class="c">8</td><td class="c">1000</td><td class="v">8</td></tr><tr><td class="c">1</td><td class="c">0001</td><td class="v">1</td><td class="c">9</td><td class="c">1001</td><td class="v">9</td></tr><tr><td class="c">2</td><td class="c">0010</td><td class="v">2</td><td class="c">10</td><td class="c">1010</td><td class="v">A</td></tr><tr><td class="c">3</td><td class="c">0011</td><td class="v">3</td><td class="c">11</td><td class="c">1011</td><td class="v">B</td></tr><tr><td class="c">4</td><td class="c">0100</td><td class="v">4</td><td class="c">12</td><td class="c">1100</td><td class="v">C</td></tr><tr><td class="c">5</td><td class="c">0101</td><td class="v">5</td><td class="c">13</td><td class="c">1101</td><td class="v">D</td></tr><tr><td class="c">6</td><td class="c">0110</td><td class="v">6</td><td class="c">14</td><td class="c">1110</td><td class="v">E</td></tr><tr><td class="c">7</td><td class="c">0111</td><td class="v">7</td><td class="c">15</td><td class="c">1111</td><td class="v">F</td></tr>
+</table></div>
+<div class="prakticky">C je dvanáct, binárně 1100. F je patnáct, binárně 1111. Po F číslice dojdou, proto následuje 10 (to je šestnáct).</div>
+<p><b>Zkus si to:</b> klepni na čtyři číslice a uvidíš, kterou hexadecimální číslici dají.</p>
+<div class="hra" data-bitu="4" data-hex="1"><div class="bity klik"></div><div class="hra-vys"></div></div>
+<div data-porozumeni="7. Základ 16 a číslice A až F"></div>
+</div>
+<div class="sekce">
+<h3>Výpočet: z binární do hexadecimální</h3>
+<div class="slajd">Slajd „Výpočet“: 0001 | 0110 | 1011</div>
+<ol class="postup">
+<li>Rozděl binární číslo na <b>čtveřice</b>. Začni <b>zprava</b>.</li>
+<li>Když skupině úplně vlevo číslice chybí, doplň ji zleva nulami.</li>
+<li>Každou čtveřici spočítej zvlášť (hodnoty míst 8, 4, 2, 1) a zapiš jednou hexadecimální číslicí.</li>
+</ol>
+<p>Na slajdu jsou čtveřice spočítané odzadu (nejdřív 1011). V tabulce jsou v pořadí, v jakém se píšou do výsledku:</p>
+<div class="siroke"><table class="tab">
+<tr><th class="c">čtveřice</th><th>součet (8, 4, 2, 1)</th><th class="c">hex</th></tr>
+<tr><td class="c">0001</td><td>0 + 0 + 0 + 1 = 1</td><td class="v">1</td></tr>
+<tr><td class="c">0110</td><td>0 + 4 + 2 + 0 = 6</td><td class="v">6</td></tr>
+<tr><td class="c">1011</td><td>8 + 0 + 2 + 1 = 11</td><td class="v">B</td></tr>
+</table></div>
+<div class="rule">Čtveřice binárních číslic (počítáno zprava) = jedna hexadecimální číslice.</div>
+<div class="prakticky">0001 | 0110 | 1011 → 1, 6, B → hexadecimálně <b>16B</b>.</div>
+<p><b>Příklad s doplněním nul:</b> 101101. Zprava je čtveřice 1101, vlevo zbylo jen 10. Doplním na 0010. Čtveřice 0010 a 1101 jsou 2 a D, výsledek <b>2D</b>.</p>
+<div class="pozor">Čtveřice se dělají zprava. Kdybys 101101 dělila zleva na 1011 a 01, vyšlo by špatně B1.</div>
+<div data-porozumeni="7. Z binární do hexadecimální"></div>
+</div>
+<div class="sekce">
+<h3>Výpočet: z hexadecimální do binární</h3>
+<div class="slajd">Slajd „Výpočet“: 3F8</div>
+<div class="rule">Každou hexadecimální číslici přepiš na její <b>čtveřici</b> binárních číslic. Čtveřice pak napiš za sebe.</div>
+<div class="siroke"><table class="tab">
+<tr><th class="c">hex číslice</th><th>jak ji složím z 8, 4, 2, 1</th><th class="c">čtveřice</th></tr>
+<tr><td class="c">3</td><td>2 + 1</td><td class="v">0011</td></tr>
+<tr><td class="c">F (15)</td><td>8 + 4 + 2 + 1</td><td class="v">1111</td></tr>
+<tr><td class="c">8</td><td>8 + 0 + 0 + 0</td><td class="v">1000</td></tr>
+</table></div>
+<div class="prakticky">3F8 → 0011 1111 1000. Nuly úplně na začátku čísla se smí vynechat, proto 3F8 = <b>1111111000</b>.</div>
+<div class="pozor">Každá číslice musí dát čtyři binární číslice. Trojka je 0011, ne jen 11. Vynechat se smí jen nuly úplně vlevo, ne nuly uvnitř čísla.</div>
+<div class="povzbuzeni">Tohle je nejlehčí převod ze všech. Jen se přepisuje podle tabulky.</div>
+<div data-porozumeni="7. Z hexadecimální do binární"></div>
+</div>
+<div class="sekce">
+<h3>Z hexadecimální do desítkové</h3>
+<div class="navic">tenhle převod v prezentaci není. Hodí se pro kontrolu a k příkladům.</div>
+<div class="rule">Místa mají zprava hodnoty 1, 16, 256, 4096… (každé <b>šestnáctkrát</b> víc). Každou číslici vynásob hodnotou jejího místa a sečti. Za písmeno dosaď 10 až 15.</div>
+<div class="siroke"><table class="cis">
+<tr class="prenos"><td class="zn" style="color:var(--muted)">hodnota místa</td><td>256</td><td>16</td><td>1</td></tr>
+<tr><td class="zn">číslice</td><td class="j">3</td><td class="j">F</td><td class="j">8</td></tr>
+</table></div>
+<div class="prakticky">3F8 = 3 × 256 + 15 × 16 + 8 × 1 = 768 + 240 + 8 = 1016.</div>
+<p><b>Zkouška přes binární:</b> 1111111000 = 512 + 256 + 128 + 64 + 32 + 16 + 8 = 1016. Sedí.</p>
+<p>Druhý způsob je jít oklikou: nejdřív z hexadecimální do binární (přepis po čtveřicích) a potom z binární do desítkové.</p>
+<div class="pozor">Hexadecimální 10 není deset, ale šestnáct: 1 × 16 + 0 × 1 = 16.</div>
+<div data-porozumeni="7. Z hexadecimální do desítkové"></div>
+</div>
+<div class="sekce">
+<h3>Využití: barvy</h3>
+<div class="slajd">Slajd „Hexadecimální soustava“: bílá #FFFFFF, černá #000000</div>
+<p>Barva na obrazovce se míchá ze tří světel: červeného, zeleného a modrého. U každého se udává síla od 0 (nesvítí) do 255 (svítí naplno). Zapisuje se dvěma hexadecimálními číslicemi, od 00 do FF.</p>
+<div class="rule">Zápis barvy: znak # a šest hexadecimálních číslic. První dvojice je červená, druhá zelená, třetí modrá.</div>
+<div class="prakticky">FF = 15 × 16 + 15 = 255, tedy naplno. 00 = 0, tedy nic.</div>
+<ul>
+<li><span class="barva" style="background:#FFFFFF"></span> <b>#FFFFFF</b>: všechna tři světla naplno. Vyjde bílá.</li>
+<li><span class="barva" style="background:#000000"></span> <b>#000000</b>: nesvítí nic. Vyjde černá.</li>
+<li><span class="barva" style="background:#FF0000"></span> <b>#FF0000</b>: jen červená naplno.</li>
+<li><span class="barva" style="background:#FF8800"></span> <b>#FF8800</b>: červená naplno (255), zelená asi napůl (88 = 8 × 16 + 8 = 136), modrá nic. Vyjde oranžová.</li>
+</ul>
+<div data-porozumeni="7. Využití: barvy"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="8. Shrnutí">
+<h2>8. Shrnutí</h2>
+
+<div class="sekce">
+<h3>Všechno na jednom místě</h3>
+<div class="siroke"><table class="tab">
+<tr><th>soustava</th><th class="c">základ</th><th>číslice</th><th>hodnoty míst zprava</th></tr>
+<tr><td>desítková</td><td class="c">10</td><td>0–9</td><td>1, 10, 100, 1000…</td></tr>
+<tr><td>binární</td><td class="c">2</td><td>0, 1</td><td>1, 2, 4, 8, 16, 32, 64, 128…</td></tr>
+<tr><td>hexadecimální</td><td class="c">16</td><td>0–9, A–F</td><td>1, 16, 256, 4096…</td></tr>
+</table></div>
+<ul>
+<li><b>Z binární do desítkové:</b> sečti hodnoty míst, kde je 1. 1011 = 8 + 2 + 1 = 11.</li>
+<li><b>Z desítkové do binární:</b> děl dvěma, zbytky čti odspodu. 25 = 11001.</li>
+<li><b>Sčítání:</b> 1 + 1 = 10 (píšu 0, přenáším 1), 1 + 1 + 1 = 11 (píšu 1, přenáším 1).</li>
+<li><b>Odčítání:</b> 0 − 1 nejde, půjčím si: 10 − 1 = 1.</li>
+<li><b>Násobení:</b> krát 1 opíšu, krát 0 samé nuly, každý řádek o místo doleva, sečtu.</li>
+<li><b>AND:</b> 1 jen pro 1 a 1. <b>OR:</b> 0 jen pro 0 a 0. <b>XOR:</b> 1 pro různé číslice. <b>NOT:</b> obrátí každou číslici.</li>
+<li><b>Binární ↔ hexadecimální:</b> čtveřice zprava, jedna čtveřice = jedna hex číslice. 0001 0110 1011 = 16B, 3F8 = 0011 1111 1000.</li>
+</ul>
+<div data-porozumeni="8. Shrnutí"></div>
+</div>
+<div class="sekce">
+<h3>Nejčastější chyby</h3>
+<ul>
+<li>Hodnoty míst psané zleva místo zprava.</li>
+<li>Zbytky po dělení dvěma přečtené shora místo odspodu.</li>
+<li>Při sčítání zapomenutý přenos nebo poslední jednička vlevo.</li>
+<li>Přenos u logických operací. Tam žádný není: 1 OR 1 = 1 a 1 XOR 1 = 0.</li>
+<li>Zaměněné OR a XOR. Liší se jen pro 1 a 1.</li>
+<li>U NOT zapomenutá nula na začátku výsledku.</li>
+<li>Čtveřice dělané zleva nebo hex číslice přepsaná na méně než čtyři binární číslice.</li>
+<li>Binární 10 a hexadecimální 10 čtené jako deset. Jsou to 2 a 16.</li>
+</ul>
+<div class="povzbuzeni">Tím máš celou hodinu za sebou. Teď si to vyzkoušej na příkladech z hodiny – najdeš je na rozcestníku hned vedle.</div>
+<div data-porozumeni="8. Nejčastější chyby"></div>
+</div>
+</section>
+
+<section class="kapitola priloha" data-kapitola="Opravy a doplnění oproti prezentaci">
+<h2>Opravy a doplnění oproti prezentaci</h2>
+<ul class="fix">
+<li>Na slajdu „Co je to číselná soustava?“ je překlep „Hexacedimální“. Správně je <b>hexadecimální</b>.</li>
+<li>Slajd „Výpočet“ (25 : 2) neuvádí výsledek. Je to 11001 (zbytky čtené odspodu).</li>
+<li>Na slajdu „XOR, NOT !“ u XOR značka chybí. V programování se XOR obvykle píše ^.</li>
+<li>Značky &amp;, || a ! jsou převzaté z programování. Tady znamenají AND, OR a NOT po jednotlivých číslicích, jak je v příkladech na slajdech.</li>
+<li>Na slajdu „Násobení“ je místo × hvězdička (*). Znamená totéž.</li>
+<li>Na slajdu „Sčítání“ jsou vypsané jen dva přenosy. Správně jsou tři (i ze třetího sloupce).</li>
+<li>Doplněno navíc, v prezentaci to není: jedenáct teček, pojem bit, počítání 0 až 8, pravidla sčítání a odčítání, odčítání s půjčkou, druhé příklady (111 + 111, 110 × 101, dělení čísla 13, 101101 → 2D), proč se zbytky čtou odspodu, tabulky logických operací, tabulka 0–F, převod z hexadecimální do desítkové, barvy #FF0000 a #FF8800, příklady ze života, shrnutí a přepínací číslice.</li>
+</ul>
+</section>
+
+<script>
+/* přepínací číslice: klepnutí mění 0 a 1, pod nimi se ukáže součet hodnot míst (u čtveřice i hexadecimální číslice) */
+(function () {
+  var HEX = "0123456789ABCDEF";
+  document.querySelectorAll(".hra").forEach(function (h) {
+    var n = +h.getAttribute("data-bitu"), hex = h.getAttribute("data-hex") === "1";
+    var rada = h.querySelector(".bity"), vys = h.querySelector(".hra-vys"), st = [];
+    function kresli() {
+      var s = 0, cl = [], zapis = "";
+      for (var i = n - 1; i >= 0; i--) { zapis += st[i] ? "1" : "0"; if (st[i]) { s += 1 << i; cl.push(1 << i); } }
+      var t = zapis + " = " + (cl.length > 1 ? cl.join(" + ") + " = " : "") + s;
+      if (hex) t += " → hexadecimálně " + HEX.charAt(s);
+      vys.textContent = t;
+    }
+    for (var i = n - 1; i >= 0; i--) (function (i) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "b";
+      b.setAttribute("aria-label", "místo s hodnotou " + (1 << i));
+      b.innerHTML = '<span class="h">' + (1 << i) + '</span><span class="c">0</span>';
+      b.addEventListener("click", function () {
+        st[i] = st[i] ? 0 : 1; b.classList.toggle("on", !!st[i]); b.querySelector(".c").textContent = st[i]; kresli();
+      });
+      rada.appendChild(b);
+    })(i);
+    kresli();
+  });
+})();
+</script>
+<!-- ===== KONEC OBSAHU ===== -->
+<div id="souhrn"></div>
+</main>
+<div id="hlaska" role="status" aria-live="polite"></div>
+<nav id="timeline"><div id="tlItems"></div><div class="tl-nav"><button type="button" id="tlPrev" aria-label="Předchozí">‹</button><button type="button" id="tlNext" aria-label="Další">›</button></div></nav>
+<script>
+/* ---------- stránka s teorií: kapitoly, zamykání, přeskočení, Vyzkoušej se, časová osa (Sablona_material_v05) ---------- */
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const cesta = location.pathname.replace(/^.*\/annschool\//, "").replace(/^\//, "");
+  const verze = (location.pathname.match(/_(v\d\d)\.html$/) || [])[1] || "";
+  const typText = { zapisky: "zápisky", material: "materiál", tahak: "tahák", "pracovni-list": "pracovní list" };
+  const typ = (location.pathname.match(/_([a-z-]+)_v\d\d\.html$/) || [])[1] || "";
+  const KEY = "annschool:kapitoly:" + cesta;
+  const POR_KEY = "annschool:porozumeni:" + cesta;
+  const PRESK_KEY = "annschool:preskoceno:" + cesta;
+  const VYZ_KEY = "annschool:vyzkousej:" + cesta;
+  const VOLNY = !!document.querySelector('.uvod[data-prechod="volny"]');   // v04: Chápu / Nechápu jen označení
+  const UMIM = !!document.querySelector('.uvod[data-popisky="umim"]');     // v05: Umím / Neumím místo Chápu / Nechápu
+  const BEZ_VYZ = !!document.querySelector('.uvod[data-vyzkousej="ne"]');  // v05: bez Vyzkoušej se
+  const L = UMIM ? { A: "Umím", N: "Neumím", a: "umím", n: "neumím" } : { A: "Chápu", N: "Nechápu", a: "chápu", n: "nechápu" };
+  const nazevTema = (document.title.split(" – ")[0] || document.title).trim();
+
+  // načte uložená data; nová verze stránky bez dat je převezme z nejvyšší starší verze (sledovani.js)
+  function nacti(klic, prefix, vychozi) {
+    try {
+      let s = localStorage.getItem(klic);
+      if (s === null && window.Sledovani && Sledovani.zPredchoziVerze) {
+        const st = Sledovani.zPredchoziVerze(prefix);
+        if (st && st.data) { s = st.data; localStorage.setItem(klic, s); }
+      }
+      return s === null ? vychozi : (JSON.parse(s) || vychozi);
+    } catch (e) { return vychozi; }
+  }
+  function uloz(klic, v) { try { localStorage.setItem(klic, JSON.stringify(v)); } catch (e) { /* plné úložiště, soukromé okno */ } }
+  function zapis(udalost, sekce, detail) {
+    try { if (window.Sledovani && Sledovani.udalost) Sledovani.udalost(udalost, sekce, detail); } catch (e) { /* bez záznamu */ }
+  }
+
+  const kapitoly = [...document.querySelectorAll("section.kapitola")].map((el, i) => ({
+    el, i, nazev: el.dataset.kapitola || ("Kapitola " + (i + 1)), priloha: el.classList.contains("priloha"),
+    casti: [...el.querySelectorAll("[data-porozumeni]")].map(x => x.getAttribute("data-porozumeni"))
+  }));
+  const hlavni = kapitoly.filter(k => !k.priloha);
+  const SOUHRN = -1;
+  const ulozene = nacti(KEY, "annschool:kapitoly:", {});
+  // otevřené kapitoly podle názvu (v01 ukládala čísla – převezmou se podle pořadí)
+  const otevrene = new Set((ulozene.otevrene || []).map(x => typeof x === "number" ? (kapitoly[x] || {}).nazev : x).filter(Boolean));
+  const presk = new Set(nacti(PRESK_KEY, "annschool:preskoceno:", []));
+  let cur = 0, potvrzuji = -2;
+
+  function stav() {
+    if (window.Sledovani && Sledovani.porozumeniStav) return Sledovani.porozumeniStav();
+    try { return JSON.parse(localStorage.getItem(POR_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function ulozit() {
+    const posl = cur === SOUHRN ? "souhrn" : (kapitoly[cur] || {}).nazev;
+    uloz(KEY, { otevrene: [...otevrene], posledni: posl });
+  }
+  function info(k, P) {
+    const zbyva = k.casti.filter(c => !P[c]);
+    return { hotovo: zbyva.length === 0, zbyva, ne: k.casti.filter(c => P[c] === "nechapu").length,
+      ano: k.casti.filter(c => P[c] === "chapu").length, presk: presk.has(k.nazev) && zbyva.length > 0 };
+  }
+  // kapitola pustí dál, když je celá rozhodnutá, nebo byla přeskočena
+  function prosla(k, P) { return info(k, P).hotovo || presk.has(k.nazev); }
+  function odemcena(i, P) {
+    if (VOLNY || i === SOUHRN || kapitoly[i].priloha) return true;
+    for (const k of hlavni) { if (k.i >= i) break; if (!prosla(k, P)) return false; }
+    return true;
+  }
+  function prvniNedokoncena(P) { const k = hlavni.find(k => !prosla(k, P)); return k ? k.i : (hlavni.length ? hlavni[hlavni.length - 1].i : 0); }
+  let hlaskaT = 0;
+  function hlaska(t) { const h = $("hlaska"); h.textContent = t; h.classList.add("vidim"); clearTimeout(hlaskaT); hlaskaT = setTimeout(() => h.classList.remove("vidim"), 3600); }
+  function ukazNedorozhodnutou(k, P) {
+    const c = info(k, P).zbyva[0];
+    const el = c && [...k.el.querySelectorAll("[data-porozumeni]")].find(x => x.getAttribute("data-porozumeni") === c);
+    const cil = el && (el.closest(".sekce") || el);
+    if (cil) { cil.scrollIntoView({ behavior: "smooth", block: "center" }); cil.classList.remove("blik"); void cil.offsetWidth; cil.classList.add("blik"); }
+  }
+
+  function jdi(i, opts) {
+    opts = opts || {};
+    const P = stav();
+    if (i !== SOUHRN && (i < 0 || i >= kapitoly.length)) return;
+    if (!odemcena(i, P)) {
+      const blok = hlavni.find(k => k.i < i && !prosla(k, P));
+      hlaska(`Nejdřív u každé části kapitoly ${blok ? blok.nazev.split(".")[0] : ""} vyber ${L.A}, nebo ${L.N} (nebo ji na konci přeskoč).`);
+      if (blok && blok.i === cur) ukazNedorozhodnutou(blok, P);
+      return;
+    }
+    if (i !== cur) zavriVsechnaPole("kapitola");
+    $("obsah").style.minHeight = "";
+    cur = i; potvrzuji = -2;
+    if (i !== SOUHRN) otevrene.add(kapitoly[i].nazev);
+    kapitoly.forEach(k => k.el.classList.toggle("vidim", k.i === i));
+    document.querySelectorAll(".uvod").forEach(u => u.classList.toggle("vidim", i === (kapitoly[0] ? 0 : SOUHRN)));
+    $("souhrn").classList.toggle("vidim", i === SOUHRN);
+    if (i === SOUHRN) vykresliSouhrn();
+    const nazev = i === SOUHRN ? "Souhrn" : kapitoly[i].nazev;
+    $("nazev").innerHTML = `${esc(nazevTema)} · ${esc(typText[typ] || typ)} ${esc(verze)} <span class="kap">· ${esc(nazev)}</span>`;
+    try { history.replaceState(null, "", i === SOUHRN ? "#souhrn" : "#k" + (i + 1)); } catch (e) { /* file:// */ }
+    if (window.Sledovani) { Sledovani.oblast(i === SOUHRN ? "Σ Souhrn" : nazev); }
+    ulozit(); prekresli();
+    if (opts.cast) {
+      const el = [...document.querySelectorAll("[data-porozumeni]")].find(x => x.getAttribute("data-porozumeni") === opts.cast);
+      const cil = el && (el.closest(".sekce") || el);
+      if (cil) setTimeout(() => { cil.scrollIntoView({ block: "center" }); cil.classList.add("blik"); }, 30);
+    } else if (!opts.bezPosunu) window.scrollTo(0, 0);
+  }
+  function dalsi(i) { return i === SOUHRN ? SOUHRN : (i + 1 < kapitoly.length ? i + 1 : SOUHRN); }
+  function predchozi(i) { return i === SOUHRN ? kapitoly.length - 1 : Math.max(0, i - 1); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+  function barva(k, P) {
+    if (k.priloha) return "";
+    const n = info(k, P);
+    if (n.hotovo && k.casti.length) return n.ne ? "st-cervena" : "st-zelena";
+    if (n.hotovo) return "st-zelena";
+    return otevrene.has(k.nazev) || n.presk ? "st-seda" : "";
+  }
+  function preskoc(k) {
+    const P = stav(), bez = info(k, P).zbyva;
+    presk.add(k.nazev); uloz(PRESK_KEY, [...presk]);
+    zapis("preskoceni", k.nazev, { kapitola: k.nazev, bez_volby: bez, pocet: bez.length });
+    potvrzuji = -2;
+    jdi(dalsi(k.i));
+  }
+  function prekresli() {
+    const P = stav();
+    // časová osa
+    const box = $("tlItems"); box.innerHTML = "";
+    kapitoly.forEach(k => {
+      const b = document.createElement("button"); b.type = "button";
+      const zam = !odemcena(k.i, P), pr = !k.priloha && info(k, P).presk;
+      b.className = "tl-b " + (k.priloha ? "stitek " : barva(k, P)) + (pr ? " presk" : "") + (zam ? " zamceno" : "") + (k.i === cur ? " cur" : "");
+      b.textContent = k.priloha ? k.nazev.replace(/^\d+\.\s*/, "").split(" ")[0] : String(hlavni.indexOf(k) + 1);
+      b.title = k.nazev + (zam ? " (zamčeno)" : pr ? " (přeskočeno bez volby)" : "");
+      b.setAttribute("aria-label", b.title);
+      b.addEventListener("click", () => jdi(k.i));
+      box.appendChild(b);
+    });
+    const s = document.createElement("button"); s.type = "button"; s.className = "tl-b stitek" + (cur === SOUHRN ? " cur" : "");
+    s.textContent = "Σ Souhrn"; s.addEventListener("click", () => jdi(SOUHRN)); box.appendChild(s);
+    $("tlPrev").disabled = cur === 0;
+    $("tlNext").disabled = cur === SOUHRN;
+    $("tlNext").classList.toggle("zamceno", cur !== SOUHRN && !odemcena(dalsi(cur), P));
+    // konec každé kapitoly
+    kapitoly.forEach(k => {
+      let kon = k.el.querySelector(":scope > .konec");
+      if (!kon) { kon = document.createElement("div"); kon.className = "konec"; k.el.appendChild(kon); }
+      const n = info(k, P), d = dalsi(k.i), dNazev = d === SOUHRN ? "Souhrn" : "Další kapitola";
+      const lzePreskocit = !VOLNY && !k.priloha && k.casti.length && !n.hotovo && !presk.has(k.nazev);
+      const txt = k.priloha || !k.casti.length ? "" :
+        n.hotovo ? `Rozhodnuto ${k.casti.length} z ${k.casti.length} · ${L.a} ${n.ano}, ${L.n} ${n.ne}`
+          : n.presk ? `Rozhodnuto ${k.casti.length - n.zbyva.length} z ${k.casti.length} · přeskočeno bez volby`
+          : VOLNY ? `Označeno ${k.casti.length - n.zbyva.length} z ${k.casti.length}`
+          : `Rozhodnuto ${k.casti.length - n.zbyva.length} z ${k.casti.length} – u každé části vyber ${L.A}, nebo ${L.N}`;
+      let prava = (k.i > 0 ? '<button type="button" class="zpet">‹ Zpět</button> ' : "");
+      if (lzePreskocit && potvrzuji === k.i) {
+        prava += `<span class="potvrd">Opravdu? ${n.zbyva.length === 1 ? "1 část nemá" : n.zbyva.length + (n.zbyva.length < 5 ? " části nemají" : " částí nemá")} volbu. ` +
+          `<button type="button" class="ano">Ano, přeskočit</button> <button type="button" class="ne">Ne</button></span>`;
+      } else {
+        if (lzePreskocit) prava += '<button type="button" class="presk">Přeskočit bez volby ›</button> ';
+        prava += `<button type="button" class="dal${odemcena(d, P) ? "" : " zamceno"}">${dNazev} ›</button>`;
+      }
+      kon.innerHTML = `<span>${esc(txt)}</span><span>${prava}</span>`;
+      const z = kon.querySelector(".zpet"); if (z) z.onclick = () => jdi(predchozi(k.i));
+      const dl = kon.querySelector(".dal"); if (dl) dl.onclick = () => jdi(d);
+      const p = kon.querySelector(".presk"); if (p) p.onclick = () => { potvrzuji = k.i; prekresli(); };
+      const a = kon.querySelector(".ano"); if (a) a.onclick = () => preskoc(k);
+      const ne = kon.querySelector(".ne"); if (ne) ne.onclick = () => { potvrzuji = -2; prekresli(); };
+    });
+    document.documentElement.style.setProperty("--tl-h", $("timeline").offsetHeight + "px");
+  }
+  function vykresliSouhrn() {
+    const P = stav();
+    const vse = hlavni.reduce((a, k) => a + k.casti.length, 0);
+    const ano = hlavni.reduce((a, k) => a + info(k, P).ano, 0), ne = hlavni.reduce((a, k) => a + info(k, P).ne, 0);
+    const naps = Object.values(VYZ).filter(z => z && ((z.text && z.text.trim()) || z.tahu)).length;
+    let h = `<h2>Souhrn</h2><p class="meta">${L.A} ${ano} · ${L.n} ${ne} · nerozhodnuto ${vse - ano - ne} (celkem ${vse} částí)` +
+      `${naps ? ` · ✎ Vyzkoušej se napsáno u ${naps}` : ""}. Klepnutím na část na ni skočíš.</p>`;
+    kapitoly.forEach(k => {
+      if (k.priloha) { h += `<div class="sum-kap"><button type="button" class="odkaz" data-k="${k.i}">${esc(k.nazev)}</button></div>`; return; }
+      const pr = info(k, P).presk;
+      h += `<div class="sum-kap">${esc(k.nazev)}${pr ? ' <span class="nic">(přeskočeno)</span>' : ""}</div><table class="sum-tab">`;
+      k.casti.forEach(c => {
+        const s = P[c] === "chapu" ? `<span class="ok">✓ ${L.a}</span>` : P[c] === "nechapu" ? `<span class="ne">✗ ${L.n}</span>`
+          : pr ? '<span class="nic">– přeskočeno</span>' : '<span class="nic">– nerozhodnuto</span>';
+        const z = VYZ[c] && ((VYZ[c].text && VYZ[c].text.trim()) || VYZ[c].tahu) ? ' <span class="nic" title="Vyzkoušej se – napsáno">✎</span>' : "";
+        h += `<tr><td><button type="button" class="odkaz" data-k="${k.i}" data-c="${esc(c)}">${esc(c)}</button>${z}</td><td class="st">${s}</td></tr>`;
+      });
+      h += "</table>";
+    });
+    $("souhrn").innerHTML = h;
+    $("souhrn").querySelectorAll("button.odkaz").forEach(b => b.addEventListener("click", () => jdi(+b.dataset.k, { cast: b.dataset.c })));
+  }
+
+  /* ---------- Vyzkoušej se: papír na psaní perem (jako v testu) pod Chápu / Nechápu, látka sekce zakrytá na místě ---------- */
+  const VYZ = nacti(VYZ_KEY, "annschool:vyzkousej:", {});
+  const POLE = {};                 // cast → { box, ta, latka, tl, odkryt, info, otevreno, odkrytoOd, pauza, cv, view, tahy }
+  const MAX = 4000, PAUZA_MS = 20000, ANIM_MS = 430;
+  const PW = 820, PH = 1200;       // papír v CSS px (okno 320 px vysoké, papír se v něm posouvá prstem)
+  const PAP = cast => "annschool:papir:" + cast + "|";          // + adresa stránky (převzetí ze starší verze)
+  const draw = { color: "#1d1d1b", width: 1.1, eraser: false };
+  function z(cast) {
+    return VYZ[cast] || (VYZ[cast] = { text: "", odkryto: 0, odkryto_ms: 0, pred_odkrytim: null, pred_odkrytim_tahu: null, pv: 0, tahu: 0, cas: "", odeslano: "", odeslano_pv: 0 });
+  }
+  function ulozVyz() { uloz(VYZ_KEY, VYZ); }
+  function pricistOdkryti(p, cast) {
+    if (p.odkrytoOd) { z(cast).odkryto_ms += Date.now() - p.odkrytoOd; p.odkrytoOd = 0; }
+  }
+  // tahy papíru: vlastní klíč pro každou sekci; při plném úložišti se mažou nejstarší papíry (do výsledků už odešly)
+  function nactiTahy(cast) {
+    try {
+      let s = localStorage.getItem(PAP(cast) + cesta);
+      if (s === null && window.Sledovani && Sledovani.zPredchoziVerze) {
+        const st = Sledovani.zPredchoziVerze(PAP(cast));
+        if (st && st.data) { s = st.data; try { localStorage.setItem(PAP(cast) + cesta, s); } catch (e) { /* plné */ } }
+      }
+      const o = s ? JSON.parse(s) : null;
+      return o && Array.isArray(o.s) ? o.s : [];
+    } catch (e) { return []; }
+  }
+  function ulozTahy(cast, tahy) {
+    const k = PAP(cast) + cesta;
+    const v = JSON.stringify({ cas: Date.now(), s: tahy.map(t => ({ c: t.c, w: t.w, e: t.e ? 1 : 0,
+      p: t.p.map(q => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10, Math.round(q[2] * 100) / 100]) })) });
+    for (let i = 0; i < 60; i++) {
+      try { if (tahy.length) localStorage.setItem(k, v); else localStorage.removeItem(k); return true; }
+      catch (e) {
+        let nej = null, cas = Infinity;
+        try {
+          for (let j = 0; j < localStorage.length; j++) {
+            const kk = localStorage.key(j);
+            if (!kk || kk.indexOf("annschool:papir:") !== 0 || kk === k) continue;
+            let c = 0; try { c = JSON.parse(localStorage.getItem(kk)).cas || 0; } catch (x) { c = 0; }
+            if (c < cas) { cas = c; nej = kk; }
+          }
+        } catch (x) { return false; }
+        if (!nej) return false;
+        try { localStorage.removeItem(nej); } catch (x) { return false; }
+      }
+    }
+    return false;
+  }
+  function pocetTahu(tahy) { return tahy.filter(t => !t.e).length; }
+  // kreslení jako v šabloně testu: vyhlazené křivky přes středy úseků, tloušťka podle tlaku pera
+  const sirka = (t, p) => t.e ? 22 : t.w * (0.55 + p * 0.9);
+  function usek(c, t, od) {
+    const P = t.p;
+    c.save(); c.lineCap = "round"; c.lineJoin = "round";
+    c.globalCompositeOperation = t.e ? "destination-out" : "source-over";
+    c.strokeStyle = c.fillStyle = t.c;
+    if (P.length === 1 && od <= 1) { c.beginPath(); c.arc(P[0][0], P[0][1], sirka(t, P[0][2]) / 2, 0, 7); c.fill(); }
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    for (let i = Math.max(1, od); i < P.length; i++) {
+      const p0 = i === 1 ? P[0] : mid(P[i - 2], P[i - 1]), p1 = mid(P[i - 1], P[i]);
+      c.lineWidth = sirka(t, P[i - 1][2]);
+      c.beginPath(); c.moveTo(p0[0], p0[1]); c.quadraticCurveTo(P[i - 1][0], P[i - 1][1], p1[0], p1[1]); c.stroke();
+    }
+    c.restore();
+  }
+  function prekresliPapir(p) {
+    if (!p.cv) return;
+    const c = p.ctx;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, p.cv.width, p.cv.height);
+    c.setTransform(p.dpr, 0, 0, p.dpr, 0, 0);
+    p.tahy.forEach(t => usek(c, t, 1));
+  }
+  // obrázek popsané části papíru (jako v testu): JPEG s mřížkou, oříznutý na tahy
+  function snimek(tahy) {
+    if (!tahy.some(t => !t.e)) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    tahy.forEach(t => t.p.forEach(q => { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }));
+    const m = 16, sc = 1.5; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(PW, x1 + m); y1 = Math.min(PH, y1 + m);
+    const W = Math.max(1, Math.round((x1 - x0) * sc)), H = Math.max(1, Math.round((y1 - y0) * sc));
+    const ink = document.createElement("canvas"); ink.width = W; ink.height = H;
+    const ic = ink.getContext("2d"); ic.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
+    tahy.forEach(t => usek(ic, t, 1));
+    const out = document.createElement("canvas"); out.width = W; out.height = H;
+    const oc = out.getContext("2d"); oc.fillStyle = "#fff"; oc.fillRect(0, 0, W, H);
+    oc.strokeStyle = "#edf1f6"; oc.lineWidth = 1; oc.beginPath();
+    for (let x = Math.ceil(x0 / 24) * 24; x < x1; x += 24) { const X = Math.round((x - x0) * sc) + .5; oc.moveTo(X, 0); oc.lineTo(X, H); }
+    for (let y = Math.ceil(y0 / 24) * 24; y < y1; y += 24) { const Y = Math.round((y - y0) * sc) + .5; oc.moveTo(0, Y); oc.lineTo(W, Y); }
+    oc.stroke(); oc.drawImage(ink, 0, 0);
+    try { return out.toDataURL("image/jpeg", 0.75); } catch (e) { return null; }
+  }
+  function posli(cast, duvod) {
+    const p = POLE[cast], st = z(cast);
+    if (p) { pricistOdkryti(p, cast); if (p.otevreno && !p.latka.classList.contains("skryta")) p.odkrytoOd = Date.now(); clearTimeout(p.pauza); }
+    const podpis = JSON.stringify([st.text, st.odkryto, st.pv]);
+    if (podpis === st.odeslano || (!st.text && !st.odkryto && !st.pv && !st.odeslano)) { ulozVyz(); return; }
+    let papir = "";
+    if (st.pv !== st.odeslano_pv) {
+      const tahy = p && p.tahy ? p.tahy : nactiTahy(cast);
+      papir = snimek(tahy) || "";
+    }
+    st.odeslano = podpis; st.odeslano_pv = st.pv; ulozVyz();
+    const u = { cast, text: st.text, znaku: st.text.length, tahu: st.tahu, papir_zmena: st.pv !== 0 && !!papir,
+      papir_prazdny: !st.tahu, odkryto: st.odkryto, odkryto_s: Math.round(st.odkryto_ms / 1000),
+      pred_odkrytim: st.pred_odkrytim, pred_odkrytim_tahu: st.pred_odkrytim_tahu, duvod,
+      poradi: kapitoly.reduce((a, k) => a.concat(k.casti), []).indexOf(cast) + 1 };
+    try {
+      if (window.Sledovani && Sledovani.udalost) {
+        if (papir && window.Zaznam) Zaznam.zapis({ udalost: "vyzkousej", typ: typ, sekce: cast.slice(0, 120), detail: u, papir });
+        else Sledovani.udalost("vyzkousej", cast, u);
+      }
+    } catch (e) { /* bez záznamu */ }
+  }
+  function napsano(st) { return !!(st.text.trim() || st.tahu); }
+  function popisPole(p, cast) {
+    const st = z(cast);
+    p.info.textContent = st.odkryto ? `látku jsi odkryla ${st.odkryto}×` : "";
+    p.odkryt.textContent = p.latka.classList.contains("skryta") ? "Ukázat látku" : "Skrýt látku";
+    p.kl.textContent = p.ta.hidden ? "⌨ Psát textem" : "⌨ Skrýt text";
+    p.tl.classList.toggle("on", p.otevreno);
+    p.tl.textContent = "Vyzkoušej se" + (napsano(st) ? " ✓" : "");
+  }
+  function vyska(ta) { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, innerHeight * 0.6) + "px"; }
+  function nastroje(p) {
+    p.box.querySelectorAll(".vp-barva").forEach(b => b.classList.toggle("on", !draw.eraser && b.dataset.c === draw.color));
+    p.box.querySelectorAll(".vp-tl").forEach(b => b.classList.toggle("on", !draw.eraser && +b.dataset.w === draw.width));
+    p.box.querySelector(".vp-guma").classList.toggle("on", draw.eraser);
+  }
+  // papír: pero a myš píšou, prst posouvá (na okraji papíru posouvá stránku); Scribble se potlačí jako v testu
+  function vytvorPapir(cast) {
+    const p = POLE[cast];
+    if (p.cv) return;
+    const cv = p.cv = document.createElement("canvas");
+    p.dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.style.width = PW + "px"; cv.style.height = PH + "px";
+    cv.width = Math.round(PW * p.dpr); cv.height = Math.round(PH * p.dpr);
+    p.ctx = cv.getContext("2d");
+    p.view.appendChild(cv);
+    prekresliPapir(p);
+  }
+  function uvolniPapir(p) { if (p.cv) { p.cv.width = 0; p.cv.height = 0; p.cv.remove(); p.cv = null; p.ctx = null; } }
+  function zmenaPapiru(cast) {
+    const p = POLE[cast], st = z(cast);
+    st.pv++; st.tahu = pocetTahu(p.tahy); st.cas = new Date().toISOString();
+    ulozTahy(cast, p.tahy); ulozVyz(); popisPole(p, cast);
+    clearTimeout(p.pauza); p.pauza = setTimeout(() => posli(cast, "pauza"), PAUZA_MS);
+  }
+  function navazPapir(cast) {
+    const p = POLE[cast], view = p.view;
+    const jePero = e => Array.prototype.some.call(e.changedTouches || [], t => t.touchType === "stylus");
+    ["touchstart", "touchmove", "touchend"].forEach(t => view.addEventListener(t, e => { if (jePero(e) && e.cancelable) e.preventDefault(); }, { passive: false }));
+    let rect = null, drawn = 1, raf = 0, pr = 0.5, cur = null, pan = null;
+    const pos = e => {
+      const raw = e.pointerType === "pen" ? (e.pressure || .5) : .5;
+      pr = pr * 0.6 + raw * 0.4;
+      return [e.clientX - rect.left, e.clientY - rect.top, pr];
+    };
+    const flush = () => { raf = 0; if (!cur || !p.ctx) return; usek(p.ctx, cur, drawn); drawn = cur.p.length; };
+    view.addEventListener("pointerdown", e => {
+      if (e.pointerType === "touch") {
+        if (cur || pan) return;
+        pan = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        try { view.setPointerCapture(e.pointerId); } catch (x) { /* nic */ }
+        return;
+      }
+      if (!p.cv || e.target !== p.cv || (e.pointerType !== "pen" && e.pointerType !== "mouse")) return;
+      if (pan) pan = null;
+      e.preventDefault(); try { p.cv.setPointerCapture(e.pointerId); } catch (x) { /* nic */ }
+      rect = p.cv.getBoundingClientRect(); pr = e.pointerType === "pen" ? (e.pressure || .5) : .5;
+      cur = { c: draw.color, w: draw.width, e: draw.eraser, p: [pos(e)] };
+      p.tahy.push(cur); drawn = 0; flush(); drawn = 1;
+      clearTimeout(p.pauza);
+    });
+    view.addEventListener("pointermove", e => {
+      if (pan && e.pointerId === pan.id) {
+        const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+        const st0 = view.scrollTop;
+        view.scrollLeft -= dx; view.scrollTop -= dy;
+        const zbyva = -dy - (view.scrollTop - st0);                  // papír už dál nejde – posune se stránka
+        if (Math.abs(zbyva) > 0.5) window.scrollBy(0, zbyva);
+        pan.x = e.clientX; pan.y = e.clientY;
+        return;
+      }
+      if (!cur || e.pointerType === "touch") return;
+      e.preventDefault();
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      (evs.length ? evs : [e]).forEach(ev => {
+        const q = pos(ev), last = cur.p[cur.p.length - 1];
+        if (Math.abs(q[0] - last[0]) + Math.abs(q[1] - last[1]) >= 0.4) cur.p.push(q);
+      });
+      if (!raf) raf = requestAnimationFrame(flush);
+    });
+    ["pointerup", "pointercancel"].forEach(t => view.addEventListener(t, e => {
+      if (pan && e.pointerId === pan.id) { pan = null; return; }
+      if (!cur || e.pointerType === "touch") return;
+      if (cur.p.length > 1) cur.p.push(cur.p[cur.p.length - 1].slice());
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      flush(); cur = null;
+      zmenaPapiru(cast);
+    }));
+    const lista = p.box.querySelector(".vp-bar");
+    lista.querySelector(".vp-zpet").onclick = () => { if (p.tahy.length) { p.tahy.pop(); prekresliPapir(p); zmenaPapiru(cast); } };
+    lista.querySelector(".vp-smaz").onclick = () => {
+      if (!p.tahy.length) return;
+      const b = lista.querySelector(".vp-smaz");
+      if (b.dataset.potvrd) { delete b.dataset.potvrd; b.textContent = "Smazat"; p.tahy = []; prekresliPapir(p); zmenaPapiru(cast); return; }
+      b.dataset.potvrd = "1"; b.textContent = "Opravdu smazat?";                       // potvrzení na místě, bez okna prohlížeče
+      setTimeout(() => { if (b.dataset.potvrd) { delete b.dataset.potvrd; b.textContent = "Smazat"; } }, 3000);
+    };
+    lista.querySelectorAll(".vp-barva").forEach(b => b.onclick = () => { draw.color = b.dataset.c; draw.eraser = false; Object.values(POLE).forEach(nastroje); });
+    lista.querySelectorAll(".vp-tl").forEach(b => b.onclick = () => { draw.width = +b.dataset.w; draw.eraser = false; Object.values(POLE).forEach(nastroje); });
+    lista.querySelector(".vp-guma").onclick = () => { draw.eraser = !draw.eraser; Object.values(POLE).forEach(nastroje); };
+  }
+  function otevri(cast) {
+    const p = POLE[cast]; if (!p || p.otevreno) return;
+    p.otevreno = true;
+    p.latka.classList.add("skryta");                      // zakrytí na místě – výška sekce se nemění
+    if (!p.tahy) p.tahy = nactiTahy(cast).map(t => ({ c: t.c, w: t.w, e: !!t.e, p: t.p }));
+    const st = z(cast);
+    st.tahu = pocetTahu(p.tahy);
+    p.ta.value = st.text;
+    p.ta.hidden = !st.text;                               // text jen když už nějaký je, nebo po „⌨ Psát textem“
+    vytvorPapir(cast); nastroje(p);
+    const box = p.box; box.hidden = false; box.style.height = "0px";
+    if (!p.ta.hidden) vyska(p.ta);
+    const h = box.scrollHeight; void box.offsetHeight;
+    box.style.height = h + "px";                           // plynulé rozbalení, obsah pod polem se posune plynule
+    clearTimeout(p.anim); p.anim = setTimeout(() => { if (p.otevreno) box.style.height = "auto"; }, ANIM_MS);
+    popisPole(p, cast);
+  }
+  function zavri(cast, duvod, hned) {
+    const p = POLE[cast]; if (!p || !p.otevreno) return;
+    posli(cast, duvod);
+    pricistOdkryti(p, cast); ulozVyz();
+    p.otevreno = false;
+    p.latka.classList.remove("skryta");
+    const box = p.box;
+    if (hned) { box.style.height = "0px"; box.hidden = true; uvolniPapir(p); }
+    else {
+      // stránka se nezkrátí – jinak by ji prohlížeč u konce stránky posunul skokem
+      const m = $("obsah"); m.style.minHeight = m.offsetHeight + "px";
+      box.style.height = box.scrollHeight + "px"; void box.offsetHeight; box.style.height = "0px";
+      clearTimeout(p.anim); p.anim = setTimeout(() => { if (!p.otevreno) { box.hidden = true; uvolniPapir(p); } }, ANIM_MS);
+    }
+    if (document.activeElement === p.ta) p.ta.blur();
+    popisPole(p, cast);
+  }
+  function zavriVsechnaPole(duvod) { Object.keys(POLE).forEach(c => zavri(c, duvod, true)); }
+  const BARVY = [["#1d1d1b", "černá"], ["#2b5cab", "modrá"], ["#b3261e", "červená"]];
+  const TLOUSTKY = [[1.1, "tenké pero", 1.5], [2, "střední pero", 3], [3.4, "silné pero", 5]];
+  function vlozVyzkousej() {
+    document.querySelectorAll(".sekce [data-porozumeni]").forEach(el => {
+      const cast = el.getAttribute("data-porozumeni"), sekce = el.closest(".sekce");
+      if (!sekce || POLE[cast]) return;
+      // látka = vše v sekci před tlačítky kromě úvodního nadpisu
+      const latka = document.createElement("div"); latka.className = "latka";
+      const deti = [...sekce.childNodes];
+      const zac = deti.findIndex(n => n.nodeType === 1);
+      const prvni = zac >= 0 && deti[zac].tagName === "H3" ? zac + 1 : 0;
+      deti.slice(prvni, deti.indexOf(el)).forEach(n => latka.appendChild(n));
+      sekce.insertBefore(latka, el);
+      const tl = document.createElement("button"); tl.type = "button"; tl.className = "vyz";
+      el.appendChild(tl);
+      const box = document.createElement("div"); box.className = "vyz-box"; box.hidden = true;
+      box.innerHTML = `<div class="vyz-in">${prvni === 0 ? `<div class="meta">${esc(cast.replace(/^\d+\.\s*/, ""))}</div>` : ""}` +
+        `<div class="vyz-papir"><div class="vp-bar"><button type="button" class="vp-zpet">Zpět</button><button type="button" class="vp-smaz">Smazat</button><i class="vp-sep"></i>` +
+        BARVY.map(([c, n]) => `<button type="button" class="vp-barva" data-c="${c}" style="background:${c}" aria-label="${n}"></button>`).join("") + `<i class="vp-sep"></i>` +
+        TLOUSTKY.map(([w, n, h]) => `<button type="button" class="vp-tl" data-w="${w}" aria-label="${n}"><i style="height:${h}px"></i></button>`).join("") +
+        `<button type="button" class="vp-guma">Guma</button><span class="vp-tip">Napiš, co sis zapamatovala – pero píše, prst posouvá</span></div>` +
+        `<div class="vp-view"></div></div>` +
+        `<textarea maxlength="${MAX}" rows="3" hidden placeholder="Napiš vlastními slovy, co sis z této části zapamatovala." aria-label="Vyzkoušej se – ${esc(cast)}"></textarea>` +
+        `<div class="vyz-lista"><span class="info"></span><button type="button" class="kl">⌨ Psát textem</button><button type="button" class="odkryt">Ukázat látku</button><button type="button" class="hotovo">Hotovo</button></div></div>`;
+      el.after(box);
+      const p = POLE[cast] = { box, ta: box.querySelector("textarea"), latka, tl, odkryt: box.querySelector(".odkryt"), kl: box.querySelector(".kl"),
+        info: box.querySelector(".info"), view: box.querySelector(".vp-view"), otevreno: false, odkrytoOd: 0, pauza: 0, anim: 0, tahy: null, cv: null };
+      navazPapir(cast);
+      tl.addEventListener("click", () => p.otevreno ? zavri(cast, "hotovo") : otevri(cast));
+      box.querySelector(".hotovo").addEventListener("click", () => zavri(cast, "hotovo"));
+      p.kl.addEventListener("click", () => {
+        p.ta.hidden = !p.ta.hidden;
+        if (!p.ta.hidden) { vyska(p.ta); try { p.ta.focus({ preventScroll: true }); } catch (e) { /* nic */ } }
+        popisPole(p, cast);
+      });
+      p.odkryt.addEventListener("click", () => {
+        const st = z(cast);
+        if (p.latka.classList.contains("skryta")) {
+          p.latka.classList.remove("skryta"); st.odkryto++; p.odkrytoOd = Date.now();
+          if (st.pred_odkrytim === null) { st.pred_odkrytim = st.text.length; st.pred_odkrytim_tahu = st.tahu; }
+        } else { p.latka.classList.add("skryta"); pricistOdkryti(p, cast); }
+        ulozVyz(); popisPole(p, cast);
+      });
+      p.ta.addEventListener("input", () => {
+        const st = z(cast); st.text = p.ta.value.slice(0, MAX); st.cas = new Date().toISOString();
+        vyska(p.ta); ulozVyz(); popisPole(p, cast);
+        clearTimeout(p.pauza); p.pauza = setTimeout(() => posli(cast, "pauza"), PAUZA_MS);
+      });
+      p.ta.addEventListener("blur", () => { if (p.otevreno) posli(cast, "opusteni"); });
+      popisPole(p, cast);
+    });
+  }
+  // na papíře a liště se nic neoznačuje dlouhým stiskem (dlaň, pero) – jako v testu
+  const vPapiru = e => { const t = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement; return !!(t && t.closest(".vyz-papir")); };
+  document.addEventListener("selectstart", e => { if (vPapiru(e)) e.preventDefault(); });
+  document.addEventListener("contextmenu", e => { if (vPapiru(e)) e.preventDefault(); });
+  function odchod() { Object.keys(POLE).forEach(c => posli(c, "odchod")); try { if (window.Zaznam) Zaznam.beacon(); } catch (e) { /* nic */ } }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") odchod(); });
+  window.addEventListener("pagehide", odchod);
+
+  function start() {
+    if (!kapitoly.length) return;
+    if (!BEZ_VYZ) vlozVyzkousej();
+    if (window.Sledovani && Sledovani.pocetOblasti) Sledovani.pocetOblasti(kapitoly.length + 1);
+    const P = stav();
+    const m = location.hash.match(/^#k(\d+)$/);
+    const posl = ulozene.posledni;
+    const ix = typeof posl === "number" ? posl : posl === "souhrn" ? SOUHRN : Math.max(0, kapitoly.findIndex(k => k.nazev === posl));
+    let cil = location.hash === "#souhrn" ? SOUHRN : m ? +m[1] - 1 : ix;
+    if (cil !== SOUHRN && (cil < 0 || cil >= kapitoly.length)) cil = 0;
+    if (!odemcena(cil, P)) cil = prvniNedokoncena(P);
+    jdi(cil);
+    document.addEventListener("porozumeni", () => {
+      prekresli();
+      const k = kapitoly[cur], P2 = stav();
+      if (k && !k.priloha && k.casti.length && info(k, P2).hotovo) {
+        const d = dalsi(cur);
+        hlaska(d === SOUHRN ? "Kapitola je hotová – pokračuj na souhrn." : "Kapitola je hotová – můžeš pokračovat na další.");
+      }
+    });
+    $("tlPrev").addEventListener("click", () => jdi(predchozi(cur)));
+    $("tlNext").addEventListener("click", () => jdi(dalsi(cur)));
+    window.addEventListener("hashchange", () => {
+      const mm = location.hash.match(/^#k(\d+)$/);
+      if (mm && +mm[1] - 1 !== cur) jdi(+mm[1] - 1); else if (location.hash === "#souhrn" && cur !== SOUHRN) jdi(SOUHRN);
+    });
+    if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--tl-h", $("timeline").offsetHeight + "px")).observe($("timeline"));
+  }
+  // až za sledovani.js (ten vkládá tlačítka Chápu / Nechápu při DOMContentLoaded)
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  window.Kapitoly = { jdi, stav, get aktualni() { return cur; }, kapitoly: kapitoly.map(k => ({ nazev: k.nazev, priloha: k.priloha, casti: k.casti })),
+    preskoceno: () => [...presk], vyzkousej: () => JSON.parse(JSON.stringify(VYZ)), otevri, zavri };
+})();
+</script>
+</body>
+</html>
