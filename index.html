@@ -16,6 +16,8 @@
   Při novém tématu nebo předmětu doplň jen český název do NAZVY níže (nové téma na konec NAZVY.temata – určuje pořadí).
   PŘEPÍNAČ PŘEDMĚTŮ (22.11.2026, Martin): druhý řádek horního panelu (stále nahoře) s tlačítkem pro každý předmět,
   klepnutí odscrolluje na předmět, aktuální předmět je zvýrazněný. Srdíčko mají předměty v SRDICKO.
+  BAREVNÉ PRUHY (02.12.2026, Martin): nadpis každého předmětu je v barevném pruhu přes celou šířku stránky, aby se předměty
+  nepletly s tématy. Barvy jsou v BARVY (při novém předmětu doplň tmavší odstín, bílý text musí být čitelný; bez barvy je pruh modrý).
   PORADI_TEMAT: pořadí témat jen pro jeden předmět (má přednost před pořadím v NAZVY.temata).
   PŘÍPRAVA NA TEST (14.11.2026, Martin): rámeček se soubory k nejbližšímu testu (PRIPRAVA níže). Každá položka je
   „předmět/téma_typ“ – odkaz vede na nejvyšší verzi; položka, která ještě neexistuje, se nezobrazí. Po testu blok smaž (PRIPRAVA = []).
@@ -52,8 +54,11 @@
   .subj { scroll-margin-top: calc(var(--panel-h) + 6px); }
   h1 { font-size: 22px; margin: 0 0 2px; }
   .meta { color: var(--muted); font-size: 13px; }
-  .subj { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
-  .subj h2 { font-size: 18px; margin: 0 0 4px; }
+  .subj { margin-top: 34px; }
+  .subj:first-child { margin-top: 16px; }
+  /* Barevný pruh předmětu přes celou šířku stránky (barva --pc z BARVY, stín ho protáhne až k okrajům okna) */
+  .subj > h2 { font-size: 21px; letter-spacing: .02em; margin: 0 0 6px; padding: 9px 0; color: #fff;
+    background: var(--pc, var(--accent)); box-shadow: 0 0 0 100vmax var(--pc, var(--accent)); clip-path: inset(0 -100vmax); }
   .topic { padding: 8px 0 8px; border-bottom: 1px solid #ecece6; }
   .topic .name { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
   .grp { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 3px 0 3px 12px; }
@@ -135,21 +140,7 @@ const NAZVY = {
 
 /* ===================== PŘÍPRAVA NA TEST (po testu blok smaž; prázdné = PRIPRAVA = []) =====================
    predmet: "fyzika" = rámeček uvnitř sekce předmětu hned pod nadpisem; bez predmet = nahoře nad všemi předměty. */
-const PRIPRAVA = [   // 22.11.2026: blok chemie (test 16. 11.) zrušen; 24.11.2026: fyzika – písemka 27. 11. (27.11.: přidány řešené příklady); 25.11.2026: dějepis – písemka 26. 11.
-  { predmet: "fyzika", nadpis: "Příprava na písemku z fyziky",
-    info: "Písemka je v pátek 27. 11.: rovnoměrný a rovnoměrně zrychlený pohyb. Stačí projít tyhle čtyři kroky po pořadě.",
-    polozky: [
-      { soubor: "fyzika/kinematika_simulator", text: "Zlomek v akci", popis: "3 minuty hraní: co dělá číslo nahoře a co dole" },
-      { soubor: "fyzika/kinematika_material", text: "Teorie v sedmi misích", popis: "všechno na písemku, krátce a na příkladech ze života" },
-      { soubor: "fyzika/kinematika_zapisky", text: "Řešené příklady ze sešitu", popis: "9 příkladů ze školy krok za krokem: vzorec, postup, graf" },
-      { soubor: "fyzika/kinematika_test", text: "Test na zkoušku", popis: "8 příkladů – vyzkoušej si, co už umíš" }
-    ] },
-  { predmet: "dejepis", nadpis: "Příprava na písemku z dějepisu",
-    info: "Písemka je ve čtvrtek 26. 11.: Nejstarší civilizace. Stačí tyhle dva kroky – a zvládneš to.",
-    polozky: [
-      { soubor: "dejepis/pravek-a-starovek_zapisky", text: "Zápisky – kapitoly 6 až 12", popis: "Ötzi, první civilizace, písmo, Mezopotámie, Egypt, Čína a Indie" },
-      { soubor: "dejepis/pravek-a-starovek_rychlouceni-kapitoly-6-12", text: "Rychloučení – kapitoly 6–12", popis: "učíš se odpovídáním; co nevíš, se ti vrací, dokud to neumíš" }
-    ] }
+const PRIPRAVA = [   // 02.12.2026 (Martin): bloky fyzika (písemka 27. 11.) a dějepis (písemka 26. 11.) zrušeny – písemky proběhly
 ];
 /* ========================================================================================= */
 
@@ -157,6 +148,8 @@ const REPO = "mjandlik/annschool";
 const SKIP = new Set(["system", "archiv", "lib"]);
 const ORDER = ["matematika", "fyzika", "chemie"];
 const SRDICKO = new Set(["matematika", "fyzika", "chemie"]);
+// Barva pruhu s nadpisem předmětu (bílý text – volit tmavší odstín); předmět bez barvy má modrou (--accent)
+const BARVY = { matematika: "#2b5cab", fyzika: "#4c2fa8", chemie: "#0f766e", biologie: "#3f7d20", dejepis: "#c2410c", geografie: "#7a4b1f", informatika: "#475569" };
 // Pořadí témat pro jeden předmět (podle toho, jak na sebe navazují); ostatní témata za nimi podle NAZVY.temata
 const PORADI_TEMAT = { chemie: ["latky-a-atom", "znacky-prvku", "nazvoslovi", "souhrnny"] };
 const $ = id => document.getElementById(id);
@@ -215,6 +208,7 @@ async function load() {
   let count = 0;
   subjects.forEach(subj => {
     const sec = document.createElement("div"); sec.className = "subj"; sec.id = "p-" + subj;
+    if (BARVY[subj]) sec.style.setProperty("--pc", BARVY[subj]);
     const nazev = NAZVY.predmety[subj] || nice(subj);
     const h = document.createElement("h2"); h.textContent = nazev; sec.appendChild(h);
     (PRIPRAVA_PREDMET[subj] || []).forEach(box => sec.appendChild(box));
