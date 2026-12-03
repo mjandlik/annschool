@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  ŠABLONA STRÁNKY S TEORIÍ – Ann School (system/Sablona_material_v05.html)
+  Pro studijní materiály (<tema>_material_vXX.html) a zápisky (<tema>_zapisky_vXX.html). Návod: system/Navod_material_vXX.md.
+  Měnit se smí JEN dva bloky: „HLAVIČKA STRÁNKY“ (title, data-typ) a „OBSAH STRÁNKY“. Zbytek kontroluje Kontrola_repo
+  proti šabloně (jako u testů).
+
+  Jak stránka funguje:
+  - Obsah je rozdělený na KAPITOLY (<section class="kapitola" data-kapitola="2. Název">). Na obrazovce je vždy jen
+    jedna kapitola, mezi kapitolami se přechází časovou osou dole (kolečko = kapitola, šipky ‹ ›, „Σ Souhrn“)
+    nebo tlačítkem „Další kapitola“ na konci kapitoly.
+  - Kapitola má SEKCE – každá část, kde je něco vysvětleno (definice, pravidlo, důkaz, postup). Konec každé sekce
+    označuje <div data-porozumeni="2. Název sekce"></div>; sledovani.js do něj vloží malá tlačítka Chápu / Nechápu.
+  - Do další kapitoly se smí, až když má každá sekce všech předchozích kapitol volbu Chápu, nebo Nechápu
+    (Nechápu také pustí dál). Zpět se smí vždy. Volbu jde změnit; druhé klepnutí ji zruší a pozdější kapitoly
+    se tím znovu zamknou. Kapitola bez tlačítek (class="kapitola priloha", např. opravy oproti sešitu) se nezamyká
+    a je v časové ose jako štítek vpravo.
+  - Barvy na časové ose: bílá = neotevřená, šedá = otevřená a nerozhodnutá, zelená = všechny sekce Chápu,
+    červená = všechny sekce rozhodnuté a aspoň jedna Nechápu, poloprůhledná = zamčená. Aktuální má silný okraj.
+  - PŘESKOČENÍ (v02, T02): dokud kapitola nemá u všech sekcí volbu, je na jejím konci „Přeskočit bez volby ›“
+    (s potvrzením na místě). Přeskočená kapitola pustí dál, i když v ní volby chybí; na časové ose má značku „›“,
+    pamatuje se v prohlížeči a do výsledků jde událost „preskoceni“ (kapitola, sekce bez volby).
+  - VYZKOUŠEJ SE (v02, T02): u každé sekce vedle Chápu / Nechápu tlačítko „Vyzkoušej se“. Pod ním se plynule
+    rozbalí pole, kam žák napíše, co si zapamatoval; látka sekce (vše kromě nadpisu h3) se přitom zakryje na místě
+    (výška stránky se nemění, nic neposkočí). „Ukázat látku / Skrýt látku“ ji odkryje a zakryje, „Hotovo“ pole
+    sbalí. Text se pamatuje v prohlížeči a do výsledků jde událost „vyzkousej“ (celý text, kolikrát a jak dlouho
+    byla látka odkrytá, kolik znaků bylo napsáno před prvním odkrytím) – při Hotovo, opuštění pole, po 20 s bez
+    psaní a při odchodu ze stránky, jen když se něco změnilo. Psaní neovlivní Chápu / Nechápu ani zamykání.
+    Látka sekce = vše mezi nadpisem a <div data-porozumeni>; za data-porozumeni v sekci nic nepatří.
+    v03 (04.11.2026): místo textového pole PAPÍR jako v testu (okno 320 px, papír 820 × 1200 px se v něm posouvá
+    prstem, na okraji papíru prst posouvá stránku; pero a myš píšou; Zpět, Smazat s potvrzením na místě, 3 barvy,
+    3 tloušťky, Guma). Text z klávesnice jen po „⌨ Psát textem“. Tahy se pamatují v prohlížeči (klíč
+    annschool:papir:<sekce>|<adresa>, při plném úložišti se mažou nejstarší papíry). Do výsledků jde v události
+    „vyzkousej“ i obrázek papíru (JPEG oříznutý na tahy, jen když se papír změnil), počet tahů a tahy před prvním odkrytím.
+  - VOLNÝ PŘECHOD (v04, 09.11.2026): když má stránka v bloku OBSAH <div class="uvod" data-prechod="volny">, Chápu / Nechápu
+    je jen označení – žádná kapitola se nezamyká, „Další kapitola“ jde vždy a „Přeskočit bez volby“ se neukazuje.
+    Bez data-prechod se stránka chová jako dřív (zamykání).
+  - UMÍM / NEUMÍM A BEZ VYZKOUŠEJ SE (v05, 22.11.2026, dějepis): <div class="uvod" data-popisky="umim"> = tlačítka
+    „Umíš to? Umím / Neumím“ místo „Rozumíš tomu? Chápu / Nechápu“ (i v hláškách a souhrnu; uložené hodnoty a události
+    zůstávají chapu / nechapu, přehled výsledků se nemění); data-vyzkousej="ne" = bez tlačítka a pole „Vyzkoušej se“.
+    Atributy jdou kombinovat s data-prechod. Bez nich se stránka chová jako v04.
+  - Nová verze stránky převezme z nejvyšší starší verze volby, přeskočení, texty a otevřené kapitoly.
+  - Souhrn ukazuje stav všech sekcí; klepnutí na sekci skočí na ni.
+  - Sledování: oblast = název kapitoly (čas po kapitolách v přehledu), porozumění posílá sledovani.js.
+    Poslední otevřená kapitola a otevřené kapitoly se pamatují v prohlížeči; adresa #k3 otevře kapitolu 3.
+  - Verze v hlavičce se bere z názvu souboru (nemůže se rozejít), název z <title> (část před „ – “).
+  - Tisk: všechny kapitoly pod sebou, bez ovládání.
+-->
+<link rel="apple-touch-icon" href="../system/img/apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+  :root { --bg:#fafaf7; --paper:#fff; --text:#1d1d1b; --muted:#6b6b66; --line:#dcdcd5; --accent:#2b5cab; --mark:#fff4c2;
+    --prakticky:#eef4fb; --st-zelena:#1f8a3c; --st-cervena:#b3261e; --st-seda:#a9a9a2; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin:0; background:var(--bg); color:var(--text); font:17px/1.55 -apple-system,"Segoe UI",Roboto,sans-serif; }
+  header#panel { position:sticky; top:0; z-index:10; background:rgba(255,255,255,.97); border-bottom:1px solid var(--line);
+    padding:8px 16px; padding-top:calc(8px + env(safe-area-inset-top)); display:flex; gap:12px; align-items:center; }
+  header#panel .t { flex:1; min-width:0; font-weight:600; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header#panel .t .kap { font-weight:400; color:var(--muted); }
+  header#panel a { font-size:14px; padding:4px 10px; border-radius:8px; border:1px solid var(--accent); color:var(--accent); text-decoration:none; background:#fff; white-space:nowrap; }
+  main { max-width:860px; margin:0 auto; padding:16px 16px calc(var(--tl-h, 56px) + 40px); }
+  h1 { font-size:26px; margin:8px 0 4px; }
+  .meta { color:var(--muted); font-size:14px; }
+  section.kapitola { background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:4px 18px 14px; margin:14px 0; }
+  .js section.kapitola { display:none; }
+  .js section.kapitola.vidim { display:block; }
+  .js .uvod { display:none; } .js .uvod.vidim { display:block; }
+  h2 { font-size:21px; margin:14px 0 8px; }
+  h3 { font-size:17px; margin:18px 0 6px; color:var(--accent); }
+  .sekce { padding:2px 0 4px; scroll-margin-top:70px; }
+  .sekce + .sekce { border-top:1px dashed var(--line); margin-top:6px; }
+  .sekce.blik { animation: blik 1.4s ease-out 1; }
+  @keyframes blik { 0% { background:#fff4c2; } 100% { background:transparent; } }
+  .rule { background:var(--mark); border-radius:8px; padding:6px 12px; margin:8px 0; }
+  .prakticky { background:var(--prakticky); border-radius:8px; padding:6px 12px; margin:8px 0; }
+  .prakticky::before { content:"Na konkrétních číslech: "; font-weight:600; color:var(--accent); }
+  .ex { border-left:3px solid var(--line); padding:2px 0 2px 12px; margin:10px 0; }
+  .ex .lab { font-weight:600; }
+  .note { font-size:14px; color:var(--muted); }
+  .katex-display { overflow-x:auto; overflow-y:hidden; padding:2px 0; margin:.5em 0; }
+  .katex { font-size:1.08em; }
+  .siroke { overflow-x:auto; }
+  table.two { border-collapse:collapse; } table.two td { padding:2px 18px 2px 0; vertical-align:top; }
+  table.tab { border-collapse:collapse; margin:8px 0; } table.tab td, table.tab th { border:1px solid var(--line); padding:3px 10px; text-align:left; }
+  details { margin-top:6px; } summary { cursor:pointer; color:var(--accent); }
+  ul.fix li { margin:4px 0; }
+  svg { max-width:100%; height:auto; }
+  /* konec kapitoly: stav a přechod dál (malá tlačítka – Pouceni bod 18) */
+  .konec { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin:14px 0 2px;
+    padding-top:10px; border-top:1px solid var(--line); font-size:14px; color:var(--muted); }
+  .konec button, .sum-tab button.odkaz { font:inherit; font-size:14px; padding:4px 10px; border-radius:8px; border:1px solid var(--accent);
+    background:#fff; color:var(--accent); cursor:pointer; }
+  .konec button.dal:not(.zamceno) { background:var(--accent); color:#fff; }
+  .konec button.zamceno { opacity:.45; }
+  /* souhrn */
+  #souhrn { background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:4px 18px 14px; margin:14px 0; }
+  .js #souhrn { display:none; } .js #souhrn.vidim { display:block; }
+  .sum-kap { margin:12px 0 4px; font-weight:600; }
+  .sum-tab { width:100%; border-collapse:collapse; font-size:15px; }
+  .sum-tab td { padding:3px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .sum-tab td.st { width:7.5em; white-space:nowrap; }
+  .sum-tab button.odkaz { border:0; padding:0; text-align:left; background:none; color:var(--text); }
+  .ok { color:var(--st-zelena); font-weight:600; } .ne { color:var(--st-cervena); font-weight:600; } .nic { color:var(--muted); }
+  /* hláška */
+  #hlaska { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--tl-h, 56px) + 12px); z-index:30; max-width:92vw;
+    background:#1d1d1b; color:#fff; font-size:14px; padding:7px 14px; border-radius:10px; opacity:0; pointer-events:none; transition:opacity .25s; }
+  #hlaska.vidim { opacity:.94; }
+  /* časová osa (jako v testech) */
+  #timeline { position:fixed; left:0; right:0; bottom:0; z-index:20; background:rgba(255,255,255,.97);
+    border-top:1px solid var(--line); padding:6px 8px; padding-bottom:calc(6px + env(safe-area-inset-bottom));
+    display:flex; align-items:center; gap:8px; }
+  #tlItems { flex:1 1 auto; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; }
+  .tl-b { width:28px; height:28px; border-radius:50%; border:1.5px solid var(--line); background:#fff; color:var(--text);
+    font:600 12px/1 -apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; padding:0; flex:0 0 auto; }
+  .tl-b.st-seda { background:var(--st-seda); border-color:var(--st-seda); color:#fff; }
+  .tl-b.st-zelena { background:var(--st-zelena); border-color:var(--st-zelena); color:#fff; }
+  .tl-b.st-cervena { background:var(--st-cervena); border-color:var(--st-cervena); color:#fff; }
+  .tl-b.zamceno { opacity:.35; border-style:dashed; }
+  .tl-b.cur { border:2.5px solid var(--text); opacity:1; }
+  .tl-b.stitek { width:auto; border-radius:14px; padding:0 10px; border-color:var(--accent); color:var(--accent); font-weight:500; }
+  .tl-b.stitek.cur { background:var(--accent); color:#fff; border-color:var(--text); }
+  .tl-nav { flex:0 0 auto; display:flex; gap:6px; }
+  .tl-nav button { width:34px; height:30px; border-radius:7px; border:1px solid var(--accent); background:#fff; color:var(--accent);
+    font:700 18px/1 -apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; padding:0; }
+  .tl-nav button:disabled, .tl-nav button.zamceno { opacity:.35; }
+  .tl-b.presk { position:relative; }
+  .tl-b.presk::after { content:"›"; position:absolute; right:-6px; top:-7px; width:15px; height:15px; border-radius:50%;
+    background:var(--accent); color:#fff; font:700 11px/14px -apple-system,"Segoe UI",Roboto,sans-serif; text-align:center; }
+  .konec .potvrd { color:var(--text); }
+  .konec button.presk { border-color:var(--line); color:var(--muted); }
+  /* Vyzkoušej se (v02): pole pod Chápu / Nechápu, látka sekce se zakryje na místě (výška se nemění) */
+  .sekce .porozumeni { flex-wrap:wrap; }
+  .porozumeni button.vyz { border-color:var(--accent); color:var(--accent); }
+  .porozumeni button.vyz.on { background:var(--accent); color:#fff; }
+  .latka { position:relative; }
+  .latka.skryta > * { visibility:hidden; }
+  .latka.skryta::after { content:"Látka je skrytá – zkus si ji vybavit. Když nevíš, klepni dole na „Ukázat látku“.";
+    position:absolute; inset:0; display:flex; align-items:flex-start; justify-content:center; text-align:center;
+    padding:14px 12px; border:1.5px dashed var(--line); border-radius:8px; background:var(--bg); color:var(--muted); font-size:14px; }
+  main { overflow-anchor:none; }        /* prohlížeč nesmí při rozbalení pole posouvat stránku (scroll anchoring) */
+  .vyz-box { overflow:hidden; height:0; transition:height .4s ease-in-out; }
+  .vyz-box[hidden] { display:none; }
+  .vyz-in { padding:2px 0 8px; }
+  .vyz-papir { border:1px solid var(--line); border-radius:8px; background:#fff; overflow:hidden;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  .vp-bar { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; padding:4px 6px; border-bottom:1px solid #ecece6; font-size:12px; color:#9a9a93; }
+  .vp-bar button { font:inherit; font-size:12px; padding:2px 7px; border-radius:6px; border:1px solid var(--line); background:#fff; color:var(--text); cursor:pointer; }
+  .vp-bar button.on { border-color:var(--text); }
+  .vp-bar .vp-barva { width:20px; height:20px; padding:0; border-radius:50%; border:3px solid transparent; background-clip:padding-box; }
+  .vp-bar .vp-barva.on { border-color:var(--text); }
+  .vp-bar .vp-tl { width:28px; height:22px; padding:0 5px; display:inline-flex; align-items:center; }
+  .vp-bar .vp-tl i { display:block; width:100%; background:var(--text); border-radius:3px; }
+  .vp-bar .vp-guma.on { background:var(--text); color:#fff; }
+  .vp-sep { width:1px; height:18px; background:var(--line); margin:0 2px; }
+  .vp-tip { flex:1 1 12em; margin-left:4px; }
+  .vp-view { height:320px; overflow:auto; overscroll-behavior:contain; touch-action:none; }
+  .vp-view canvas { display:block; background-color:#fff;
+    background-image:linear-gradient(#edf1f6 1px, transparent 1px), linear-gradient(90deg, #edf1f6 1px, transparent 1px);
+    background-size:24px 24px; }
+  .vyz-box textarea[hidden] { display:none; }
+  .vyz-box textarea { display:block; width:100%; margin-top:6px; min-height:4.6em; max-height:60vh; resize:none; overflow-y:auto;
+    font:16px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text); background:#fff;
+    border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  .vyz-box textarea:focus { outline:none; border-color:var(--accent); }
+  .vyz-lista { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px 8px; margin-top:6px; font-size:13px; color:var(--muted); }
+  .vyz-lista .info { margin-right:auto; }
+  @media (max-width:600px) { .vyz-lista .info { flex-basis:100%; min-height:1.6em; } }
+  .vyz-lista button { font:inherit; font-size:13px; line-height:1.2; padding:3px 10px; border-radius:12px; border:1px solid var(--accent);
+    background:#fff; color:var(--accent); cursor:pointer; }
+  .vyz-lista button.hotovo { background:var(--accent); color:#fff; }
+  @media (prefers-reduced-motion: reduce) { .vyz-box { transition:none; } }
+  @media print {
+    .vyz-box, .porozumeni button.vyz { display:none !important; }
+    .latka.skryta > * { visibility:visible; } .latka.skryta::after { display:none; }
+    #timeline, #hlaska, .konec, #souhrn, header#panel a { display:none !important; }
+    .js section.kapitola, .js .uvod { display:block !important; }
+    section.kapitola { break-before:page; border:0; }
+    main { padding-bottom:0; }
+  }
+</style>
+<!-- ===== HLAVIČKA STRÁNKY (měň jen title a data-typ) ===== -->
+<title>Chemické složení živé hmoty – materiál</title>
+<script src="../system/lib/zaznam.js"></script>
+<script src="../system/lib/sledovani.js" data-typ="material"></script>
+<!-- ===== KONEC HLAVIČKY ===== -->
+</head>
+<body>
+<script>document.documentElement.classList.add("js");</script>
+<header id="panel"><span class="t" id="nazev">…</span><a href="../">Rozcestník</a></header>
+<main id="obsah">
+<!-- ===== OBSAH STRÁNKY =====
+  Pravidla (Navod_material kap. 3):
+  - nahoře <div class="uvod"> s <h1> a krátkým popisem (ukáže se nad první kapitolou);
+    <div class="uvod" data-prechod="volny"> = kapitoly se nezamykají, Chápu / Nechápu je jen označení (v04),
+  - každá kapitola: <section class="kapitola" data-kapitola="N. Název"> s <h2>N. Název</h2>,
+  - každá sekce: <div class="sekce"> … <div data-porozumeni="N. Název sekce"></div></div>; název začíná číslem kapitoly,
+    je jednoznačný a nemění se mezi verzemi (podle něj přehled spojuje volby),
+  - u každé definice nebo pravidla zapsaného značkami příklad na konkrétních číslech: <div class="prakticky">…</div>,
+  - řešené příklady patří do sekce, ke které se vztahují (bez vlastních tlačítek),
+  - opravy oproti sešitu do poslední kapitoly <section class="kapitola priloha" data-kapitola="Opravy oproti sešitu">,
+  - vzorce: LaTeX $…$ a $$…$$, pak node system/Vzorce_v01.js <soubor> (předem vyrenderuje KaTeX),
+  - vlastní styly stránky smí být v <style> uvnitř tohoto bloku.
+-->
+<style>
+  .navic { border-left:3px solid #c9d6ea; padding:2px 0 2px 12px; margin:10px 0; color:#2f3d57; }
+  .navic::before { content:"Navíc ke slidům"; display:block; font-size:12px; color:#7a88a6; letter-spacing:.02em; }
+  .oprava { color:#8a3b12; }
+  .povzb { color:#2f6b3a; font-style:italic; }
+  figure.obr { margin:12px 0; }
+  figure.obr img { display:block; max-width:100%; height:auto; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  figure.obr figcaption { font-size:14px; color:var(--muted); margin-top:4px; }
+  table.leg { border-collapse:collapse; font-size:14px; margin:6px 0 4px; }
+  table.leg td { padding:1px 14px 1px 0; vertical-align:top; }
+  table.leg td:first-child { color:var(--muted); width:40%; }
+  .hv { color:var(--muted); font-size:13px; }
+  table.tab th { background:#f3f3ee; }
+  .seq { font-family:ui-monospace,Menlo,Consolas,monospace; letter-spacing:.12em; white-space:nowrap; }
+</style>
+<div class="uvod" data-prechod="volny">
+<h1>Chemické složení živé hmoty</h1>
+<div class="meta">Vysvětlení slidů ze školy (biologie – Chemické složení živé hmoty, Biogenní prvky, Anorganické a organické látky) ve stejném pořadí a se stejnými pojmy. Rámeček vlevo „Navíc ke slidům“ = vysvětlení nebo doplnění, které ve slidech není (i místa, která byla ve slidech prázdná). Text v hranatých závorkách <span class="oprava">[…]</span> = ve slidu byla chyba nebo nepřesnost, tady je to správně. Tlačítka Chápu / Nechápu jsou jen pro označení – na další kapitolu se dá jít vždy.
+<p class="povzb">Tahle látka je hlavně o pojmech. Dobrá zpráva: skoro každý z nich znáš z kuchyně, ze zahrady nebo z vlastního těla – stačí si je k sobě přiřadit.</p></div>
+</div>
+
+<section class="kapitola" data-kapitola="1. Obecné vlastnosti živých soustav">
+<h2>1. Obecné vlastnosti živých soustav</h2>
+
+<div class="sekce">
+<h3>Co jsou obecné vlastnosti živých soustav</h3>
+<p><b>Obecné vlastnosti živých soustav</b> jsou společné <b>všem organismům</b> a <b>odlišují je od neživé přírody</b>.</p>
+<p>Živá soustava = všechno živé: bakterie, houba, rostlina, živočich i člověk.</p>
+<div class="navic">Kámen i pes jsou z atomů. Pes ale dýchá, roste, reaguje na zavolání a má štěňata – kámen nic z toho. Právě tyhle rozdíly shrnují znaky života.</div>
+<div data-porozumeni="1. Obecné vlastnosti živých soustav"></div>
+</div>
+
+<div class="sekce">
+<h3>Znaky života</h3>
+<table class="tab">
+<tr><th>Znak života (slide)</th><th>Co znamená</th></tr>
+<tr><td><b>Jednotný princip chemického složení</b></td><td>všechny organismy jsou ze stejných prvků a stejných skupin látek (bílkoviny, nukleové kyseliny, cukry, tuky, voda)</td></tr>
+<tr><td><b>Vysoká organizovanost</b></td><td>tělo má přesný řád: buňka → tkáň (pletivo) → orgán → organismus</td></tr>
+<tr><td><b>Metabolismus</b></td><td>látková přeměna – přijímání, přeměna a výdej látek a energie</td></tr>
+<tr><td><b>Dráždivost a pohyb</b></td><td>reakce na podněty z okolí (světlo, dotyk, teplo) a pohyb</td></tr>
+<tr><td><b>Růst a vývoj</b></td><td>organismus se zvětšuje a mění (semeno → rostlina, housenka → motýl)</td></tr>
+<tr><td><b>Rozmnožování organismů</b></td><td>vznik nových jedinců</td></tr>
+<tr><td><b>Dědičnost</b></td><td>předávání vlastností z rodičů na potomky (informace je zapsaná v DNA)</td></tr>
+<tr><td><b>Fylogeneze</b></td><td>vývoj druhů během dlouhé historie Země (evoluce)</td></tr>
+</table>
+<div class="navic">Příklady z přírody: <b>dráždivost</b> – slunečnice se otáčí za sluncem, citlivka při dotyku sklopí listy, ty ucukneš rukou od horké plotny. <b>Metabolismus</b> – sníš rohlík, tělo z něj získá energii a oxid uhličitý vydýcháš. <b>Fylogeneze</b> se týká celého druhu (např. vývoj koně z malého předka), ne jednoho jedince.</div>
+<div data-porozumeni="1. Znaky života"></div>
+</div>
+
+<div class="sekce">
+<h3>Přehled: z čeho je živá hmota</h3>
+<p><b>Prvky</b> – <b>biogenní prvky</b> (vyskytují se v živých organismech; ve slidu: dvě třetiny prvků periodické soustavy):</p>
+<ul><li>makroelementy (makrobiogenní prvky)</li><li>mikroelementy (mikrobiogenní prvky)</li></ul>
+<p><b>Sloučeniny anorganické:</b> voda, sušina a popeloviny, plyny.</p>
+<p><b>Sloučeniny organické:</b> cukry (sacharidy, glycidy), tuky (lipidy), aminokyseliny a bílkoviny (proteiny), nukleové kyseliny, enzymy, vitamíny, hormony, pigmenty.</p>
+<p>Tenhle přehled je osnova celého tématu – další kapitoly ho berou bod po bodu.</p>
+<div data-porozumeni="1. Přehled složení živé hmoty"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="2. Biogenní prvky">
+<h2>2. Biogenní prvky</h2>
+
+<div class="sekce">
+<h3>Makrobiogenní prvky (makroelementy)</h3>
+<p><b>Makrobiogenní prvky</b> se podílejí na složení živé hmoty z <b>99 %</b>.</p>
+<ul>
+<li><b>C, O, N, H</b> (uhlík, kyslík, dusík, vodík) – dohromady asi <b>95 %</b>; říká se jim také <b>plastické</b> prvky.</li>
+<li><b>Ostatní makroelementy:</b> S, P, Mg, Ca, Na, K, Cl (síra, fosfor, hořčík, vápník, sodík, draslík, chlor).</li>
+</ul>
+<p>Tvoří se z nich <b>organické látky</b> (bílkoviny, cukry, tuky, vitamíny…).</p>
+<div class="navic">„Makro“ = velký: těchto prvků je v těle hodně. „Plastické“ znamená stavební – z C, O, N a H je postavená většina těla.</div>
+<div data-porozumeni="2. Makrobiogenní prvky"></div>
+</div>
+
+<div class="sekce">
+<h3>Mikrobiogenní prvky (mikroelementy, stopové prvky)</h3>
+<p><b>Mikrobiogenní prvky</b> jsou v těle jen ve velmi malém (stopovém) množství. Slouží jako <b>biokatalyzátory</b> – jsou součástí látek, které řídí a urychlují reakce v těle (enzymy, hormony, vitamíny).</p>
+<p>Patří sem například <b>Fe, Cu, Co, Mn, V, Zn, I</b> (železo, měď, kobalt, mangan, vanad, zinek, jod) a další.</p>
+<div class="navic">„Mikro“ = malý. Malé množství ale neznamená malý význam: bez pár miligramů jodu nepracuje správně štítná žláza, bez železa krev nepřenáší kyslík.</div>
+<div data-porozumeni="2. Mikrobiogenní prvky"></div>
+</div>
+
+<div class="sekce">
+<h3>Přehled prvků – k čemu který je</h3>
+<p class="note">(Ve slidu je u každého prvku jen název a tečky – doplněno.)</p>
+<div class="navic">
+<table class="tab">
+<tr><th>Prvek</th><th>Kde ho v organismu najdeš</th></tr>
+<tr><td><b>Uhlík</b> (C)</td><td>základ všech organických látek – jeho atomy se spojují do řetězců</td></tr>
+<tr><td><b>Kyslík a vodík</b> (O, H)</td><td>tvoří vodu; vodík je ve všech organických látkách, kyslík skoro ve všech; kyslík je potřeba k dýchání</td></tr>
+<tr><td><b>Dusík</b> (N)</td><td>bílkoviny (aminokyseliny) a nukleové kyseliny</td></tr>
+<tr><td><b>Síra</b> (S)</td><td>některé aminokyseliny, a tedy bílkoviny (např. ve vlasech a nehtech)</td></tr>
+<tr><td><b>Fosfor</b> (P)</td><td>nukleové kyseliny, ATP, fosfolipidy membrán, kosti a zuby</td></tr>
+<tr><td><b>Hořčík</b> (Mg)</td><td>chlorofyl (zelené barvivo rostlin)</td></tr>
+<tr><td><b>Vápník</b> (Ca)</td><td>kosti, zuby, schránky živočichů; je potřeba i pro stah svalů a srážení krve</td></tr>
+<tr><td><b>Železo</b> (Fe)</td><td>hemoglobin – červené krevní barvivo, přenáší kyslík</td></tr>
+<tr><td><b>Měď</b> (Cu)</td><td>hemocyanin – modré krevní barvivo měkkýšů (hlemýžď, chobotnice); součást enzymů</td></tr>
+<tr><td><b>Kobalt</b> (Co)</td><td>vitamín B12</td></tr>
+<tr><td><b>Jod</b> (I)</td><td>hormony štítné žlázy</td></tr>
+</table>
+Pomůcka: <b>ho</b>řčík – chlor<b>o</b>fyl (zelená), <b>že</b>lezo – <b>he</b>moglobin (červená krev), vápník – kosti (mléko).</div>
+<div data-porozumeni="2. Přehled prvků"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="3. Anorganické látky">
+<h2>3. Anorganické látky</h2>
+
+<div class="sekce">
+<h3>Voda</h3>
+<ul>
+<li><b>tvoří většinu hmoty</b> živých soustav,</li>
+<li><b>sama se účastní</b> biochemických reakcí,</li>
+<li><b>termoregulace</b> – pomáhá udržovat teplotu těla,</li>
+<li><b>rozpouštědlo</b> – podmínka průběhu reakcí (látky spolu reagují rozpuštěné ve vodě),</li>
+<li><b>transportní médium</b> – roznáší látky po těle (krev).</li>
+</ul>
+<div class="navic">Termoregulace ze života: když je ti horko, potíš se – pot se odpařuje a ochlazuje kůži. Transport: krev je z větší části voda a nese živiny, kyslík i odpadní látky; u rostlin voda nese živiny z kořenů do listů.</div>
+<div data-porozumeni="3. Voda"></div>
+</div>
+
+<div class="sekce">
+<h3>Obsah vody v živých systémech</h3>
+<p>Záleží na <b>části těla</b>, na <b>stáří</b> a na prostředí – <b>vodní organismy mají vody víc než suchozemské</b>.</p>
+<table class="tab">
+<tr><th>Organismus</th><th>Obsah vody</th></tr>
+<tr><td>Lidské embryo</td><td>93 %</td></tr>
+<tr><td>Dospělý člověk</td><td>60–63 %</td></tr>
+<tr><td>Zelené rostliny</td><td>70–85 %</td></tr>
+<tr><td>Semena</td><td>5–20 %</td></tr>
+<tr><td>Houby</td><td>35–90 %</td></tr>
+<tr><td>Bakterie E. coli</td><td>77–80 %</td></tr>
+</table>
+<div class="navic">Dvě věci k zapamatování: čím mladší organismus, tím víc vody (embryo 93 %, dospělý asi 60 %), a semena mají vody nejméně – proto suchý hrách nebo rýže vydrží roky a „ožijí“, až když je namočíš.</div>
+<div data-porozumeni="3. Obsah vody v živých systémech"></div>
+</div>
+
+<div class="sekce">
+<h3>Soli a plyny</h3>
+<p><b>Rozpustné soli</b> – ovlivňují především <b>osmotický tlak</b> a <b>pH</b>.</p>
+<p><b>Nerozpustné soli</b> – jsou v <b>oporných a ochranných strukturách</b> organismů:</p>
+<ul>
+<li>CaCO<sub>3</sub> (uhličitan vápenatý) – schránky bezobratlých (ulita hlemýždě, lastura škeble),</li>
+<li>Ca<sub>3</sub>(PO<sub>4</sub>)<sub>2</sub> (fosforečnan vápenatý) – kostry obratlovců (kosti).</li>
+</ul>
+<p><b>Plyny</b> – např. <b>CO<sub>2</sub></b>: vzniká při dýchání, je nezbytný pro fotosyntézu, rozpouští se v cytoplazmě buněk. Volných plynů je v těle málo (např. plynový měchýř ryb).</p>
+<div class="navic">Osmotický tlak rozhoduje o tom, jestli voda do buňky proudí, nebo z ní odchází: posolený salát pustí vodu a zvadne, protože sůl vodu z buněk „vytáhne“. pH říká, jak je prostředí kyselé nebo zásadité.</div>
+<div data-porozumeni="3. Soli a plyny"></div>
+</div>
+
+<div class="sekce">
+<h3>Sušina a popeloviny</h3>
+<p class="note">(Ve slidu jsou jen názvy – doplněno.)</p>
+<div class="navic"><b>Sušina</b> = všechno, co z organismu zbude, když se odstraní voda (vysušením). Obsahuje organické látky i anorganické soli.<br>
+<b>Popeloviny</b> = anorganické látky, které zbudou jako popel po spálení sušiny (organické látky shoří).<br>
+Ze života: křížala je skoro sušina jablka. Když spálíš dřevo, zbude popel – to jsou popeloviny.</div>
+<div data-porozumeni="3. Sušina a popeloviny"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="4. Cukry, tuky a vosky">
+<h2>4. Cukry, tuky a vosky</h2>
+
+<div class="sekce">
+<h3>Organické látky</h3>
+<p><b>Organické látky</b> jsou <b>sloučeniny uhlíku</b>. Vlastnosti uhlíku mu dovolují tvořit <b>více sloučenin než ostatní prvky</b>.</p>
+<div class="navic">Atom uhlíku se umí vázat se čtyřmi dalšími atomy – i s dalšími uhlíky. Vznikají tak dlouhé řetězce a kruhy, na kterých je postavený cukr, tuk i bílkovina.</div>
+<div data-porozumeni="4. Organické látky"></div>
+</div>
+
+<div class="sekce">
+<h3>1. Cukry (sacharidy, glycidy)</h3>
+<p class="note">(Cukry, sacharidy a glycidy jsou tři názvy pro totéž.)</p>
+<table class="tab">
+<tr><th>Cukr</th><th>Kde je a k čemu slouží</th></tr>
+<tr><td><b>Glukóza</b></td><td>ve všech tělních tekutinách jako <b>transportní cukr</b>, <b>základní zdroj energie</b>; rostliny si ji tvoří při fotosyntéze, živočichové ji dostávají v potravě</td></tr>
+<tr><td><b>Glykogen</b></td><td><b>zásobní sacharid živočichů</b> – ukládá se jako zásobní zdroj energie ve svalech a v játrech</td></tr>
+<tr><td><b>Škrob</b></td><td>zásobní sacharid <b>rostlin</b></td></tr>
+<tr><td><b>Celulóza</b></td><td><b>nejrozšířenější sacharid u rostlin</b>; buněčná stěna, dřevo – <b>stavební materiál</b>; pro živočichy nestravitelná, podporuje peristaltiku střev</td></tr>
+<tr><td><b>Chitin</b></td><td><b>stavební materiál</b> – vnější kostra členovců, buněčná stěna hub</td></tr>
+</table>
+<div class="navic">Rozděl si je na tři skupiny: <b>zdroj energie</b> (glukóza), <b>zásoba</b> (glykogen – živočichové a houby, škrob – rostliny) a <b>stavba</b> (celulóza – rostliny, chitin – členovci a houby). Ze života: škrob je v bramborách a mouce, celulóza je vláknina v zelenině a papír, chitin je krunýř brouka. Peristaltika = pohyby střev, které posouvají potravu. Navazuje to na Buňku: stěna rostlin je z celulózy, stěna hub z chitinu.</div>
+<div data-porozumeni="4. Cukry"></div>
+</div>
+
+<div class="sekce">
+<h3>2. Tuky (lipidy)</h3>
+<ul>
+<li>Jsou <b>nerozpustné ve vodě</b>.</li>
+<li>V buňkách slouží jako <b>energetická rezerva</b> nebo jako <b>stavební materiál</b> – plazmatická membrána.</li>
+<li>V tucích jsou vázané <b>nasycené a nenasycené mastné kyseliny</b>. Poměr mezi nimi určuje vlastnosti tuku: <b>čím víc nasycených kyselin, tím vyšší bod tání</b>.</li>
+</ul>
+<div class="navic">Ze života: mastná oka na polévce – tuk se ve vodě nerozpustí. Máslo a sádlo (hodně nasycených kyselin) jsou při pokojové teplotě tuhé, olej (hodně nenasycených) je tekutý. Stavební tuk znáš z Buňky: fosfolipidová dvojvrstva membrány.</div>
+<div data-porozumeni="4. Tuky"></div>
+</div>
+
+<div class="sekce">
+<h3>3. Vosky</h3>
+<ul>
+<li><b>Rostliny</b> – povrch listů a plodů, ochrana před vysušením – <b>kutikula</b>.</li>
+<li><b>Živočichové</b> – <b>lanolin</b> (ovčí vlna), <b>včelí vosk</b>.</li>
+</ul>
+<div class="navic">Kutikulu uvidíš na jablku nebo švestce: lesklý, lehce „mastný“ povrch, po kterém voda steče v kapkách.</div>
+<div data-porozumeni="4. Vosky"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="5. Bílkoviny">
+<h2>5. Bílkoviny (proteiny)</h2>
+
+<div class="sekce">
+<h3>Z čeho jsou bílkoviny</h3>
+<ul>
+<li>Bílkoviny jsou <b>základní sloučenina pro výstavbu živé hmoty</b>.</li>
+<li>Základní stavební jednotkou bílkovin je <b>aminokyselina</b>.</li>
+<li>Aminokyseliny se spojují <b>peptidickou vazbou</b> (–CO–NH–).</li>
+</ul>
+<figure class="obr"><img src="data:image/jpeg;base64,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" alt="Obecný vzorec aminokyseliny" style="max-width:360px"><figcaption>Slide – obecný vzorec aminokyseliny.</figcaption></figure>
+<div class="navic">Ve vzorci: <b>–COOH</b> je kyselá (karboxylová) skupina, <b>–NH<sub>2</sub></b> je aminoskupina – odtud název <b>amino</b>-<b>kyselina</b>. <b>R</b> je zbytek, kterým se aminokyseliny liší. Peptidická vazba vznikne mezi skupinou –COOH jedné a –NH<sub>2</sub> druhé aminokyseliny. Bílkovina je jako dlouhý náhrdelník: korálky jsou aminokyseliny, nit mezi nimi peptidické vazby.</div>
+<div data-porozumeni="5. Stavba bílkovin"></div>
+</div>
+
+<div class="sekce">
+<h3>Funkce bílkovin</h3>
+<table class="tab">
+<tr><th>Funkce</th><th>Příklad ze slidu</th></tr>
+<tr><td><b>stavba těla</b></td><td>–</td></tr>
+<tr><td><b>katalytická</b></td><td>enzymy</td></tr>
+<tr><td><b>transportní</b></td><td>hemoglobin</td></tr>
+<tr><td><b>obranná</b></td><td>protilátky</td></tr>
+<tr><td><b>regulační</b></td><td>hormony</td></tr>
+</table>
+<div class="navic">Stavební bílkoviny jsou třeba ve svalech, vlasech a nehtech. Hemoglobin v červených krvinkách přenáší kyslík. Protilátky se navazují na viry a bakterie. Regulační bílkovinou je například hormon inzulin.</div>
+<div data-porozumeni="5. Funkce bílkovin"></div>
+</div>
+
+<div class="sekce">
+<h3>Esenciální aminokyseliny</h3>
+<p>V bílkovinách je <b>20 aminokyselin</b>. Z toho <b>8 je esenciálních</b> – živočichové si je <b>neumějí vytvořit</b> a musí je <b>získávat v potravě</b>.</p>
+<div class="navic">Esenciální = nezbytný (z potravy). Všech 20 aminokyselin potřebuje tělo k výrobě vlastních bílkovin; těch 8 si ale neumí vyrobit z ničeho jiného, proto je důležitá pestrá strava (maso, vejce, mléko, luštěniny). Číslo 8 platí pro dospělého člověka.</div>
+<div data-porozumeni="5. Esenciální aminokyseliny"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="6. Nukleové kyseliny">
+<h2>6. Nukleové kyseliny</h2>
+
+<div class="sekce">
+<h3>Nukleotid, DNA a RNA</h3>
+<ul>
+<li>Základní stavební jednotkou nukleových kyselin je <b>nukleotid</b>.</li>
+<li>Rozlišujeme <b>DNA</b> a <b>RNA</b>.</li>
+</ul>
+<figure class="obr"><img src="data:image/jpeg;base64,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" alt="Stavební kameny DNA: fosfát, cukr a báze tvoří nukleotid" style="max-width:420px"><figcaption>Slide – nukleotid se skládá ze tří částí: fosfát + cukr + báze.</figcaption></figure>
+<p><b>Dusíkaté báze:</b></p>
+<ul>
+<li><b>DNA:</b> adenin (A), thymin (T), guanin (G), cytosin (C),</li>
+<li><b>RNA:</b> uracil (U) místo thyminu – tedy A, U, G, C.</li>
+</ul>
+<div class="navic">Nukleová kyselina je dlouhý řetězec nukleotidů, stejně jako je bílkovina řetězec aminokyselin. Nukleotidy se liší jen bází – pořadí bází je „písmo“, kterým je zapsaná dědičná informace. Cukr v DNA je deoxyribóza, v RNA ribóza (odtud písmena D a R v názvech). Jak se podle DNA tvoří nová DNA, RNA a bílkovina, je v tématu Molekulární základy dědičnosti.</div>
+<div data-porozumeni="6. Nukleotid, DNA a RNA"></div>
+</div>
+
+<div class="sekce">
+<h3>Výskyt DNA a RNA</h3>
+<ul>
+<li><b>DNA</b> – v buněčném <b>jádře</b>, v <b>mitochondriích</b>, <b>plastidech</b>, <b>plazmidech</b>, DNA viry.</li>
+<li><b>RNA</b> – <b>jadérko</b>, <b>ribozomy</b>, RNA viry.</li>
+</ul>
+<div class="navic">Souvislost s Buňkou: mitochondrie a plastidy mají vlastní DNA (semiautonomní organely), plazmidy jsou malé kruhové DNA bakterií, jadérko je z RNA a bílkovin a tvoří ribozomy.</div>
+<div data-porozumeni="6. Výskyt DNA a RNA"></div>
+</div>
+
+<div class="sekce">
+<h3>Dělení RNA</h3>
+<table class="tab">
+<tr><th>RNA</th><th>Název</th><th>Úloha</th></tr>
+<tr><td><b>mRNA</b></td><td>mediátorová</td><td>přechází z jádra do cytoplazmy k ribozomům, <b>nese kód pro pořadí aminokyselin</b></td></tr>
+<tr><td><b>tRNA</b></td><td>transferová</td><td>vyhledává v cytoplazmě volné <b>aminokyseliny</b> a <b>transportuje je k ribozomům</b></td></tr>
+<tr><td><b>rRNA</b></td><td>ribozomální</td><td>je obsažena <b>v ribozomech</b></td></tr>
+</table>
+<div class="navic">Pomůcka podle prvního písmene: <b>m</b> = messenger (posel) – nese zprávu z jádra; <b>t</b> = transfer, transport – vozí aminokyseliny; <b>r</b> = ribozom – tvoří ho.</div>
+<div data-porozumeni="6. Dělení RNA"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="7. Enzymy, vitamíny, hormony, feromony a pigmenty">
+<h2>7. Enzymy, vitamíny, hormony, feromony a pigmenty</h2>
+
+<div class="sekce">
+<h3>6. Enzymy</h3>
+<ul>
+<li>Jsou to složité <b>organické katalyzátory</b> vznikající v živých buňkách; umí ale působit i <b>nezávisle na buňkách</b>, ve kterých vznikly.</li>
+<li>Jsou potřeba jen v <b>nepatrném množství</b> v porovnání s chemickými změnami, ke kterým v jejich přítomnosti dochází.</li>
+</ul>
+<div class="navic">Katalyzátor = látka, která reakci urychlí a sama se při ní nespotřebuje – proto ho stačí málo. Enzymy jsou bílkoviny (katalytická funkce z kapitoly 5). Ze života: když déle žvýkáš chleba, začne chutnat nasládle – enzym ve slinách štěpí škrob na cukr. Enzymy v pracím prášku pracují mimo buňky, ve kterých vznikly.</div>
+<div data-porozumeni="7. Enzymy"></div>
+</div>
+
+<div class="sekce">
+<h3>7. Vitamíny</h3>
+<ul>
+<li>Sloučeniny, které <b>v malém množství ovlivňují průběh reakcí</b>.</li>
+<li>Živočichové si je <b>neumí syntetizovat</b> (vytvořit), výjimkou jsou <b>provitamíny</b> (beta-karoten).</li>
+<li><b>Avitaminóza</b> = nedostatek vitamínů. <b>Hypervitaminóza</b> = nadbytek.</li>
+<li>Podle rozpustnosti: rozpustné <b>ve vodě</b> a rozpustné <b>v tucích – A, D, E, K</b>.</li>
+</ul>
+<div class="navic">Provitamín je látka, ze které si tělo vitamín dotvoří samo: z beta-karotenu (mrkev) vzniká vitamín A. Předpony: <b>a-</b> = bez (avitaminóza), <b>hyper-</b> = nad, příliš (hypervitaminóza). Ve vodě se rozpouští vitamín C a vitamíny skupiny B. Proto se mrkvový salát dělá s kapkou oleje – vitamíny rozpustné v tucích se bez tuku špatně vstřebávají.</div>
+<div data-porozumeni="7. Vitamíny"></div>
+</div>
+
+<div class="sekce">
+<h3>8. Hormony</h3>
+<ul>
+<li>Látky, které působí <b>v malých množstvích</b>; <b>nejsou zdrojem energie ani stavební částí buněk</b>.</li>
+<li>Podílejí se na <b>řízení organismu</b>, jsou <b>transportovány krví</b> do cílového orgánu.</li>
+<li>Příklad (dopsáno ve slidu rukou): <b>testosteron</b>.</li>
+</ul>
+<div class="navic">Další příklady: inzulin řídí množství cukru v krvi, adrenalin tě „nabudí“ při leknutí. Ne všechny hormony jsou bílkoviny: inzulin bílkovina je, testosteron ne.</div>
+<div data-porozumeni="7. Hormony"></div>
+</div>
+
+<div class="sekce">
+<h3>9. Feromony (exohormony)</h3>
+<p>Specifické látky, které působí <b>přes vnější prostředí</b> na <b>jiné jedince téhož druhu</b>. Jsou typické pro <b>hmyz</b>; slouží ke <b>komunikaci</b> a <b>rozmnožování</b>.</p>
+<div class="navic">Rozdíl: <b>hormon</b> působí uvnitř těla (nese ho krev), <b>feromon</b> ven z těla na jiné jedince (exo = vně). Ze života: mravenci jdou v řadě za sebou po pachové stopě z feromonů; samička můry přiláká samečka na velkou dálku.</div>
+<div data-porozumeni="7. Feromony"></div>
+</div>
+
+<div class="sekce">
+<h3>10. Pigmenty</h3>
+<ul>
+<li><b>Rostlinné:</b> <b>chlorofyl</b> – fotosyntéza.</li>
+<li><b>Živočišné:</b> <b>melanin</b> – ochrana kůže před UV zářením.</li>
+</ul>
+<div class="navic">Pigment = barvivo. Opálení je melanin: na slunci ho kůže vytvoří víc, aby se chránila. Další rostlinná barviva znáš z Buňky – karoteny a xanthofyly v chromoplastech, antokyany ve vakuole.</div>
+<div data-porozumeni="7. Pigmenty"></div>
+</div>
+</section>
+
+<section class="kapitola priloha" data-kapitola="Opravy oproti slidům">
+<h2>Opravy a doplnění oproti slidům</h2>
+<ul class="fix">
+<li>Přehled prvků (Uhlík… až Jod…) a pojmy Sušina a popeloviny byly ve slidech bez textu – doplněno v rámečcích „Navíc ke slidům“.</li>
+<li>Škrob: ve slidu jen „rostliny“ – doplněno „zásobní sacharid rostlin“.</li>
+<li>Peptidická vazba: ve slidu „CO-NH“ – tady zapsáno jako –CO–NH–.</li>
+<li>Aminokyseliny: ve slidu „existuje 20 aminokyselin“ – upřesněno: 20 aminokyselin je v bílkovinách. Číslo 8 esenciálních platí pro dospělého člověka (doplněno v rámečku).</li>
+<li>Chemické chyby ve slidech nalezeny nebyly.</li>
+</ul>
+</section>
+
+<!-- ===== KONEC OBSAHU ===== -->
+<div id="souhrn"></div>
+</main>
+<div id="hlaska" role="status" aria-live="polite"></div>
+<nav id="timeline"><div id="tlItems"></div><div class="tl-nav"><button type="button" id="tlPrev" aria-label="Předchozí">‹</button><button type="button" id="tlNext" aria-label="Další">›</button></div></nav>
+<script>
+/* ---------- stránka s teorií: kapitoly, zamykání, přeskočení, Vyzkoušej se, časová osa (Sablona_material_v05) ---------- */
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const cesta = location.pathname.replace(/^.*\/annschool\//, "").replace(/^\//, "");
+  const verze = (location.pathname.match(/_(v\d\d)\.html$/) || [])[1] || "";
+  const typText = { zapisky: "zápisky", material: "materiál", tahak: "tahák", "pracovni-list": "pracovní list" };
+  const typ = (location.pathname.match(/_([a-z-]+)_v\d\d\.html$/) || [])[1] || "";
+  const KEY = "annschool:kapitoly:" + cesta;
+  const POR_KEY = "annschool:porozumeni:" + cesta;
+  const PRESK_KEY = "annschool:preskoceno:" + cesta;
+  const VYZ_KEY = "annschool:vyzkousej:" + cesta;
+  const VOLNY = !!document.querySelector('.uvod[data-prechod="volny"]');   // v04: Chápu / Nechápu jen označení
+  const UMIM = !!document.querySelector('.uvod[data-popisky="umim"]');     // v05: Umím / Neumím místo Chápu / Nechápu
+  const BEZ_VYZ = !!document.querySelector('.uvod[data-vyzkousej="ne"]');  // v05: bez Vyzkoušej se
+  const L = UMIM ? { A: "Umím", N: "Neumím", a: "umím", n: "neumím" } : { A: "Chápu", N: "Nechápu", a: "chápu", n: "nechápu" };
+  const nazevTema = (document.title.split(" – ")[0] || document.title).trim();
+
+  // načte uložená data; nová verze stránky bez dat je převezme z nejvyšší starší verze (sledovani.js)
+  function nacti(klic, prefix, vychozi) {
+    try {
+      let s = localStorage.getItem(klic);
+      if (s === null && window.Sledovani && Sledovani.zPredchoziVerze) {
+        const st = Sledovani.zPredchoziVerze(prefix);
+        if (st && st.data) { s = st.data; localStorage.setItem(klic, s); }
+      }
+      return s === null ? vychozi : (JSON.parse(s) || vychozi);
+    } catch (e) { return vychozi; }
+  }
+  function uloz(klic, v) { try { localStorage.setItem(klic, JSON.stringify(v)); } catch (e) { /* plné úložiště, soukromé okno */ } }
+  function zapis(udalost, sekce, detail) {
+    try { if (window.Sledovani && Sledovani.udalost) Sledovani.udalost(udalost, sekce, detail); } catch (e) { /* bez záznamu */ }
+  }
+
+  const kapitoly = [...document.querySelectorAll("section.kapitola")].map((el, i) => ({
+    el, i, nazev: el.dataset.kapitola || ("Kapitola " + (i + 1)), priloha: el.classList.contains("priloha"),
+    casti: [...el.querySelectorAll("[data-porozumeni]")].map(x => x.getAttribute("data-porozumeni"))
+  }));
+  const hlavni = kapitoly.filter(k => !k.priloha);
+  const SOUHRN = -1;
+  const ulozene = nacti(KEY, "annschool:kapitoly:", {});
+  // otevřené kapitoly podle názvu (v01 ukládala čísla – převezmou se podle pořadí)
+  const otevrene = new Set((ulozene.otevrene || []).map(x => typeof x === "number" ? (kapitoly[x] || {}).nazev : x).filter(Boolean));
+  const presk = new Set(nacti(PRESK_KEY, "annschool:preskoceno:", []));
+  let cur = 0, potvrzuji = -2;
+
+  function stav() {
+    if (window.Sledovani && Sledovani.porozumeniStav) return Sledovani.porozumeniStav();
+    try { return JSON.parse(localStorage.getItem(POR_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function ulozit() {
+    const posl = cur === SOUHRN ? "souhrn" : (kapitoly[cur] || {}).nazev;
+    uloz(KEY, { otevrene: [...otevrene], posledni: posl });
+  }
+  function info(k, P) {
+    const zbyva = k.casti.filter(c => !P[c]);
+    return { hotovo: zbyva.length === 0, zbyva, ne: k.casti.filter(c => P[c] === "nechapu").length,
+      ano: k.casti.filter(c => P[c] === "chapu").length, presk: presk.has(k.nazev) && zbyva.length > 0 };
+  }
+  // kapitola pustí dál, když je celá rozhodnutá, nebo byla přeskočena
+  function prosla(k, P) { return info(k, P).hotovo || presk.has(k.nazev); }
+  function odemcena(i, P) {
+    if (VOLNY || i === SOUHRN || kapitoly[i].priloha) return true;
+    for (const k of hlavni) { if (k.i >= i) break; if (!prosla(k, P)) return false; }
+    return true;
+  }
+  function prvniNedokoncena(P) { const k = hlavni.find(k => !prosla(k, P)); return k ? k.i : (hlavni.length ? hlavni[hlavni.length - 1].i : 0); }
+  let hlaskaT = 0;
+  function hlaska(t) { const h = $("hlaska"); h.textContent = t; h.classList.add("vidim"); clearTimeout(hlaskaT); hlaskaT = setTimeout(() => h.classList.remove("vidim"), 3600); }
+  function ukazNedorozhodnutou(k, P) {
+    const c = info(k, P).zbyva[0];
+    const el = c && [...k.el.querySelectorAll("[data-porozumeni]")].find(x => x.getAttribute("data-porozumeni") === c);
+    const cil = el && (el.closest(".sekce") || el);
+    if (cil) { cil.scrollIntoView({ behavior: "smooth", block: "center" }); cil.classList.remove("blik"); void cil.offsetWidth; cil.classList.add("blik"); }
+  }
+
+  function jdi(i, opts) {
+    opts = opts || {};
+    const P = stav();
+    if (i !== SOUHRN && (i < 0 || i >= kapitoly.length)) return;
+    if (!odemcena(i, P)) {
+      const blok = hlavni.find(k => k.i < i && !prosla(k, P));
+      hlaska(`Nejdřív u každé části kapitoly ${blok ? blok.nazev.split(".")[0] : ""} vyber ${L.A}, nebo ${L.N} (nebo ji na konci přeskoč).`);
+      if (blok && blok.i === cur) ukazNedorozhodnutou(blok, P);
+      return;
+    }
+    if (i !== cur) zavriVsechnaPole("kapitola");
+    $("obsah").style.minHeight = "";
+    cur = i; potvrzuji = -2;
+    if (i !== SOUHRN) otevrene.add(kapitoly[i].nazev);
+    kapitoly.forEach(k => k.el.classList.toggle("vidim", k.i === i));
+    document.querySelectorAll(".uvod").forEach(u => u.classList.toggle("vidim", i === (kapitoly[0] ? 0 : SOUHRN)));
+    $("souhrn").classList.toggle("vidim", i === SOUHRN);
+    if (i === SOUHRN) vykresliSouhrn();
+    const nazev = i === SOUHRN ? "Souhrn" : kapitoly[i].nazev;
+    $("nazev").innerHTML = `${esc(nazevTema)} · ${esc(typText[typ] || typ)} ${esc(verze)} <span class="kap">· ${esc(nazev)}</span>`;
+    try { history.replaceState(null, "", i === SOUHRN ? "#souhrn" : "#k" + (i + 1)); } catch (e) { /* file:// */ }
+    if (window.Sledovani) { Sledovani.oblast(i === SOUHRN ? "Σ Souhrn" : nazev); }
+    ulozit(); prekresli();
+    if (opts.cast) {
+      const el = [...document.querySelectorAll("[data-porozumeni]")].find(x => x.getAttribute("data-porozumeni") === opts.cast);
+      const cil = el && (el.closest(".sekce") || el);
+      if (cil) setTimeout(() => { cil.scrollIntoView({ block: "center" }); cil.classList.add("blik"); }, 30);
+    } else if (!opts.bezPosunu) window.scrollTo(0, 0);
+  }
+  function dalsi(i) { return i === SOUHRN ? SOUHRN : (i + 1 < kapitoly.length ? i + 1 : SOUHRN); }
+  function predchozi(i) { return i === SOUHRN ? kapitoly.length - 1 : Math.max(0, i - 1); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+  function barva(k, P) {
+    if (k.priloha) return "";
+    const n = info(k, P);
+    if (n.hotovo && k.casti.length) return n.ne ? "st-cervena" : "st-zelena";
+    if (n.hotovo) return "st-zelena";
+    return otevrene.has(k.nazev) || n.presk ? "st-seda" : "";
+  }
+  function preskoc(k) {
+    const P = stav(), bez = info(k, P).zbyva;
+    presk.add(k.nazev); uloz(PRESK_KEY, [...presk]);
+    zapis("preskoceni", k.nazev, { kapitola: k.nazev, bez_volby: bez, pocet: bez.length });
+    potvrzuji = -2;
+    jdi(dalsi(k.i));
+  }
+  function prekresli() {
+    const P = stav();
+    // časová osa
+    const box = $("tlItems"); box.innerHTML = "";
+    kapitoly.forEach(k => {
+      const b = document.createElement("button"); b.type = "button";
+      const zam = !odemcena(k.i, P), pr = !k.priloha && info(k, P).presk;
+      b.className = "tl-b " + (k.priloha ? "stitek " : barva(k, P)) + (pr ? " presk" : "") + (zam ? " zamceno" : "") + (k.i === cur ? " cur" : "");
+      b.textContent = k.priloha ? k.nazev.replace(/^\d+\.\s*/, "").split(" ")[0] : String(hlavni.indexOf(k) + 1);
+      b.title = k.nazev + (zam ? " (zamčeno)" : pr ? " (přeskočeno bez volby)" : "");
+      b.setAttribute("aria-label", b.title);
+      b.addEventListener("click", () => jdi(k.i));
+      box.appendChild(b);
+    });
+    const s = document.createElement("button"); s.type = "button"; s.className = "tl-b stitek" + (cur === SOUHRN ? " cur" : "");
+    s.textContent = "Σ Souhrn"; s.addEventListener("click", () => jdi(SOUHRN)); box.appendChild(s);
+    $("tlPrev").disabled = cur === 0;
+    $("tlNext").disabled = cur === SOUHRN;
+    $("tlNext").classList.toggle("zamceno", cur !== SOUHRN && !odemcena(dalsi(cur), P));
+    // konec každé kapitoly
+    kapitoly.forEach(k => {
+      let kon = k.el.querySelector(":scope > .konec");
+      if (!kon) { kon = document.createElement("div"); kon.className = "konec"; k.el.appendChild(kon); }
+      const n = info(k, P), d = dalsi(k.i), dNazev = d === SOUHRN ? "Souhrn" : "Další kapitola";
+      const lzePreskocit = !VOLNY && !k.priloha && k.casti.length && !n.hotovo && !presk.has(k.nazev);
+      const txt = k.priloha || !k.casti.length ? "" :
+        n.hotovo ? `Rozhodnuto ${k.casti.length} z ${k.casti.length} · ${L.a} ${n.ano}, ${L.n} ${n.ne}`
+          : n.presk ? `Rozhodnuto ${k.casti.length - n.zbyva.length} z ${k.casti.length} · přeskočeno bez volby`
+          : VOLNY ? `Označeno ${k.casti.length - n.zbyva.length} z ${k.casti.length}`
+          : `Rozhodnuto ${k.casti.length - n.zbyva.length} z ${k.casti.length} – u každé části vyber ${L.A}, nebo ${L.N}`;
+      let prava = (k.i > 0 ? '<button type="button" class="zpet">‹ Zpět</button> ' : "");
+      if (lzePreskocit && potvrzuji === k.i) {
+        prava += `<span class="potvrd">Opravdu? ${n.zbyva.length === 1 ? "1 část nemá" : n.zbyva.length + (n.zbyva.length < 5 ? " části nemají" : " částí nemá")} volbu. ` +
+          `<button type="button" class="ano">Ano, přeskočit</button> <button type="button" class="ne">Ne</button></span>`;
+      } else {
+        if (lzePreskocit) prava += '<button type="button" class="presk">Přeskočit bez volby ›</button> ';
+        prava += `<button type="button" class="dal${odemcena(d, P) ? "" : " zamceno"}">${dNazev} ›</button>`;
+      }
+      kon.innerHTML = `<span>${esc(txt)}</span><span>${prava}</span>`;
+      const z = kon.querySelector(".zpet"); if (z) z.onclick = () => jdi(predchozi(k.i));
+      const dl = kon.querySelector(".dal"); if (dl) dl.onclick = () => jdi(d);
+      const p = kon.querySelector(".presk"); if (p) p.onclick = () => { potvrzuji = k.i; prekresli(); };
+      const a = kon.querySelector(".ano"); if (a) a.onclick = () => preskoc(k);
+      const ne = kon.querySelector(".ne"); if (ne) ne.onclick = () => { potvrzuji = -2; prekresli(); };
+    });
+    document.documentElement.style.setProperty("--tl-h", $("timeline").offsetHeight + "px");
+  }
+  function vykresliSouhrn() {
+    const P = stav();
+    const vse = hlavni.reduce((a, k) => a + k.casti.length, 0);
+    const ano = hlavni.reduce((a, k) => a + info(k, P).ano, 0), ne = hlavni.reduce((a, k) => a + info(k, P).ne, 0);
+    const naps = Object.values(VYZ).filter(z => z && ((z.text && z.text.trim()) || z.tahu)).length;
+    let h = `<h2>Souhrn</h2><p class="meta">${L.A} ${ano} · ${L.n} ${ne} · nerozhodnuto ${vse - ano - ne} (celkem ${vse} částí)` +
+      `${naps ? ` · ✎ Vyzkoušej se napsáno u ${naps}` : ""}. Klepnutím na část na ni skočíš.</p>`;
+    kapitoly.forEach(k => {
+      if (k.priloha) { h += `<div class="sum-kap"><button type="button" class="odkaz" data-k="${k.i}">${esc(k.nazev)}</button></div>`; return; }
+      const pr = info(k, P).presk;
+      h += `<div class="sum-kap">${esc(k.nazev)}${pr ? ' <span class="nic">(přeskočeno)</span>' : ""}</div><table class="sum-tab">`;
+      k.casti.forEach(c => {
+        const s = P[c] === "chapu" ? `<span class="ok">✓ ${L.a}</span>` : P[c] === "nechapu" ? `<span class="ne">✗ ${L.n}</span>`
+          : pr ? '<span class="nic">– přeskočeno</span>' : '<span class="nic">– nerozhodnuto</span>';
+        const z = VYZ[c] && ((VYZ[c].text && VYZ[c].text.trim()) || VYZ[c].tahu) ? ' <span class="nic" title="Vyzkoušej se – napsáno">✎</span>' : "";
+        h += `<tr><td><button type="button" class="odkaz" data-k="${k.i}" data-c="${esc(c)}">${esc(c)}</button>${z}</td><td class="st">${s}</td></tr>`;
+      });
+      h += "</table>";
+    });
+    $("souhrn").innerHTML = h;
+    $("souhrn").querySelectorAll("button.odkaz").forEach(b => b.addEventListener("click", () => jdi(+b.dataset.k, { cast: b.dataset.c })));
+  }
+
+  /* ---------- Vyzkoušej se: papír na psaní perem (jako v testu) pod Chápu / Nechápu, látka sekce zakrytá na místě ---------- */
+  const VYZ = nacti(VYZ_KEY, "annschool:vyzkousej:", {});
+  const POLE = {};                 // cast → { box, ta, latka, tl, odkryt, info, otevreno, odkrytoOd, pauza, cv, view, tahy }
+  const MAX = 4000, PAUZA_MS = 20000, ANIM_MS = 430;
+  const PW = 820, PH = 1200;       // papír v CSS px (okno 320 px vysoké, papír se v něm posouvá prstem)
+  const PAP = cast => "annschool:papir:" + cast + "|";          // + adresa stránky (převzetí ze starší verze)
+  const draw = { color: "#1d1d1b", width: 1.1, eraser: false };
+  function z(cast) {
+    return VYZ[cast] || (VYZ[cast] = { text: "", odkryto: 0, odkryto_ms: 0, pred_odkrytim: null, pred_odkrytim_tahu: null, pv: 0, tahu: 0, cas: "", odeslano: "", odeslano_pv: 0 });
+  }
+  function ulozVyz() { uloz(VYZ_KEY, VYZ); }
+  function pricistOdkryti(p, cast) {
+    if (p.odkrytoOd) { z(cast).odkryto_ms += Date.now() - p.odkrytoOd; p.odkrytoOd = 0; }
+  }
+  // tahy papíru: vlastní klíč pro každou sekci; při plném úložišti se mažou nejstarší papíry (do výsledků už odešly)
+  function nactiTahy(cast) {
+    try {
+      let s = localStorage.getItem(PAP(cast) + cesta);
+      if (s === null && window.Sledovani && Sledovani.zPredchoziVerze) {
+        const st = Sledovani.zPredchoziVerze(PAP(cast));
+        if (st && st.data) { s = st.data; try { localStorage.setItem(PAP(cast) + cesta, s); } catch (e) { /* plné */ } }
+      }
+      const o = s ? JSON.parse(s) : null;
+      return o && Array.isArray(o.s) ? o.s : [];
+    } catch (e) { return []; }
+  }
+  function ulozTahy(cast, tahy) {
+    const k = PAP(cast) + cesta;
+    const v = JSON.stringify({ cas: Date.now(), s: tahy.map(t => ({ c: t.c, w: t.w, e: t.e ? 1 : 0,
+      p: t.p.map(q => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10, Math.round(q[2] * 100) / 100]) })) });
+    for (let i = 0; i < 60; i++) {
+      try { if (tahy.length) localStorage.setItem(k, v); else localStorage.removeItem(k); return true; }
+      catch (e) {
+        let nej = null, cas = Infinity;
+        try {
+          for (let j = 0; j < localStorage.length; j++) {
+            const kk = localStorage.key(j);
+            if (!kk || kk.indexOf("annschool:papir:") !== 0 || kk === k) continue;
+            let c = 0; try { c = JSON.parse(localStorage.getItem(kk)).cas || 0; } catch (x) { c = 0; }
+            if (c < cas) { cas = c; nej = kk; }
+          }
+        } catch (x) { return false; }
+        if (!nej) return false;
+        try { localStorage.removeItem(nej); } catch (x) { return false; }
+      }
+    }
+    return false;
+  }
+  function pocetTahu(tahy) { return tahy.filter(t => !t.e).length; }
+  // kreslení jako v šabloně testu: vyhlazené křivky přes středy úseků, tloušťka podle tlaku pera
+  const sirka = (t, p) => t.e ? 22 : t.w * (0.55 + p * 0.9);
+  function usek(c, t, od) {
+    const P = t.p;
+    c.save(); c.lineCap = "round"; c.lineJoin = "round";
+    c.globalCompositeOperation = t.e ? "destination-out" : "source-over";
+    c.strokeStyle = c.fillStyle = t.c;
+    if (P.length === 1 && od <= 1) { c.beginPath(); c.arc(P[0][0], P[0][1], sirka(t, P[0][2]) / 2, 0, 7); c.fill(); }
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    for (let i = Math.max(1, od); i < P.length; i++) {
+      const p0 = i === 1 ? P[0] : mid(P[i - 2], P[i - 1]), p1 = mid(P[i - 1], P[i]);
+      c.lineWidth = sirka(t, P[i - 1][2]);
+      c.beginPath(); c.moveTo(p0[0], p0[1]); c.quadraticCurveTo(P[i - 1][0], P[i - 1][1], p1[0], p1[1]); c.stroke();
+    }
+    c.restore();
+  }
+  function prekresliPapir(p) {
+    if (!p.cv) return;
+    const c = p.ctx;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, p.cv.width, p.cv.height);
+    c.setTransform(p.dpr, 0, 0, p.dpr, 0, 0);
+    p.tahy.forEach(t => usek(c, t, 1));
+  }
+  // obrázek popsané části papíru (jako v testu): JPEG s mřížkou, oříznutý na tahy
+  function snimek(tahy) {
+    if (!tahy.some(t => !t.e)) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    tahy.forEach(t => t.p.forEach(q => { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }));
+    const m = 16, sc = 1.5; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(PW, x1 + m); y1 = Math.min(PH, y1 + m);
+    const W = Math.max(1, Math.round((x1 - x0) * sc)), H = Math.max(1, Math.round((y1 - y0) * sc));
+    const ink = document.createElement("canvas"); ink.width = W; ink.height = H;
+    const ic = ink.getContext("2d"); ic.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
+    tahy.forEach(t => usek(ic, t, 1));
+    const out = document.createElement("canvas"); out.width = W; out.height = H;
+    const oc = out.getContext("2d"); oc.fillStyle = "#fff"; oc.fillRect(0, 0, W, H);
+    oc.strokeStyle = "#edf1f6"; oc.lineWidth = 1; oc.beginPath();
+    for (let x = Math.ceil(x0 / 24) * 24; x < x1; x += 24) { const X = Math.round((x - x0) * sc) + .5; oc.moveTo(X, 0); oc.lineTo(X, H); }
+    for (let y = Math.ceil(y0 / 24) * 24; y < y1; y += 24) { const Y = Math.round((y - y0) * sc) + .5; oc.moveTo(0, Y); oc.lineTo(W, Y); }
+    oc.stroke(); oc.drawImage(ink, 0, 0);
+    try { return out.toDataURL("image/jpeg", 0.75); } catch (e) { return null; }
+  }
+  function posli(cast, duvod) {
+    const p = POLE[cast], st = z(cast);
+    if (p) { pricistOdkryti(p, cast); if (p.otevreno && !p.latka.classList.contains("skryta")) p.odkrytoOd = Date.now(); clearTimeout(p.pauza); }
+    const podpis = JSON.stringify([st.text, st.odkryto, st.pv]);
+    if (podpis === st.odeslano || (!st.text && !st.odkryto && !st.pv && !st.odeslano)) { ulozVyz(); return; }
+    let papir = "";
+    if (st.pv !== st.odeslano_pv) {
+      const tahy = p && p.tahy ? p.tahy : nactiTahy(cast);
+      papir = snimek(tahy) || "";
+    }
+    st.odeslano = podpis; st.odeslano_pv = st.pv; ulozVyz();
+    const u = { cast, text: st.text, znaku: st.text.length, tahu: st.tahu, papir_zmena: st.pv !== 0 && !!papir,
+      papir_prazdny: !st.tahu, odkryto: st.odkryto, odkryto_s: Math.round(st.odkryto_ms / 1000),
+      pred_odkrytim: st.pred_odkrytim, pred_odkrytim_tahu: st.pred_odkrytim_tahu, duvod,
+      poradi: kapitoly.reduce((a, k) => a.concat(k.casti), []).indexOf(cast) + 1 };
+    try {
+      if (window.Sledovani && Sledovani.udalost) {
+        if (papir && window.Zaznam) Zaznam.zapis({ udalost: "vyzkousej", typ: typ, sekce: cast.slice(0, 120), detail: u, papir });
+        else Sledovani.udalost("vyzkousej", cast, u);
+      }
+    } catch (e) { /* bez záznamu */ }
+  }
+  function napsano(st) { return !!(st.text.trim() || st.tahu); }
+  function popisPole(p, cast) {
+    const st = z(cast);
+    p.info.textContent = st.odkryto ? `látku jsi odkryla ${st.odkryto}×` : "";
+    p.odkryt.textContent = p.latka.classList.contains("skryta") ? "Ukázat látku" : "Skrýt látku";
+    p.kl.textContent = p.ta.hidden ? "⌨ Psát textem" : "⌨ Skrýt text";
+    p.tl.classList.toggle("on", p.otevreno);
+    p.tl.textContent = "Vyzkoušej se" + (napsano(st) ? " ✓" : "");
+  }
+  function vyska(ta) { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, innerHeight * 0.6) + "px"; }
+  function nastroje(p) {
+    p.box.querySelectorAll(".vp-barva").forEach(b => b.classList.toggle("on", !draw.eraser && b.dataset.c === draw.color));
+    p.box.querySelectorAll(".vp-tl").forEach(b => b.classList.toggle("on", !draw.eraser && +b.dataset.w === draw.width));
+    p.box.querySelector(".vp-guma").classList.toggle("on", draw.eraser);
+  }
+  // papír: pero a myš píšou, prst posouvá (na okraji papíru posouvá stránku); Scribble se potlačí jako v testu
+  function vytvorPapir(cast) {
+    const p = POLE[cast];
+    if (p.cv) return;
+    const cv = p.cv = document.createElement("canvas");
+    p.dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.style.width = PW + "px"; cv.style.height = PH + "px";
+    cv.width = Math.round(PW * p.dpr); cv.height = Math.round(PH * p.dpr);
+    p.ctx = cv.getContext("2d");
+    p.view.appendChild(cv);
+    prekresliPapir(p);
+  }
+  function uvolniPapir(p) { if (p.cv) { p.cv.width = 0; p.cv.height = 0; p.cv.remove(); p.cv = null; p.ctx = null; } }
+  function zmenaPapiru(cast) {
+    const p = POLE[cast], st = z(cast);
+    st.pv++; st.tahu = pocetTahu(p.tahy); st.cas = new Date().toISOString();
+    ulozTahy(cast, p.tahy); ulozVyz(); popisPole(p, cast);
+    clearTimeout(p.pauza); p.pauza = setTimeout(() => posli(cast, "pauza"), PAUZA_MS);
+  }
+  function navazPapir(cast) {
+    const p = POLE[cast], view = p.view;
+    const jePero = e => Array.prototype.some.call(e.changedTouches || [], t => t.touchType === "stylus");
+    ["touchstart", "touchmove", "touchend"].forEach(t => view.addEventListener(t, e => { if (jePero(e) && e.cancelable) e.preventDefault(); }, { passive: false }));
+    let rect = null, drawn = 1, raf = 0, pr = 0.5, cur = null, pan = null;
+    const pos = e => {
+      const raw = e.pointerType === "pen" ? (e.pressure || .5) : .5;
+      pr = pr * 0.6 + raw * 0.4;
+      return [e.clientX - rect.left, e.clientY - rect.top, pr];
+    };
+    const flush = () => { raf = 0; if (!cur || !p.ctx) return; usek(p.ctx, cur, drawn); drawn = cur.p.length; };
+    view.addEventListener("pointerdown", e => {
+      if (e.pointerType === "touch") {
+        if (cur || pan) return;
+        pan = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        try { view.setPointerCapture(e.pointerId); } catch (x) { /* nic */ }
+        return;
+      }
+      if (!p.cv || e.target !== p.cv || (e.pointerType !== "pen" && e.pointerType !== "mouse")) return;
+      if (pan) pan = null;
+      e.preventDefault(); try { p.cv.setPointerCapture(e.pointerId); } catch (x) { /* nic */ }
+      rect = p.cv.getBoundingClientRect(); pr = e.pointerType === "pen" ? (e.pressure || .5) : .5;
+      cur = { c: draw.color, w: draw.width, e: draw.eraser, p: [pos(e)] };
+      p.tahy.push(cur); drawn = 0; flush(); drawn = 1;
+      clearTimeout(p.pauza);
+    });
+    view.addEventListener("pointermove", e => {
+      if (pan && e.pointerId === pan.id) {
+        const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+        const st0 = view.scrollTop;
+        view.scrollLeft -= dx; view.scrollTop -= dy;
+        const zbyva = -dy - (view.scrollTop - st0);                  // papír už dál nejde – posune se stránka
+        if (Math.abs(zbyva) > 0.5) window.scrollBy(0, zbyva);
+        pan.x = e.clientX; pan.y = e.clientY;
+        return;
+      }
+      if (!cur || e.pointerType === "touch") return;
+      e.preventDefault();
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      (evs.length ? evs : [e]).forEach(ev => {
+        const q = pos(ev), last = cur.p[cur.p.length - 1];
+        if (Math.abs(q[0] - last[0]) + Math.abs(q[1] - last[1]) >= 0.4) cur.p.push(q);
+      });
+      if (!raf) raf = requestAnimationFrame(flush);
+    });
+    ["pointerup", "pointercancel"].forEach(t => view.addEventListener(t, e => {
+      if (pan && e.pointerId === pan.id) { pan = null; return; }
+      if (!cur || e.pointerType === "touch") return;
+      if (cur.p.length > 1) cur.p.push(cur.p[cur.p.length - 1].slice());
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      flush(); cur = null;
+      zmenaPapiru(cast);
+    }));
+    const lista = p.box.querySelector(".vp-bar");
+    lista.querySelector(".vp-zpet").onclick = () => { if (p.tahy.length) { p.tahy.pop(); prekresliPapir(p); zmenaPapiru(cast); } };
+    lista.querySelector(".vp-smaz").onclick = () => {
+      if (!p.tahy.length) return;
+      const b = lista.querySelector(".vp-smaz");
+      if (b.dataset.potvrd) { delete b.dataset.potvrd; b.textContent = "Smazat"; p.tahy = []; prekresliPapir(p); zmenaPapiru(cast); return; }
+      b.dataset.potvrd = "1"; b.textContent = "Opravdu smazat?";                       // potvrzení na místě, bez okna prohlížeče
+      setTimeout(() => { if (b.dataset.potvrd) { delete b.dataset.potvrd; b.textContent = "Smazat"; } }, 3000);
+    };
+    lista.querySelectorAll(".vp-barva").forEach(b => b.onclick = () => { draw.color = b.dataset.c; draw.eraser = false; Object.values(POLE).forEach(nastroje); });
+    lista.querySelectorAll(".vp-tl").forEach(b => b.onclick = () => { draw.width = +b.dataset.w; draw.eraser = false; Object.values(POLE).forEach(nastroje); });
+    lista.querySelector(".vp-guma").onclick = () => { draw.eraser = !draw.eraser; Object.values(POLE).forEach(nastroje); };
+  }
+  function otevri(cast) {
+    const p = POLE[cast]; if (!p || p.otevreno) return;
+    p.otevreno = true;
+    p.latka.classList.add("skryta");                      // zakrytí na místě – výška sekce se nemění
+    if (!p.tahy) p.tahy = nactiTahy(cast).map(t => ({ c: t.c, w: t.w, e: !!t.e, p: t.p }));
+    const st = z(cast);
+    st.tahu = pocetTahu(p.tahy);
+    p.ta.value = st.text;
+    p.ta.hidden = !st.text;                               // text jen když už nějaký je, nebo po „⌨ Psát textem“
+    vytvorPapir(cast); nastroje(p);
+    const box = p.box; box.hidden = false; box.style.height = "0px";
+    if (!p.ta.hidden) vyska(p.ta);
+    const h = box.scrollHeight; void box.offsetHeight;
+    box.style.height = h + "px";                           // plynulé rozbalení, obsah pod polem se posune plynule
+    clearTimeout(p.anim); p.anim = setTimeout(() => { if (p.otevreno) box.style.height = "auto"; }, ANIM_MS);
+    popisPole(p, cast);
+  }
+  function zavri(cast, duvod, hned) {
+    const p = POLE[cast]; if (!p || !p.otevreno) return;
+    posli(cast, duvod);
+    pricistOdkryti(p, cast); ulozVyz();
+    p.otevreno = false;
+    p.latka.classList.remove("skryta");
+    const box = p.box;
+    if (hned) { box.style.height = "0px"; box.hidden = true; uvolniPapir(p); }
+    else {
+      // stránka se nezkrátí – jinak by ji prohlížeč u konce stránky posunul skokem
+      const m = $("obsah"); m.style.minHeight = m.offsetHeight + "px";
+      box.style.height = box.scrollHeight + "px"; void box.offsetHeight; box.style.height = "0px";
+      clearTimeout(p.anim); p.anim = setTimeout(() => { if (!p.otevreno) { box.hidden = true; uvolniPapir(p); } }, ANIM_MS);
+    }
+    if (document.activeElement === p.ta) p.ta.blur();
+    popisPole(p, cast);
+  }
+  function zavriVsechnaPole(duvod) { Object.keys(POLE).forEach(c => zavri(c, duvod, true)); }
+  const BARVY = [["#1d1d1b", "černá"], ["#2b5cab", "modrá"], ["#b3261e", "červená"]];
+  const TLOUSTKY = [[1.1, "tenké pero", 1.5], [2, "střední pero", 3], [3.4, "silné pero", 5]];
+  function vlozVyzkousej() {
+    document.querySelectorAll(".sekce [data-porozumeni]").forEach(el => {
+      const cast = el.getAttribute("data-porozumeni"), sekce = el.closest(".sekce");
+      if (!sekce || POLE[cast]) return;
+      // látka = vše v sekci před tlačítky kromě úvodního nadpisu
+      const latka = document.createElement("div"); latka.className = "latka";
+      const deti = [...sekce.childNodes];
+      const zac = deti.findIndex(n => n.nodeType === 1);
+      const prvni = zac >= 0 && deti[zac].tagName === "H3" ? zac + 1 : 0;
+      deti.slice(prvni, deti.indexOf(el)).forEach(n => latka.appendChild(n));
+      sekce.insertBefore(latka, el);
+      const tl = document.createElement("button"); tl.type = "button"; tl.className = "vyz";
+      el.appendChild(tl);
+      const box = document.createElement("div"); box.className = "vyz-box"; box.hidden = true;
+      box.innerHTML = `<div class="vyz-in">${prvni === 0 ? `<div class="meta">${esc(cast.replace(/^\d+\.\s*/, ""))}</div>` : ""}` +
+        `<div class="vyz-papir"><div class="vp-bar"><button type="button" class="vp-zpet">Zpět</button><button type="button" class="vp-smaz">Smazat</button><i class="vp-sep"></i>` +
+        BARVY.map(([c, n]) => `<button type="button" class="vp-barva" data-c="${c}" style="background:${c}" aria-label="${n}"></button>`).join("") + `<i class="vp-sep"></i>` +
+        TLOUSTKY.map(([w, n, h]) => `<button type="button" class="vp-tl" data-w="${w}" aria-label="${n}"><i style="height:${h}px"></i></button>`).join("") +
+        `<button type="button" class="vp-guma">Guma</button><span class="vp-tip">Napiš, co sis zapamatovala – pero píše, prst posouvá</span></div>` +
+        `<div class="vp-view"></div></div>` +
+        `<textarea maxlength="${MAX}" rows="3" hidden placeholder="Napiš vlastními slovy, co sis z této části zapamatovala." aria-label="Vyzkoušej se – ${esc(cast)}"></textarea>` +
+        `<div class="vyz-lista"><span class="info"></span><button type="button" class="kl">⌨ Psát textem</button><button type="button" class="odkryt">Ukázat látku</button><button type="button" class="hotovo">Hotovo</button></div></div>`;
+      el.after(box);
+      const p = POLE[cast] = { box, ta: box.querySelector("textarea"), latka, tl, odkryt: box.querySelector(".odkryt"), kl: box.querySelector(".kl"),
+        info: box.querySelector(".info"), view: box.querySelector(".vp-view"), otevreno: false, odkrytoOd: 0, pauza: 0, anim: 0, tahy: null, cv: null };
+      navazPapir(cast);
+      tl.addEventListener("click", () => p.otevreno ? zavri(cast, "hotovo") : otevri(cast));
+      box.querySelector(".hotovo").addEventListener("click", () => zavri(cast, "hotovo"));
+      p.kl.addEventListener("click", () => {
+        p.ta.hidden = !p.ta.hidden;
+        if (!p.ta.hidden) { vyska(p.ta); try { p.ta.focus({ preventScroll: true }); } catch (e) { /* nic */ } }
+        popisPole(p, cast);
+      });
+      p.odkryt.addEventListener("click", () => {
+        const st = z(cast);
+        if (p.latka.classList.contains("skryta")) {
+          p.latka.classList.remove("skryta"); st.odkryto++; p.odkrytoOd = Date.now();
+          if (st.pred_odkrytim === null) { st.pred_odkrytim = st.text.length; st.pred_odkrytim_tahu = st.tahu; }
+        } else { p.latka.classList.add("skryta"); pricistOdkryti(p, cast); }
+        ulozVyz(); popisPole(p, cast);
+      });
+      p.ta.addEventListener("input", () => {
+        const st = z(cast); st.text = p.ta.value.slice(0, MAX); st.cas = new Date().toISOString();
+        vyska(p.ta); ulozVyz(); popisPole(p, cast);
+        clearTimeout(p.pauza); p.pauza = setTimeout(() => posli(cast, "pauza"), PAUZA_MS);
+      });
+      p.ta.addEventListener("blur", () => { if (p.otevreno) posli(cast, "opusteni"); });
+      popisPole(p, cast);
+    });
+  }
+  // na papíře a liště se nic neoznačuje dlouhým stiskem (dlaň, pero) – jako v testu
+  const vPapiru = e => { const t = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement; return !!(t && t.closest(".vyz-papir")); };
+  document.addEventListener("selectstart", e => { if (vPapiru(e)) e.preventDefault(); });
+  document.addEventListener("contextmenu", e => { if (vPapiru(e)) e.preventDefault(); });
+  function odchod() { Object.keys(POLE).forEach(c => posli(c, "odchod")); try { if (window.Zaznam) Zaznam.beacon(); } catch (e) { /* nic */ } }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") odchod(); });
+  window.addEventListener("pagehide", odchod);
+
+  function start() {
+    if (!kapitoly.length) return;
+    if (!BEZ_VYZ) vlozVyzkousej();
+    if (window.Sledovani && Sledovani.pocetOblasti) Sledovani.pocetOblasti(kapitoly.length + 1);
+    const P = stav();
+    const m = location.hash.match(/^#k(\d+)$/);
+    const posl = ulozene.posledni;
+    const ix = typeof posl === "number" ? posl : posl === "souhrn" ? SOUHRN : Math.max(0, kapitoly.findIndex(k => k.nazev === posl));
+    let cil = location.hash === "#souhrn" ? SOUHRN : m ? +m[1] - 1 : ix;
+    if (cil !== SOUHRN && (cil < 0 || cil >= kapitoly.length)) cil = 0;
+    if (!odemcena(cil, P)) cil = prvniNedokoncena(P);
+    jdi(cil);
+    document.addEventListener("porozumeni", () => {
+      prekresli();
+      const k = kapitoly[cur], P2 = stav();
+      if (k && !k.priloha && k.casti.length && info(k, P2).hotovo) {
+        const d = dalsi(cur);
+        hlaska(d === SOUHRN ? "Kapitola je hotová – pokračuj na souhrn." : "Kapitola je hotová – můžeš pokračovat na další.");
+      }
+    });
+    $("tlPrev").addEventListener("click", () => jdi(predchozi(cur)));
+    $("tlNext").addEventListener("click", () => jdi(dalsi(cur)));
+    window.addEventListener("hashchange", () => {
+      const mm = location.hash.match(/^#k(\d+)$/);
+      if (mm && +mm[1] - 1 !== cur) jdi(+mm[1] - 1); else if (location.hash === "#souhrn" && cur !== SOUHRN) jdi(SOUHRN);
+    });
+    if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--tl-h", $("timeline").offsetHeight + "px")).observe($("timeline"));
+  }
+  // až za sledovani.js (ten vkládá tlačítka Chápu / Nechápu při DOMContentLoaded)
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  window.Kapitoly = { jdi, stav, get aktualni() { return cur; }, kapitoly: kapitoly.map(k => ({ nazev: k.nazev, priloha: k.priloha, casti: k.casti })),
+    preskoceno: () => [...presk], vyzkousej: () => JSON.parse(JSON.stringify(VYZ)), otevri, zavri };
+})();
+</script>
+</body>
+</html>
