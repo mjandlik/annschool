@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- ===== HLAVIČKA STRÁNKY (měň jen <title>: „<Téma> – Rychloučení“) ===== -->
+<title>Molekulární základy dědičnosti – Rychloučení</title>
+<!-- ===== KONEC HLAVIČKY ===== -->
+<!--
+  ŠABLONA RYCHLOUČENÍ – Ann School (system/Sablona_rychlouceni_vXX.html)
+  Nové Rychloučení = kopie této šablony do složky předmětu: <předmět>/<tema>_rychlouceni_vXX.html.
+  Měň JEN bloky HLAVIČKA (<title>), NÁZEV V PANELU (název a verze) a KONFIGURACE RYCHLOUČENÍ. Postup: system/Navod_rychlouceni_vXX.md.
+  v01 (09.11.2026): učení formou testu.
+  v02 (09.11.2026): časová osa dole – kolečko za každý fakt v pořadí kapitol (šedá = ještě nebylo, oranžová = učí se,
+       červená = poslední odpověď špatně, zelená = naučeno; aktuální otázka orámovaná).
+  - Fakt = jedna věc, kterou má žák umět (stálé id, kapitola, priorita jadro / doplnek, 2+ varianty otázky).
+    Otázka = výběr z 5 zamíchaných možností + „Nevím“ (počítá se jako špatně). Po odpovědi hned vyhodnocení,
+    vysvětlení, pomůcka a co znamená vybraná špatná možnost (ze slovníku POJMY). „Další“ je pod vyhodnocením,
+    400 ms po vyhodnocení se na klepnutí nereaguje (dvojité klepnutí nepřeskočí vysvětlení).
+  - Plánovač (čistá funkce bez DOM, Rychlouceni.planovac): fronta podle toho, kdy je fakt na řadě – špatně za 3 otázky,
+    správně za 6; vždy fakt, který je na řadě nejdřív; když nic není na řadě a v práci je < 8 faktů, přidá nový
+    (nejdřív jadro, kapitoly v pořadí); jinak nejbližší i dřív. Nikdy stejný fakt dvakrát po sobě (kromě posledního).
+    Naučený = 2 správné odpovědi za sebou s jinou otázkou mezi nimi (u posledního faktu je mezi nimi výplň = naučený
+    fakt s nejvíc chybami). Varianta = nejdéle nepoužitá, jiná než minule.
+  - Kapitola s kostra: true – možnosti až po „Ukázat možnosti“ (nejdřív si odpověď řekne v duchu).
+  - Závěrečné kolo: fakta s aspoň jednou chybou, promíchaná, každé jednou v jiné variantě.
+  - Ranní opakování: nejslabší fakta (nejvíc chyb, pak nejméně správných), stačí 1 správná odpověď; po 10 min
+    nebo 30 otázkách nabídne „Pokračovat“. Bez uloženého stavu: nejdřív kostra, pak náhodně.
+  - Pauza po 25 min učení, po 60 min „Zbytek nech na ráno“. Odhad zbývajícího času podle úspěšnosti a tempa.
+  - Stav po každé odpovědi v localStorage „annschool:rychlouceni:<cesta>“; nová verze stránky převezme stav
+    z nejvyšší starší verze (Sledovani.zPredchoziVerze), fakta podle id.
+  - Záznam (sledovani.js, Sledovani.udalost): rychlo_start, rychlo_odpoved, rychlo_naucen, rychlo_souhrn,
+    rychlo_reset, rychlo_rano; oblast = kapitola. Pro kontrolu jen pro čtení window.Rychlouceni { stav(), otazka() }.
+  - Na stránce se nic neoznačuje dlouhým stiskem (jako šablona testu v22), malá tlačítka, touch-action: manipulation.
+-->
+<link rel="icon" type="image/svg+xml" href="../system/img/cat.svg">
+<link rel="apple-touch-icon" href="../system/img/apple-touch-icon.png">
+<script src="../system/lib/zaznam.js"></script>
+<script src="../system/lib/sledovani.js" data-typ="rychlouceni"></script>
+<style>
+  :root {
+    --bg: #fafaf7; --paper: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #dcdcd5;
+    --ok: #1f7a3a; --ok-bg: #e6f4ea; --bad: #b3261e; --bad-bg: #fbe9e7; --accent: #2b5cab; --panel-h: 48px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* dlouhý stisk (dlaň, prst, pero) nic neoznačuje ani neotevře nabídku */
+  html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; }
+  button { touch-action: manipulation; font: inherit; cursor: pointer; }
+
+  /* ---------- horní panel ---------- */
+  #panel { position: fixed; top: 0; left: 0; right: 0; z-index: 20; min-height: var(--panel-h);
+    padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top));
+    background: rgba(255,255,255,.97); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+  .panel-title { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .panel-title .ver { color: var(--muted); font-weight: 400; }
+  .panel-actions, .panel-home { flex: 0 0 auto; display: flex; gap: 6px; }
+  .btn { font-size: 14px; line-height: 1.25; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--accent);
+    background: var(--paper); color: var(--accent); white-space: nowrap; }
+  .btn.hl { background: var(--accent); color: #fff; }
+  .btn.tiche { border-color: var(--line); color: var(--muted); }
+  .btn:disabled { opacity: .4; cursor: default; }
+  @media (max-width: 700px) { .panel-home .lbl { display: none; } }
+
+  main { max-width: 820px; margin: 0 auto; padding: calc(var(--panel-h) + env(safe-area-inset-top) + 14px) 16px 110px; }
+  .obrazovka[hidden] { display: none; }
+  h1 { font-size: 22px; margin: 4px 0 8px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .radek { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+
+  /* ---------- úvod ---------- */
+  #uvodText p { margin: 6px 0; }
+  .stavUceni { margin: 12px 0; font-size: 15px; }
+
+  /* ---------- otázka ---------- */
+  .hlava { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 13px; color: var(--muted); }
+  .hlava .kap { flex: 1 1 auto; min-width: 0; }
+  .hlava .rez { font-weight: 600; color: var(--accent); }
+  .lista { height: 5px; background: var(--line); border-radius: 3px; margin: 6px 0 14px; overflow: hidden; }
+  .lista i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .3s; }
+  .zadani { font-size: 20px; font-weight: 600; margin: 0 0 12px; overflow-wrap: anywhere; }
+  .vduchu { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+  #moznosti { display: flex; flex-direction: column; gap: 8px; }
+  #moznosti[hidden] { display: none; }
+  .moznost { text-align: left; font-size: 16px; line-height: 1.35; padding: 8px 12px; border-radius: 8px;
+    border: 2px solid var(--line); background: var(--paper); color: var(--text); overflow-wrap: anywhere; }
+  .moznost:disabled { cursor: default; }
+  .moznost.spravna { border-color: var(--ok); background: var(--ok-bg); }
+  .moznost.vybrana-spatne { border-color: var(--bad); background: var(--bad-bg); }
+  .moznost.ztlumena { opacity: .55; }
+  .pod { display: flex; gap: 8px; align-items: center; margin-top: 10px; min-height: 30px; }
+  #vyhodnoceni { margin-top: 14px; padding: 10px 14px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); }
+  #vyhodnoceni[hidden] { display: none; }
+  #vyhodnoceni.ok { border-color: var(--ok); }
+  #vyhodnoceni.bad { border-color: var(--bad); }
+  #vyhodnoceni .verdikt { font-weight: 700; font-size: 17px; }
+  #vyhodnoceni.ok .verdikt { color: var(--ok); }
+  #vyhodnoceni.bad .verdikt { color: var(--bad); }
+  #vyhodnoceni p { margin: 6px 0; font-size: 16px; }
+  #vyhodnoceni .pomucka { font-size: 15px; color: #2f3d57; background: #eef4fb; border-radius: 6px; padding: 4px 8px; }
+  #vyhodnoceni .volba { font-size: 15px; color: #5c2a20; }
+  .dalsiRadek { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+  /* ---------- souhrn, mezistránka ---------- */
+  table.slabe { border-collapse: collapse; font-size: 14px; margin-top: 8px; width: 100%; }
+  table.slabe td, table.slabe th { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+
+  /* ---------- dialog ---------- */
+  #dialog { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #dialog[hidden] { display: none; }
+  #dialog .box { background: var(--paper); border-radius: 12px; padding: 16px 18px; max-width: 460px; width: 100%; box-shadow: 0 6px 30px rgba(0,0,0,.25); }
+  #dialog .box p { margin: 0 0 12px; }
+  #dialog .tl { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  /* ---------- v02: časová osa dole ---------- */
+  #osa { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: rgba(255,255,255,.97); border-top: 1px solid var(--line);
+    padding: 6px 12px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+  #osa i { width: 12px; height: 12px; border-radius: 50%; background: var(--line); display: block; }
+  #osa i.prace { background: #e08a00; }
+  #osa i.chyba { background: var(--bad); }
+  #osa i.nauceno { background: var(--ok); }
+  #osa i.ted { outline: 2px solid var(--text); outline-offset: 1px; }
+  #toast { position: fixed; left: 50%; top: calc(var(--panel-h) + 8px); transform: translateX(-50%); z-index: 30;
+    background: #1d1d1b; color: #fff; font-size: 14px; padding: 6px 14px; border-radius: 8px; opacity: .92;
+    transition: opacity .6s; pointer-events: none; max-width: 90vw; text-align: center; }
+  #toast.pryc { opacity: 0; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <div class="panel-home"><button type="button" class="btn" id="btnHome" aria-label="zpět na rozcestník">⌂ <span class="lbl">Rozcestník</span></button></div>
+<!-- ===== NÁZEV V PANELU (název a verze = verze v názvu souboru) ===== -->
+  <div class="panel-title">Molekulární základy dědičnosti – Rychloučení <span class="ver">v01</span></div>
+<!-- ===== KONEC NÁZVU ===== -->
+  <div class="panel-actions"><button type="button" class="btn" id="btnUvod">Úvod</button></div>
+</div>
+
+<main>
+  <section class="obrazovka" id="scUvod">
+    <h1 id="uvodNadpis"></h1>
+    <div id="uvodText"></div>
+    <div class="stavUceni" id="uvodStav"></div>
+    <div class="radek">
+      <button type="button" class="btn hl" id="btnZacit">Začít</button>
+      <button type="button" class="btn hl" id="btnPokracovat">Pokračovat</button>
+      <button type="button" class="btn" id="btnRano">Ranní opakování</button>
+      <button type="button" class="btn tiche" id="btnZnovu">Začít znovu</button>
+    </div>
+  </section>
+
+  <section class="obrazovka" id="scOtazka" hidden>
+    <div class="hlava"><span class="kap" id="oKap"></span><span class="rez" id="oRezim"></span><span id="oStav"></span></div>
+    <div class="lista"><i id="oLista"></i></div>
+    <p class="zadani" id="oZadani"></p>
+    <p class="vduchu" id="oVduchu" hidden>Nejdřív si odpověď řekni v duchu, pak si ukaž možnosti.</p>
+    <div id="moznosti"></div>
+    <div class="pod">
+      <button type="button" class="btn hl" id="btnUkazat" hidden>Ukázat možnosti</button>
+      <button type="button" class="btn tiche" id="btnNevim">Nevím</button>
+    </div>
+    <div id="vyhodnoceni" hidden>
+      <div class="verdikt" id="vVerdikt"></div>
+      <p id="vSpravna"></p>
+      <p id="vVysv"></p>
+      <p class="pomucka" id="vPomucka" hidden></p>
+      <p class="volba" id="vVolba" hidden></p>
+      <div class="dalsiRadek"><button type="button" class="btn hl" id="btnDalsi">Další ›</button></div>
+    </div>
+  </section>
+
+  <section class="obrazovka" id="scMezi" hidden>
+    <h1 id="mNadpis"></h1>
+    <p id="mText"></p>
+    <div class="radek" id="mTlacitka"></div>
+    <div id="mTabulka"></div>
+  </section>
+</main>
+
+<nav id="osa" aria-label="přehled faktů"></nav>
+
+<div id="dialog" hidden><div class="box"><p id="dText"></p><div class="tl" id="dTlacitka"></div></div></div>
+
+<script>
+/* =====================================================================
+   KONFIGURACE RYCHLOUČENÍ – měň jen tuto část (návod: system/Navod_rychlouceni_vXX.md)
+   kapitoly: [{ id, nazev, kostra?: true }] – pořadí = pořadí učení (kostra první)
+   pojmy:    { "pojem": "krátká definice ze slidů" } – vysvětlení špatných možností se skládá samo
+   fakta:    [{ id (stálé mezi verzemi), kap, pri: "jadro" | "doplnek", vysv (1–2 věty ke správné odpovědi),
+               pomucka?, var: [{ t: zadání, ok: správná možnost, s: [[špatná možnost, pojem nebo vlastní vysvětlení] ×4],
+               vyjimka5?: "důvod" (méně než 5 možností) }, …] }]
+   ===================================================================== */
+const RYCHLO = {
+  title: "Molekulární základy dědičnosti – Rychloučení",
+  version: "v01",
+  topic: "molekularni-zaklady-dedicnosti",
+  kapitoly: [{"id": "kostra", "nazev": "Kostra: tři děje", "kostra": true}, {"id": "k1", "nazev": "1. DNA a párování bází", "kostra": true}, {"id": "k2", "nazev": "2. Replikace", "kostra": true}, {"id": "k3", "nazev": "3. Transkripce", "kostra": true}, {"id": "k4", "nazev": "4. Translace", "kostra": true}, {"id": "k5", "nazev": "5. Úlohy na vláknech", "kostra": true}],
+  pojmy: {
+ "replikace": "syntéza DNA podle vzoru DNA (DNA → DNA), probíhá v jádře",
+ "transkripce": "přepisování genetické informace z DNA do RNA, probíhá v jádře",
+ "translace": "překlad z pořadí nukleotidů v RNA do pořadí aminokyselin v bílkovině, probíhá na ribozomech",
+ "DNA polymeráza": "enzym replikace – vyrábí DNA",
+ "RNA polymeráza": "enzym transkripce – vyrábí RNA",
+ "mRNA": "nese z jádra kód pro pořadí aminokyselin, obsahuje kodony – vzor pro translaci",
+ "tRNA": "přináší k ribozomu aminokyseliny, obsahuje antikodon",
+ "rRNA": "je obsažena v ribozomech",
+ "kodon": "trojice nukleotidů v mRNA, určuje jednu aminokyselinu",
+ "antikodon": "trojice nukleotidů v tRNA, komplementární ke kodonu",
+ "triplet": "trojice nukleotidů",
+ "ATP": "zdroj energie pro replikaci, transkripci i translaci",
+ "dvoušroubovice": "tvar molekuly DNA – dvě vlákna stočená kolem sebe",
+ "nukleotid": "stavební jednotka nukleových kyselin",
+ "aminokyselina": "stavební jednotka bílkovin",
+ "komplementarita": "párování bází: A – T (v RNA A – U), G – C",
+ "uracil (U)": "báze RNA, je místo thyminu; páruje se s adeninem",
+ "thymin (T)": "báze DNA, páruje se s adeninem; v RNA není",
+ "adenin (A)": "báze, páruje se s thyminem (v RNA s uracilem)",
+ "guanin (G)": "báze, páruje se s cytosinem",
+ "cytosin (C)": "báze, páruje se s guaninem",
+ "jádro": "místo replikace a transkripce",
+ "ribozom": "místo translace (syntéza bílkovin)"
+},
+  fakta: [
+    {"id": "d-replikace", "kap": "kostra", "pri": "jadro", "vysv": "Replikace = syntéza DNA podle vzoru DNA (zdvojení DNA).", "pomucka": "replika = kopie", "var": [{"t": "Co je replikace?", "ok": "syntéza DNA podle vzoru DNA", "s": [["přepis genetické informace z DNA do RNA", "transkripce"], ["překlad pořadí nukleotidů do pořadí aminokyselin", "translace"], ["spojování aminokyselin do řetězce", "To se děje při translaci na ribozomu."], ["rozklad DNA na nukleotidy", "Při replikaci DNA vzniká, nerozkládá se."]]}, {"t": "Jak se jmenuje děj DNA → DNA?", "ok": "replikace", "s": [["transkripce", "transkripce"], ["translace", "translace"], ["komplementarita", "komplementarita"], ["dvoušroubovice", "dvoušroubovice"]]}]},
+    {"id": "d-transkripce", "kap": "kostra", "pri": "jadro", "vysv": "Transkripce = přepisování genetické informace z DNA do RNA.", "pomucka": "transkripce = přepis (pořád písmena nukleotidů)", "var": [{"t": "Co je transkripce?", "ok": "přepisování genetické informace z DNA do RNA", "s": [["syntéza DNA podle vzoru DNA", "replikace"], ["překlad pořadí nukleotidů do pořadí aminokyselin", "translace"], ["přenos aminokyselin k ribozomu", "To dělá tRNA při translaci."], ["zdvojení chromozomů", "Zdvojení DNA je replikace."]]}, {"t": "Jak se jmenuje děj DNA → RNA?", "ok": "transkripce", "s": [["replikace", "replikace"], ["translace", "translace"], ["komplementarita", "komplementarita"], ["kodon", "kodon"]]}]},
+    {"id": "d-translace", "kap": "kostra", "pri": "jadro", "vysv": "Translace = překlad z pořadí nukleotidů v RNA do pořadí aminokyselin v bílkovině.", "pomucka": "translace = překlad do jiného jazyka (aminokyselin)", "var": [{"t": "Co je translace?", "ok": "překlad z pořadí nukleotidů v RNA do pořadí aminokyselin v bílkovině", "s": [["přepisování genetické informace z DNA do RNA", "transkripce"], ["syntéza DNA podle vzoru DNA", "replikace"], ["přenos RNA z cytoplazmy do jádra", "mRNA jde opačně – z jádra do cytoplazmy."], ["rozplétání dvoušroubovice", "To je začátek replikace."]]}, {"t": "Jak se jmenuje děj RNA → protein (bílkovina)?", "ok": "translace", "s": [["transkripce", "transkripce"], ["replikace", "replikace"], ["komplementarita", "komplementarita"], ["antikodon", "antikodon"]]}]},
+    {"id": "d-poradi", "kap": "kostra", "pri": "jadro", "vysv": "Bílkovina vzniká ve dvou krocích: DNA → (transkripce) → RNA → (translace) → protein.", "var": [{"t": "Jaké je pořadí při vzniku bílkoviny?", "ok": "DNA → RNA → protein", "s": [["RNA → DNA → protein", "Informace je uložená v DNA, začíná se od ní."], ["protein → RNA → DNA", "Je to přesně obráceně."], ["DNA → protein → RNA", "Mezi DNA a bílkovinou je vždy RNA."], ["RNA → protein → DNA", "Začíná se od DNA."]]}, {"t": "Který děj následuje po transkripci, když buňka vyrábí bílkovinu?", "ok": "translace", "s": [["replikace", "replikace"], ["transkripce", "Ta už proběhla – vznikla mRNA."], ["komplementarita", "komplementarita"], ["dvoušroubovice", "dvoušroubovice"]]}]},
+    {"id": "d-tvar", "kap": "k1", "pri": "jadro", "vysv": "DNA má tvar dvoušroubovice; strukturu objevili Watson a Crick (Nobelova cena).", "var": [{"t": "Jaký tvar má molekula DNA?", "ok": "dvoušroubovice", "s": [["trojlístek", "Tvar trojlístku má tRNA."], ["jedno rovné vlákno", "Jednovláknová je RNA."], ["kruh ze tří vláken", "DNA má dvě vlákna."], ["dvojvrstva", "Dvojvrstvu tvoří fosfolipidy v membráně."]]}, {"t": "Co objevili Watson a Crick?", "ok": "strukturu DNA – dvoušroubovici", "s": [["buňku", "Buňku popsali jiní vědci mnohem dřív."], ["enzym DNA polymerázu", "Watson a Crick popsali strukturu DNA."], ["buněčné jádro", "Jádro bylo popsáno mnohem dřív; jejich objev je struktura DNA."], ["dědičnost u hrachu", "To zkoumal Mendel."]]}]},
+    {"id": "d-parovani-dna", "kap": "k1", "pri": "jadro", "vysv": "V DNA se páruje A s T a G s C (komplementarita).", "pomucka": "písmena z rovných čar spolu (A – T), oblá spolu (G – C)", "var": [{"t": "Které báze se v DNA párují?", "ok": "A – T a G – C", "s": [["A – G a T – C", "Adenin se páruje s thyminem."], ["A – C a G – T", "Adenin se páruje s thyminem."], ["A – U a G – C", "Uracil je jen v RNA."], ["A – A a G – G", "Stejné báze se nepárují."]]}, {"t": "S kterou bází se v DNA páruje guanin (G)?", "ok": "cytosin (C)", "s": [["adenin (A)", "adenin (A)"], ["thymin (T)", "thymin (T)"], ["uracil (U)", "uracil (U)"], ["guanin (G)", "Stejné báze se nepárují."]]}]},
+    {"id": "d-parovani-rna", "kap": "k1", "pri": "jadro", "vysv": "Při transkripci: naproti A v DNA je v RNA uracil (U), naproti T je A. RNA thymin nemá.", "var": [{"t": "Která báze se při transkripci zařadí do RNA naproti adeninu (A) v DNA?", "ok": "uracil (U)", "s": [["thymin (T)", "thymin (T)"], ["adenin (A)", "adenin (A)"], ["guanin (G)", "guanin (G)"], ["cytosin (C)", "cytosin (C)"]]}, {"t": "Která báze se při transkripci zařadí do RNA naproti thyminu (T) v DNA?", "ok": "adenin (A)", "s": [["uracil (U)", "Uracil se řadí naproti A, ne naproti T."], ["thymin (T)", "thymin (T)"], ["guanin (G)", "guanin (G)"], ["cytosin (C)", "cytosin (C)"]]}]},
+    {"id": "d-rep-enzym", "kap": "k2", "pri": "jadro", "vysv": "Replikace: enzym DNA polymeráza.", "pomucka": "enzym se jmenuje podle toho, co vyrábí", "var": [{"t": "Který enzym je potřeba k replikaci?", "ok": "DNA polymeráza", "s": [["RNA polymeráza", "RNA polymeráza"], ["ATP", "ATP"], ["tRNA", "tRNA"], ["mRNA", "mRNA"]]}, {"t": "Při kterém ději pracuje DNA polymeráza?", "ok": "při replikaci", "s": [["při transkripci", "Tam pracuje RNA polymeráza."], ["při translaci", "Tam pracují enzymy na ribozomu."], ["při transkripci i translaci", "DNA polymeráza vyrábí DNA – jen při replikaci."], ["při žádném", "Pracuje při replikaci."]]}]},
+    {"id": "d-rep-material", "kap": "k2", "pri": "jadro", "vysv": "Replikace: materiálem jsou volné nukleotidy A, T, G, C.", "var": [{"t": "Co je materiálem na výrobu při replikaci?", "ok": "volné nukleotidy A, T, G, C", "s": [["nukleotidy A, U, G, C", "To je materiál pro RNA (transkripce)."], ["20 aminokyselin", "To je materiál pro translaci."], ["glukóza", "Glukóza je cukr, ne stavební jednotka DNA."], ["mastné kyseliny", "Ty jsou v tucích."]]}, {"t": "Při kterém ději jsou materiálem nukleotidy A, T, G, C?", "ok": "při replikaci", "s": [["při transkripci", "Tam je místo T uracil."], ["při translaci", "Tam jsou materiálem aminokyseliny."], ["při transkripci i translaci", "Thymin patří jen do DNA."], ["při všech třech", "Jen při replikaci vzniká DNA."]]}]},
+    {"id": "d-kde-jadro", "kap": "k2", "pri": "jadro", "vysv": "V jádře probíhá replikace i transkripce; translace probíhá v cytoplazmě na ribozomech.", "var": [{"t": "Kde v buňce probíhá replikace?", "ok": "v jádře", "s": [["na ribozomech", "ribozom"], ["v Golgiho aparátu", "Golgiho aparát upravuje produkty ER."], ["v lysozomech", "Lysozomy obsahují trávicí enzymy."], ["ve vakuole", "Vakuola je zásobní organela."]]}, {"t": "Které dva děje probíhají v jádře?", "ok": "replikace a transkripce", "s": [["transkripce a translace", "Translace probíhá na ribozomech."], ["replikace a translace", "Translace probíhá na ribozomech."], ["jen translace", "Translace probíhá na ribozomech."], ["jen replikace", "V jádře probíhá i transkripce."]]}]},
+    {"id": "d-tr-enzym", "kap": "k3", "pri": "jadro", "vysv": "Transkripce: enzym RNA polymeráza.", "var": [{"t": "Který enzym je potřeba k transkripci?", "ok": "RNA polymeráza", "s": [["DNA polymeráza", "DNA polymeráza"], ["ATP", "ATP"], ["mRNA", "mRNA"], ["tRNA", "tRNA"]]}, {"t": "Při kterém ději pracuje RNA polymeráza?", "ok": "při transkripci", "s": [["při replikaci", "Tam pracuje DNA polymeráza."], ["při translaci", "Tam pracují enzymy na ribozomu."], ["při replikaci i translaci", "RNA polymeráza vyrábí RNA – jen při transkripci."], ["při žádném", "Pracuje při transkripci."]]}]},
+    {"id": "d-tr-material", "kap": "k3", "pri": "jadro", "vysv": "Transkripce: materiálem jsou nukleotidy A, U, G, C – vzniká RNA.", "var": [{"t": "Co je materiálem na výrobu při transkripci?", "ok": "nukleotidy A, U, G, C", "s": [["nukleotidy A, T, G, C", "To je materiál pro DNA (replikace)."], ["20 aminokyselin", "To je materiál pro translaci."], ["tRNA", "tRNA je pomocník translace, ne materiál."], ["ATP", "ATP dodává energii."]]}, {"t": "Co vzniká transkripcí?", "ok": "RNA", "s": [["DNA", "DNA vzniká replikací."], ["bílkovina", "Bílkovina vzniká translací."], ["aminokyselina", "Aminokyseliny se při translaci jen spojují."], ["ATP", "ATP je zdroj energie."]]}]},
+    {"id": "d-rna-vlakno", "kap": "k3", "pri": "doplnek", "vysv": "RNA je jednovláknová (poznámka ze sešitu), DNA je dvoušroubovice.", "var": [{"t": "Co platí o RNA?", "ok": "je jednovláknová", "s": [["je to dvoušroubovice", "dvoušroubovice"], ["obsahuje thymin", "thymin (T)"], ["skládá se z aminokyselin", "RNA se skládá z nukleotidů."], ["vzniká translací", "RNA vzniká transkripcí."]]}, {"t": "Čím se RNA liší od DNA?", "ok": "má uracil místo thyminu a je jednovláknová", "s": [["má thymin místo uracilu a je dvouvláknová", "Je to obráceně."], ["nemá žádné báze", "RNA má báze A, U, G, C."], ["skládá se z aminokyselin", "RNA se skládá z nukleotidů."], ["je jen v jádře", "RNA je i v cytoplazmě (ribozomy)."]]}]},
+    {"id": "d-tl-kde", "kap": "k4", "pri": "jadro", "vysv": "Translace probíhá v cytoplazmě na ribozomech.", "var": [{"t": "Kde probíhá translace?", "ok": "v cytoplazmě na ribozomech", "s": [["v jádře", "jádro"], ["v jadérku", "V jadérku se tvoří ribozomy."], ["v Golgiho aparátu", "Golgiho aparát upravuje produkty ER."], ["ve vakuole", "Vakuola je zásobní organela."]]}, {"t": "Který děj probíhá na ribozomech?", "ok": "translace", "s": [["replikace", "replikace"], ["transkripce", "transkripce"], ["replikace i transkripce", "Obě probíhají v jádře."], ["žádný", "Na ribozomech probíhá translace."]]}]},
+    {"id": "d-triplet", "kap": "k4", "pri": "jadro", "vysv": "Triplet = trojice nukleotidů; jeden triplet (kodon) určuje jednu aminokyselinu.", "var": [{"t": "Co je triplet?", "ok": "trojice nukleotidů", "s": [["trojice aminokyselin", "Triplet je z nukleotidů a určuje jednu aminokyselinu."], ["tři vlákna DNA", "DNA má dvě vlákna."], ["tři molekuly tRNA", "Triplet je část jedné molekuly."], ["tři ribozomy", "Triplet je trojice nukleotidů."]]}, {"t": "Kolik nukleotidů určuje jednu aminokyselinu?", "ok": "3", "s": [["1", "Jeden nukleotid nestačí."], ["2", "Dva nukleotidy nestačí."], ["4", "Čtyři jsou báze, ne délka kodonu."], ["20", "Dvacet je aminokyselin."]]}]},
+    {"id": "d-kodon", "kap": "k4", "pri": "jadro", "vysv": "mRNA obsahuje kodon, tRNA obsahuje antikodon.", "var": [{"t": "Která molekula obsahuje kodon?", "ok": "mRNA", "s": [["tRNA", "tRNA"], ["rRNA", "rRNA"], ["DNA polymeráza", "DNA polymeráza"], ["aminokyselina", "aminokyselina"]]}, {"t": "Co je kodon?", "ok": "trojice nukleotidů v mRNA, která určuje jednu aminokyselinu", "s": [["trojice nukleotidů v tRNA", "antikodon"], ["enzym transkripce", "RNA polymeráza"], ["stavební jednotka bílkovin", "aminokyselina"], ["tvar molekuly DNA", "dvoušroubovice"]]}]},
+    {"id": "d-antikodon", "kap": "k4", "pri": "jadro", "vysv": "tRNA obsahuje antikodon – trojici komplementární ke kodonu v mRNA.", "var": [{"t": "Která molekula obsahuje antikodon?", "ok": "tRNA", "s": [["mRNA", "mRNA"], ["rRNA", "rRNA"], ["DNA polymeráza", "DNA polymeráza"], ["ATP", "ATP"]]}, {"t": "Co je antikodon?", "ok": "trojice nukleotidů v tRNA, komplementární ke kodonu", "s": [["trojice nukleotidů v mRNA", "kodon"], ["enzym replikace", "DNA polymeráza"], ["zdroj energie", "ATP"], ["stavební jednotka nukleových kyselin", "nukleotid"]]}]},
+    {"id": "d-trna", "kap": "k4", "pri": "jadro", "vysv": "tRNA hledá v cytoplazmě volné aminokyseliny a nosí je k ribozomu.", "pomucka": "t = transfer (přenos)", "var": [{"t": "Jakou úlohu má tRNA při translaci?", "ok": "přináší k ribozomu aminokyseliny", "s": [["přináší k ribozomu volné nukleotidy", "Nukleotidy jsou materiál pro replikaci a transkripci; tRNA nosí aminokyseliny."], ["nese z jádra kód pro pořadí aminokyselin", "mRNA"], ["je stavební součástí ribozomu", "rRNA"], ["rozplétá dvoušroubovici DNA", "To se děje při replikaci."]]}, {"t": "Která RNA přináší aminokyseliny k ribozomu?", "ok": "tRNA", "s": [["mRNA", "mRNA"], ["rRNA", "rRNA"], ["DNA polymeráza", "DNA polymeráza"], ["RNA polymeráza", "RNA polymeráza"]]}]},
+    {"id": "d-mrna", "kap": "k4", "pri": "jadro", "vysv": "Vzorem (matricí) pro translaci je mRNA; čte se po tripletech.", "var": [{"t": "Co je vzorem (matricí) pro translaci?", "ok": "mRNA", "s": [["DNA", "DNA je vzorem pro replikaci a transkripci."], ["tRNA", "tRNA"], ["bílkovina", "Bílkovina je výsledek translace."], ["rRNA", "rRNA"]]}, {"t": "Co je vzorem (matricí) pro replikaci i transkripci?", "ok": "DNA", "s": [["mRNA", "mRNA"], ["tRNA", "tRNA"], ["bílkovina", "Bílkovina je výsledek translace."], ["aminokyselina", "aminokyselina"]]}]},
+    {"id": "d-20", "kap": "k4", "pri": "doplnek", "vysv": "Materiálem translace je 20 proteinogenních aminokyselin.", "var": [{"t": "Kolik je proteinogenních aminokyselin?", "ok": "20", "s": [["3", "Tři nukleotidy tvoří triplet."], ["4", "Čtyři jsou báze."], ["8", "Osm je podle slidu esenciálních aminokyselin – jen část z dvaceti."], ["64", "Tolik je možných kodonů."]]}, {"t": "Co je materiálem na výrobu při translaci?", "ok": "20 proteinogenních aminokyselin", "s": [["nukleotidy A, T, G, C", "To je materiál replikace."], ["nukleotidy A, U, G, C", "To je materiál transkripce."], ["mRNA", "mRNA je vzor, ne materiál."], ["ATP", "ATP dodává energii."]]}]},
+    {"id": "d-energie", "kap": "k4", "pri": "doplnek", "vysv": "Energii pro replikaci, transkripci i translaci dodává ATP.", "var": [{"t": "Co dodává energii replikaci, transkripci i translaci?", "ok": "ATP", "s": [["DNA polymeráza", "DNA polymeráza"], ["tRNA", "tRNA"], ["uracil (U)", "uracil (U)"], ["mRNA", "mRNA"]]}, {"t": "K čemu je při přenosu genetické informace ATP?", "ok": "je zdrojem energie", "s": [["je vzorem (matricí)", "Vzorem je DNA nebo mRNA."], ["je enzymem", "Enzymy jsou polymerázy."], ["je materiálem na výrobu", "Materiálem jsou nukleotidy nebo aminokyseliny."], ["nosí aminokyseliny", "To dělá tRNA."]]}]},
+    {"id": "d-u-replikuj", "kap": "k5", "pri": "jadro", "vysv": "Replikace vlákna: ke každému písmenu partner – A ↔ T, G ↔ C.", "var": [{"t": "Proveď replikaci. DNA: A C G T T A", "ok": "T G C A A T", "s": [["U G C A A U", "Vlákno s U by byla RNA."], ["A C G T T A", "To je jen opsané zadání."], ["T G C A A A", "Poslední A má partnera T."], ["G T A C C G", "Párují se A s T a G s C, ne A s G."]]}, {"t": "Proveď replikaci. DNA: G A T C C G", "ok": "C T A G G C", "s": [["C U A G G C", "Vlákno s U by byla RNA."], ["G A T C C G", "To je jen opsané zadání."], ["C T A G G G", "Poslední G má partnera C."], ["A G C T T A", "Párují se A s T a G s C."]]}, {"t": "Proveď replikaci. DNA: T T G A C A", "ok": "A A C T G T", "s": [["A A C U G U", "Vlákno s U by byla RNA."], ["T T G A C A", "To je jen opsané zadání."], ["A A C T G A", "Poslední A má partnera T."], ["C C A G T G", "Párují se A s T a G s C."]]}]},
+    {"id": "d-u-prepis", "kap": "k5", "pri": "jadro", "vysv": "Transkripce vlákna: A → U, T → A, G → C, C → G. V RNA nesmí být T.", "var": [{"t": "Proveď transkripci. DNA: T A G C A T", "ok": "A U C G U A", "s": [["A T C G T A", "V RNA není T – to je replikace."], ["U A G C A U", "Tady je jen T nahrazené U."], ["A U C G U U", "Naproti T patří A."], ["T U C G U T", "V RNA není T."]]}, {"t": "Proveď transkripci. DNA: C C A T G A", "ok": "G G U A C U", "s": [["G G T A C T", "V RNA není T – to je replikace."], ["C C A U G A", "Tady je jen T nahrazené U."], ["G G U U C U", "Naproti T patří A."], ["G G A U C A", "Naproti A patří U a naproti T patří A."]]}, {"t": "Proveď transkripci. DNA: A A G T C T", "ok": "U U C A G A", "s": [["T T C A G A", "V RNA není T – to je replikace."], ["A A G U C U", "Tady je jen T nahrazené U."], ["U U C U G U", "Naproti T patří A."], ["U U G A C A", "G a C se párují spolu."]]}]},
+    {"id": "d-u-kodony", "kap": "k5", "pri": "jadro", "vysv": "mRNA se čte po trojicích od začátku.", "var": [{"t": "Rozděl mRNA na kodony: G C A U U A G G C", "ok": "GCA – UUA – GGC", "s": [["GC – AU – UA – GG – C", "Kodon má tři nukleotidy."], ["GCAU – UAGGC", "Kodon má tři nukleotidy."], ["G – CAU – UAG – GC", "Začíná se prvním písmenem."], ["GCAUUA – GGC", "Kodon má tři nukleotidy."]]}, {"t": "Rozděl mRNA na kodony: U A C G G A A A U", "ok": "UAC – GGA – AAU", "s": [["UA – CG – GA – AA – U", "Kodon má tři nukleotidy."], ["UACG – GAAAU", "Kodon má tři nukleotidy."], ["U – ACG – GAA – AU", "Začíná se prvním písmenem."], ["UACGGA – AAU", "Kodon má tři nukleotidy."]]}]},
+    {"id": "d-u-pocet", "kap": "k5", "pri": "jadro", "vysv": "Počet aminokyselin = počet nukleotidů mRNA : 3.", "var": [{"t": "mRNA má 18 nukleotidů (bez stop kodonu). Kolik aminokyselin kóduje?", "ok": "6", "s": [["3", "18 : 3 není 3."], ["9", "Dělí se třemi, ne dvěma."], ["18", "To je počet nukleotidů."], ["54", "Dělí se třemi, nenásobí."]]}, {"t": "Bílkovina má 9 aminokyselin. Kolik nukleotidů mRNA je kóduje?", "ok": "27", "s": [["3", "Každou aminokyselinu určují tři nukleotidy: 9 · 3."], ["9", "Na jednu aminokyselinu jsou potřeba tři nukleotidy."], ["18", "Násobí se třemi, ne dvěma."], ["36", "Násobí se třemi, ne čtyřmi."]]}]},
+    {"id": "d-u-antikodon", "kap": "k5", "pri": "doplnek", "vysv": "Antikodon je ke kodonu komplementární (A – U, G – C) a je to RNA.", "var": [{"t": "Kodon v mRNA je A U G. Jaký antikodon má tRNA?", "ok": "U A C", "s": [["T A C", "V RNA není T."], ["A U G", "To je jen opsaný kodon."], ["U A G", "Naproti G patří C."], ["A A C", "Naproti A patří U, ne A."]]}, {"t": "Kodon v mRNA je G G C. Jaký antikodon má tRNA?", "ok": "C C G", "s": [["G G C", "To je jen opsaný kodon."], ["C C C", "Naproti C patří G."], ["A A U", "Párují se G s C."], ["T T G", "V RNA není T a G se páruje s C."]]}]}
+  ]
+};
+/* ===================== KONEC KONFIGURACE ===================== */
+
+"use strict";
+/* ---------- nastavení metody (stejné pro všechna Rychloučení) ---------- */
+const NAST = { maxPrace: 8, spatneZa: 3, spravneZa: 6, naucenoPo: 2, ranoMin: 10, ranoOtazek: 30,
+  pauzaMin: 25, naRanoMin: 60, odhadS: 14, zamekMs: 400, necinnostS: 120 };
+
+/* =====================================================================
+   PLÁNOVAČ – čisté funkce bez DOM (stav + odpověď → nový stav a další otázka)
+   F = [{ id, nVar, kap }] v pořadí, ve kterém se nová fakta přidávají
+   ===================================================================== */
+const Planovac = (function () {
+  const kopie = o => JSON.parse(JSON.stringify(o));
+  function rnd(stav) {                        // mulberry32 se stavem v objektu (deterministické)
+    let t = (stav.seed = (stav.seed + 0x6D2B79F5) >>> 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function zamichej(stav, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(stav) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function novaFronta(ids, potreba) { return { potreba, nove: ids.slice(), prace: {}, posledni: null }; }
+  function novy(F, seed) {
+    const stav = { seed: (seed >>> 0) || 1, n: 0, rezim: "uceni", fakta: {}, fronta: null, uceni: null, zaver: null };
+    F.forEach(f => { stav.fakta[f.id] = { spatne: 0, spravne: 0, napoprve: null, naucen: false, vybrala: [], varPosl: Array(f.nVar).fill(-1), varMinule: -1 }; });
+    stav.fronta = novaFronta(F.map(f => f.id), NAST.naucenoPo);
+    return stav;
+  }
+  function vyberVariantu(fs) {
+    let best = -1;
+    fs.varPosl.forEach((p, i) => { if (i === fs.varMinule && fs.varPosl.length > 1) return; if (best < 0 || p < fs.varPosl[best]) best = i; });
+    return best < 0 ? 0 : best;
+  }
+  // další fakt z fronty (null = fronta je hotová)
+  function zFronty(stav, vypln) {
+    const fr = stav.fronta, q = stav.n, ids = Object.keys(fr.prace);
+    const jine = ids.filter(id => id !== fr.posledni);
+    if (!fr.nove.length && ids.length === 1) {   // poslední zbývající fakt: mezi opakování výplň z naučených (po chybě 2, jinak 1)
+      const nauc = vypln ? Object.keys(stav.fakta).filter(id => stav.fakta[id].naucen && id !== fr.posledni) : [];
+      const w = fr.prace[ids[0]], odstup = w.posl < 0 ? 0 : w.streak === 0 ? 2 : 1;
+      if (q - w.posl - 1 < odstup && nauc.length) {
+        nauc.sort((a, b) => stav.fakta[b].spatne - stav.fakta[a].spatne || Math.max(...stav.fakta[a].varPosl) - Math.max(...stav.fakta[b].varPosl));
+        return { vypln: nauc[0] };
+      }
+      return ids[0];
+    }
+    const poradi = (a, b) => fr.prace[a].due - fr.prace[b].due || fr.prace[b].streak - fr.prace[a].streak || ids.indexOf(a) - ids.indexOf(b);
+    // závěr fronty (nic nového, v práci ≤ 3): přednost má fakt, kterému chybí jen jedna správná odpověď
+    if (!fr.nove.length && ids.length <= 3) {
+      const skoro = jine.filter(id => fr.prace[id].streak >= 1 && fr.prace[id].streak < fr.potreba);
+      if (skoro.length) return skoro.sort(poradi)[0];
+    }
+    const naRade = jine.filter(id => fr.prace[id].due <= q).sort(poradi);
+    if (naRade.length) return naRade[0];
+    if (ids.length < NAST.maxPrace && fr.nove.length) {
+      const id = fr.nove.shift(); fr.prace[id] = { due: q, streak: 0, posl: -1 }; return id;
+    }
+    // nic není na řadě a nový fakt přidat nejde: nejbližší fakt i dřív; právě zchybovaný fakt (méně než 2 otázky
+    // od chyby) jen tehdy, když jiný není
+    if (jine.length) {
+      const s = jine.sort(poradi), ok = s.filter(id => !(fr.prace[id].streak === 0 && fr.prace[id].posl >= 0 && q - fr.prace[id].posl - 1 < 2));
+      return (ok.length ? ok : s)[0];
+    }
+    if (ids.length) return ids[0];
+    return null;
+  }
+  function dalsi(stav0, F) {
+    const stav = kopie(stav0);
+    let id = null;
+    if (stav.rezim === "uceni" || stav.rezim === "rano") {
+      id = zFronty(stav, stav.rezim === "uceni");
+      if (id && id.vypln) {
+        const v = vyberVariantu(stav.fakta[id.vypln]);
+        return { stav, otazka: { id: id.vypln, v, poradi: stav.n + 1, rezim: stav.rezim, vypln: true } };
+      }
+      if (id === null && stav.rezim === "uceni") {
+        const chybna = F.filter(f => stav.fakta[f.id].spatne > 0).map(f => f.id);
+        stav.rezim = chybna.length ? "zaver" : "hotovo";
+        stav.zaver = { seznam: zamichej(stav, chybna), i: 0 };
+      }
+    }
+    if (stav.rezim === "zaver") {
+      if (stav.zaver.i < stav.zaver.seznam.length) id = stav.zaver.seznam[stav.zaver.i];
+      else stav.rezim = "hotovo";
+    }
+    if (id === null) return { stav, otazka: null };
+    const v = vyberVariantu(stav.fakta[id]);
+    return { stav, otazka: { id, v, poradi: stav.n + 1, rezim: stav.rezim } };
+  }
+  // odpověď na otázku { id, v } → nový stav; naucen = true, když se tím fakt naučil
+  function odpoved(stav0, F, ot, spravne) {
+    const stav = kopie(stav0), fs = stav.fakta[ot.id], q = stav.n;
+    let naucen = false;
+    fs.varPosl[ot.v] = q; fs.varMinule = ot.v;
+    if (fs.napoprve === null) fs.napoprve = !!spravne;
+    if (spravne) fs.spravne++; else fs.spatne++;
+    if (stav.rezim === "zaver") stav.zaver.i++;
+    else if (ot.vypln) stav.fronta.posledni = ot.id;    // výplň: jen statistika, naučený zůstává
+    else {
+      const fr = stav.fronta, w = fr.prace[ot.id];
+      if (w) {
+        const mezi = w.posl < 0 || q - w.posl >= 2 || (Object.keys(fr.prace).length === 1 && !fr.nove.length);
+        if (spravne) { w.streak = w.posl >= 0 && !mezi ? w.streak : w.streak + 1; w.due = q + NAST.spravneZa; }
+        else { w.streak = 0; w.due = q + NAST.spatneZa; }
+        w.posl = q;
+        if (w.streak >= fr.potreba) {
+          delete fr.prace[ot.id];
+          if (stav.rezim === "uceni") { fs.naucen = true; naucen = true; }
+        }
+      }
+      fr.posledni = ot.id;
+    }
+    stav.n = q + 1;
+    return { stav, naucen };
+  }
+  function krok(stav, F, ot, spravne) {
+    const o = odpoved(stav, F, ot, spravne), d = dalsi(o.stav, F);
+    return { stav: d.stav, otazka: d.otazka, naucen: o.naucen };
+  }
+  // ranní opakování: nejslabší fakta (nejvíc chyb, pak nejméně správných); bez historie kostra a pak náhodně
+  function rano(stav0, F, kostraIds) {
+    const stav = kopie(stav0);
+    if (stav.rezim !== "rano") stav.uceni = { rezim: stav.rezim, fronta: stav.fronta, zaver: stav.zaver };
+    const odp = F.some(f => stav.fakta[f.id].spatne + stav.fakta[f.id].spravne > 0);
+    let ids;
+    if (odp) ids = F.map((f, i) => [f.id, i]).sort((a, b) => {
+      const x = stav.fakta[a[0]], y = stav.fakta[b[0]];
+      return y.spatne - x.spatne || x.spravne - y.spravne || a[1] - b[1];
+    }).map(a => a[0]);
+    else ids = [...F.filter(f => kostraIds.includes(f.id)).map(f => f.id), ...zamichej(stav, F.filter(f => !kostraIds.includes(f.id)).map(f => f.id))];
+    stav.rezim = "rano"; stav.fronta = novaFronta(ids, 1); stav.zaver = null;
+    return stav;
+  }
+  function konecRano(stav0) {
+    const stav = kopie(stav0);
+    if (stav.rezim === "rano" && stav.uceni) { stav.rezim = stav.uceni.rezim; stav.fronta = stav.uceni.fronta; stav.zaver = stav.uceni.zaver; }
+    stav.uceni = null;
+    return stav;
+  }
+  return Object.freeze({ novy, dalsi, odpoved, krok, rano, konecRano, vyberVariantu });
+})();
+
+/* =====================================================================
+   STRÁNKA
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const CESTA = location.pathname.replace(/^.*\/annschool\//, "").replace(/^\//, "") || "rychlouceni.html";
+const KLIC = "annschool:rychlouceni:" + CESTA;
+const KAP = Object.fromEntries(RYCHLO.kapitoly.map((k, i) => [k.id, Object.assign({ i }, k)]));
+const KOSTRA = RYCHLO.fakta.filter(f => KAP[f.kap] && KAP[f.kap].kostra).map(f => f.id);
+const FAKT = Object.fromEntries(RYCHLO.fakta.map(f => [f.id, f]));
+// pořadí přidávání nových faktů: nejdřív jadro, pak doplnek; v každé skupině kapitoly v pořadí, pak pořadí v konfiguraci
+const F = RYCHLO.fakta.map((f, i) => ({ id: f.id, nVar: f.var.length, kap: f.kap, pri: f.pri, i }))
+  .sort((a, b) => (a.pri === "doplnek") - (b.pri === "doplnek") || KAP[a.kap].i - KAP[b.kap].i || a.i - b.i);
+
+/* v22 šablony testu: dlouhý stisk nic neoznačuje (na stránce nejsou pole) */
+document.addEventListener("selectstart", e => e.preventDefault());
+document.addEventListener("contextmenu", e => e.preventDefault());
+
+let S = null;            // uložený stav: { planovac, cas, ulozeno, prevzato }
+let OT = null;           // aktuální otázka { id, v, poradi, rezim, moznosti: [texty], odkryto, zobrazeno }
+let zodpovezeno = null;  // { spravne, vybrala, nevim, cas }
+let zamekDo = 0, prevzato = "";
+
+function seedNahodny() { return (Math.random() * 4294967296) >>> 0; }
+function novyStav() { return { planovac: Planovac.novy(F, seedNahodny()), cas: { uceni_s: 0, rano_s: 0, rano_otazek: 0, pauza: false, naRano: false }, ulozeno: 0, otazka: null }; }
+function nactiStav() {
+  let raw = null;
+  try { raw = localStorage.getItem(KLIC); } catch (e) { raw = null; }
+  if (raw) { try { const s = JSON.parse(raw); if (s && s.planovac) return doplnFakta(s); } catch (e) { /* poškozené → znovu */ } }
+  // nová verze stránky: převzít stav z nejvyšší starší verze (fakta podle id)
+  const st = window.Sledovani && Sledovani.zPredchoziVerze ? Sledovani.zPredchoziVerze("annschool:rychlouceni:") : null;
+  if (st && st.data) {
+    try {
+      const s = JSON.parse(st.data);
+      if (s && s.planovac) { prevzato = st.verze; return prevzit(s); }
+    } catch (e) { /* nic */ }
+  }
+  return null;
+}
+// starý stav → nová konfigurace: statistiky podle id, neznámá fakta pryč, nová fakta jako nová, fronta znovu
+function prevzit(s) {
+  const n = novyStav(), p = n.planovac, st = s.planovac;
+  p.n = st.n || 0;
+  F.forEach(f => {
+    const o = st.fakta && st.fakta[f.id];
+    if (!o) return;
+    const fs = p.fakta[f.id];
+    ["spatne", "spravne", "napoprve", "naucen"].forEach(k => { if (k in o) fs[k] = o[k]; });
+    fs.vybrala = Array.isArray(o.vybrala) ? o.vybrala.slice(-20) : [];
+    fs.varPosl = Array(f.nVar).fill(-1).map((x, i) => (o.varPosl && o.varPosl[i] !== undefined ? o.varPosl[i] : -1));
+    fs.varMinule = typeof o.varMinule === "number" && o.varMinule < f.nVar ? o.varMinule : -1;
+  });
+  const vPraci = st.fronta && st.rezim === "uceni" ? Object.keys(st.fronta.prace || {}).filter(id => FAKT[id]) : [];
+  p.fronta.nove = F.map(f => f.id).filter(id => !p.fakta[id].naucen && !vPraci.includes(id));
+  vPraci.forEach(id => { if (!p.fakta[id].naucen) p.fronta.prace[id] = Object.assign({ due: p.n, streak: 0, posl: -1 }, st.fronta.prace[id], { due: p.n }); });
+  p.rezim = "uceni";
+  n.cas = Object.assign(n.cas, s.cas || {});
+  return n;
+}
+function doplnFakta(s) {           // stav uložený touto verzí – jen pro jistotu doplnit chybějící fakta
+  const p = s.planovac;
+  F.forEach(f => { if (!p.fakta[f.id]) { p.fakta[f.id] = Planovac.novy([f], 1).fakta[f.id]; if (p.fronta && p.rezim === "uceni") p.fronta.nove.push(f.id); } });
+  s.cas = Object.assign({ uceni_s: 0, rano_s: 0, rano_otazek: 0, pauza: false, naRano: false }, s.cas || {});
+  return s;
+}
+function uloz() {
+  if (!S) return;
+  S.ulozeno = Date.now();
+  S.otazka = OT && !zodpovezeno ? { id: OT.id, v: OT.v, poradi: OT.poradi, rezim: OT.rezim, vypln: OT.vypln, moznosti: OT.moznosti, odkryto: OT.odkryto } : null;
+  try { localStorage.setItem(KLIC, JSON.stringify(S)); } catch (e) { /* plné úložiště / soukromé okno – stav zůstane v paměti */ }
+}
+function smazStav() { try { localStorage.removeItem(KLIC); } catch (e) { /* nic */ } }
+
+/* ---------- pomocné ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function zamichej(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function pocetNaucenych(p) { return F.filter(f => p.fakta[f.id].naucen).length; }
+function statistika(p) {
+  let odp = 0, nap = 0, napOk = 0;
+  F.forEach(f => { const x = p.fakta[f.id]; odp += x.spatne + x.spravne; if (x.napoprve !== null) { nap++; if (x.napoprve) napOk++; } });
+  return { odpovedi: odp, spravne_napoprve_pct: nap ? Math.round(napOk / nap * 100) : null };
+}
+// odhad zbývajícího času učení (min): potřebné správné odpovědi / úspěšnost + závěrečné kolo, × tempo
+function odhadMin(p) {
+  let ok = 0, vse = 0;
+  F.forEach(f => { const x = p.fakta[f.id]; ok += x.spravne; vse += x.spatne + x.spravne; });
+  const usp = Math.min(.95, Math.max(.3, vse >= 5 ? ok / vse : .7));
+  const tempo = vse >= 5 && S.cas.uceni_s > 0 ? Math.min(40, Math.max(6, S.cas.uceni_s / vse)) : NAST.odhadS;
+  let otazek = 0;
+  if (p.rezim === "uceni") {
+    const fr = p.fronta;
+    F.forEach(f => { if (p.fakta[f.id].naucen) return; const w = fr.prace[f.id]; otazek += (NAST.naucenoPo - (w ? w.streak : 0)) / usp; });
+    const chybne = F.filter(f => p.fakta[f.id].spatne > 0).length, zbyva = F.filter(f => !p.fakta[f.id].naucen && !p.fakta[f.id].spatne).length;
+    otazek += chybne + zbyva * (1 - usp);
+  } else if (p.rezim === "zaver") otazek = p.zaver.seznam.length - p.zaver.i;
+  return Math.max(0, Math.round(otazek * tempo / 60));
+}
+function souhrnDetail() {
+  const p = S.planovac, st = statistika(p);
+  return Object.assign({ rezim: p.rezim, nauceno: pocetNaucenych(p), faktu: F.length, uceni_s: Math.round(S.cas.uceni_s), rano_s: Math.round(S.cas.rano_s) }, st, {
+    fakta: F.filter(f => p.fakta[f.id].spatne + p.fakta[f.id].spravne > 0).map(f => {
+      const x = p.fakta[f.id];
+      return { id: f.id, kap: f.kap, spatne: x.spatne, spravne: x.spravne, napoprve: x.napoprve, naucen: x.naucen, vybrala: x.vybrala.slice(-6) };
+    })
+  });
+}
+let posledniSouhrn = "";
+function posliSouhrn(vynutit) {
+  if (!S || !window.Sledovani) return;
+  const d = souhrnDetail(), podpis = JSON.stringify([d.odpovedi, d.nauceno, d.rezim]);
+  if (!vynutit && podpis === posledniSouhrn) return;
+  posledniSouhrn = podpis;
+  Sledovani.udalost("rychlo_souhrn", "souhrn", d);
+}
+function udalost(u, sekce, detail) { if (window.Sledovani) Sledovani.udalost(u, sekce, detail); }
+function oblast(k) { if (window.Sledovani) Sledovani.oblast(k); }
+function toast(t) {
+  const el = document.createElement("div"); el.id = "toast"; el.textContent = t; document.body.appendChild(el);
+  setTimeout(() => el.classList.add("pryc"), 3500); setTimeout(() => el.remove(), 4300);
+}
+// dialog místo confirm() (blokující okna prohlížeče nepoužívat)
+function dialog(text, tlacitka) {
+  $("dText").textContent = text; const box = $("dTlacitka"); box.innerHTML = "";
+  tlacitka.forEach(([popis, fn, hl]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn" + (hl ? " hl" : ""); b.textContent = popis;
+    b.onclick = () => { $("dialog").hidden = true; if (fn) fn(); }; box.appendChild(b);
+  });
+  $("dialog").hidden = false;
+}
+// v02: časová osa – kolečko za každý fakt v pořadí konfigurace (kapitoly)
+function vykresliOsu() {
+  const osa = $("osa"), p = S && S.planovac;
+  if (osa.children.length !== RYCHLO.fakta.length) osa.innerHTML = RYCHLO.fakta.map(() => "<i></i>").join("");
+  RYCHLO.fakta.forEach((f, i) => {
+    const x = p && p.fakta[f.id], w = p && p.fronta && p.fronta.prace[f.id];
+    const cls = !x ? "" : x.naucen && !(p.rezim === "rano" && w && w.streak === 0 && w.posl >= 0) ? "nauceno"
+      : w && w.streak === 0 && w.posl >= 0 ? "chyba" : (w || x.spatne + x.spravne > 0) ? "prace" : "";
+    osa.children[i].className = cls + (OT && OT.id === f.id ? " ted" : "");
+  });
+}
+function ukaz(sc) { vykresliOsu(); ["scUvod", "scOtazka", "scMezi"].forEach(x => { $(x).hidden = x !== sc; }); window.scrollTo(0, 0); }
+
+/* ---------- úvod ---------- */
+function uvod() {
+  OT = null; zodpovezeno = null; oblast("Úvod"); ukaz("scUvod");
+  $("uvodNadpis").textContent = RYCHLO.title;
+  $("uvodText").innerHTML = "<p>Učíš se tím, že odpovídáš: u každé otázky vyber jednu možnost, a když nevíš, klepni na „Nevím“ – nehádej.</p>" +
+    "<p>Po každé odpovědi hned uvidíš správnou odpověď a krátké vysvětlení.</p>" +
+    "<p>Co ještě neumíš, se ti vrací, dokud to dvakrát po sobě neodpovíš správně; ráno si nejslabší věci zopakuješ tlačítkem „Ranní opakování“.</p>";
+  const p = S && S.planovac, rozprac = p && p.n > 0;
+  $("btnZacit").hidden = !!rozprac;
+  $("btnPokracovat").hidden = !rozprac || p.rezim === "hotovo";
+  $("btnZnovu").hidden = !rozprac;
+  $("uvodStav").textContent = rozprac ? `Naučeno ${pocetNaucenych(p)} z ${F.length}` + (p.rezim === "rano" ? " · rozpracované ranní opakování" : p.rezim === "hotovo" ? " · hotovo" : p.rezim === "zaver" ? " · závěrečné kolo" : ` · zbývá asi ${odhadMin(p)} min`) : `${F.length} věcí k naučení, asi 45–60 minut.`;
+}
+function zacit(pokracovani) {
+  if (!S) S = novyStav();
+  udalost("rychlo_start", "start", { rezim: S.planovac.rezim, pokracovani: !!pokracovani, faktu: F.length, nauceno: pocetNaucenych(S.planovac), odpovedi: statistika(S.planovac).odpovedi, prevzato: prevzato || undefined });
+  dalsiOtazka(true);
+}
+function ranniOpakovani() {
+  if (!S) S = novyStav();
+  const ulozeny = S.planovac.n > 0;
+  S.planovac = Planovac.rano(S.planovac, F, KOSTRA);
+  S.cas.rano_s = 0; S.cas.rano_otazek = 0;
+  uloz();
+  udalost("rychlo_rano", "ranní opakování", { ulozeny, poradi: S.planovac.fronta.nove.slice(0, 30), faktu: F.length });
+  dalsiOtazka(true);
+}
+function zacitZnovu() {
+  dialog("Začít znovu? Všechno, co máš naučené, se tu smaže (výsledky zůstanou v přehledu).", [
+    ["Zrušit", null], ["Začít znovu", () => {
+      if (S) udalost("rychlo_reset", "reset", souhrnDetail());
+      smazStav(); S = novyStav(); uloz(); OT = null; zodpovezeno = null; uvod();
+    }, true]]);
+}
+
+/* ---------- otázka ---------- */
+function dalsiOtazka(obnovit) {
+  zodpovezeno = null;
+  const p = S.planovac;
+  // obnovení po reloadu uprostřed otázky
+  if (obnovit && S.otazka && FAKT[S.otazka.id] && S.otazka.rezim === p.rezim) {
+    OT = Object.assign({}, S.otazka, { zobrazeno: Date.now() }); vykresli(); return;
+  }
+  if (nabidkaCasu()) return;
+  const d = Planovac.dalsi(p, F);
+  const predRezim = p.rezim;
+  S.planovac = d.stav;
+  if (!d.otazka) { uloz(); konecRezimu(predRezim); return; }
+  if (predRezim === "uceni" && d.stav.rezim === "zaver" && !obnovit) { OT = null; uloz(); mezistrankaZaver(d.otazka); return; }
+  pripravOtazku(d.otazka);
+}
+function pripravOtazku(o) {
+  const f = FAKT[o.id], v = f.var[o.v];
+  OT = Object.assign({}, o, { moznosti: zamichej([v.ok, ...v.s.map(x => x[0])]), odkryto: !KAP[f.kap].kostra, zobrazeno: Date.now() });
+  uloz(); vykresli();
+}
+function vykresli() {
+  const f = FAKT[OT.id], v = f.var[OT.v], p = S.planovac, k = KAP[f.kap];
+  ukaz("scOtazka"); oblast(k.nazev);
+  $("oKap").textContent = k.nazev;
+  $("oRezim").textContent = p.rezim === "rano" ? "Ranní opakování" : p.rezim === "zaver" ? "Závěrečné kolo" : "";
+  const nauc = pocetNaucenych(p);
+  $("oStav").textContent = p.rezim === "rano" ? `otázka ${S.cas.rano_otazek + 1}` :
+    p.rezim === "zaver" ? `${p.zaver.i + 1} z ${p.zaver.seznam.length}` : `Naučeno ${nauc} z ${F.length} · zbývá asi ${odhadMin(p)} min`;
+  $("oLista").style.width = (p.rezim === "zaver" ? p.zaver.i / Math.max(1, p.zaver.seznam.length) : nauc / F.length) * 100 + "%";
+  $("oZadani").textContent = v.t;
+  $("vyhodnoceni").hidden = true;
+  const box = $("moznosti"); box.innerHTML = "";
+  OT.moznosti.forEach((m, i) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "moznost"; b.textContent = m; b.dataset.i = i;
+    b.onclick = () => odpovez(m, false); box.appendChild(b);
+  });
+  box.hidden = !OT.odkryto;
+  $("oVduchu").hidden = OT.odkryto;
+  $("btnUkazat").hidden = OT.odkryto;
+  $("btnNevim").hidden = false; $("btnNevim").disabled = false;
+}
+function odkryj() {
+  if (!OT || OT.odkryto) return;
+  OT.odkryto = true; OT.odkryto_s = Math.round((Date.now() - OT.zobrazeno) / 1000); uloz(); vykresli();
+}
+function vysvetliSpatnou(f, v, text) {
+  const x = v.s.find(s => s[0] === text); if (!x) return "";
+  const e = x[1], P = RYCHLO.pojmy;
+  if (P[e] !== undefined) return text === e ? `<b>${esc(e)}</b> = ${esc(P[e])}` : `„${esc(text)}“ – to je <b>${esc(e)}</b> = ${esc(P[e])}`;
+  return `„${esc(text)}“ – ${esc(e)}`;
+}
+function odpovez(text, nevim) {
+  if (!OT || zodpovezeno) return;
+  if (!OT.odkryto && !nevim) return;
+  const f = FAKT[OT.id], v = f.var[OT.v], spravne = !nevim && text === v.ok;
+  const doba = Math.round((Date.now() - OT.zobrazeno) / 1000);
+  zodpovezeno = { spravne, vybrala: nevim ? "nevím" : text, nevim, cas: Date.now() };
+  const p0 = S.planovac, rezim = p0.rezim;
+  const o = Planovac.odpoved(p0, F, OT, spravne);
+  S.planovac = o.stav;
+  const fs = S.planovac.fakta[OT.id];
+  if (!spravne) fs.vybrala = fs.vybrala.concat(nevim ? "nevím" : text).slice(-20);
+  if (rezim === "rano") S.cas.rano_otazek++;
+  uloz();
+  udalost("rychlo_odpoved", KAP[f.kap].nazev, { id: f.id, varianta: OT.v + 1, kapitola: f.kap, vybrala: zodpovezeno.vybrala, spravne, nevim,
+    doba_s: doba, poradi: OT.poradi, rezim, otazka: v.t, spravna: v.ok, odkryto_s: OT.odkryto_s });
+  if (o.naucen) udalost("rychlo_naucen", KAP[f.kap].nazev, { id: f.id, poradi: OT.poradi, spatne: fs.spatne, spravne: fs.spravne });
+  if (S.planovac.n % 10 === 0) posliSouhrn(false);
+  // vyhodnocení
+  document.querySelectorAll("#moznosti .moznost").forEach(b => {
+    b.disabled = true;
+    if (b.textContent === v.ok) b.classList.add("spravna");
+    else if (!nevim && b.textContent === text) b.classList.add("vybrana-spatne");
+    else b.classList.add("ztlumena");
+  });
+  $("moznosti").hidden = false; $("oVduchu").hidden = true; $("btnUkazat").hidden = true;
+  $("btnNevim").disabled = true;
+  const vy = $("vyhodnoceni");
+  vy.className = spravne ? "ok" : "bad";
+  $("vVerdikt").textContent = spravne ? (o.naucen ? "✓ Správně – naučeno!" : "✓ Správně") : nevim ? "✗ Nevím – teď se to nauč:" : "✗ Špatně";
+  $("vSpravna").innerHTML = "Správně: <b>" + esc(v.ok) + "</b>";
+  $("vVysv").textContent = f.vysv;
+  $("vPomucka").hidden = !f.pomucka; $("vPomucka").textContent = f.pomucka ? "Pomůcka: " + f.pomucka : "";
+  const volba = !spravne && !nevim ? vysvetliSpatnou(f, v, text) : "";
+  $("vVolba").hidden = !volba; $("vVolba").innerHTML = volba ? "Tvoje volba: " + volba : "";
+  vy.hidden = false;
+  vykresliOsu();
+  zamekDo = Date.now() + NAST.zamekMs;
+  // vyhodnocení i „Další“ musí být vidět
+  requestAnimationFrame(() => { const r = $("btnDalsi").getBoundingClientRect(), dole = $("osa").getBoundingClientRect().top; if (r.bottom > dole - 10) window.scrollBy(0, r.bottom - dole + 20); });
+}
+function dalsiKlik() {
+  if (!zodpovezeno || Date.now() < zamekDo) return;
+  const p = S.planovac;
+  if (p.rezim === "rano" && (S.cas.rano_otazek >= NAST.ranoOtazek || S.cas.rano_s >= NAST.ranoMin * 60) && !S.cas.ranoNabidnuto) {
+    S.cas.ranoNabidnuto = true; uloz();
+    dialog(`Ranní opakování: ${S.cas.rano_otazek} otázek za ${Math.round(S.cas.rano_s / 60)} min. Chceš pokračovat?`, [
+      ["Konec", () => { posliSouhrn(true); S.planovac = Planovac.konecRano(S.planovac); uloz(); uvod(); }],
+      ["Pokračovat", () => { S.cas.rano_otazek = 0; S.cas.rano_s = 0; S.cas.ranoNabidnuto = false; uloz(); dalsiOtazka(false); }, true]]);
+    return;
+  }
+  dalsiOtazka(false);
+}
+// pauza po 25 min, po 60 min „zbytek na ráno“ (jen při učení, mezi otázkami)
+function nabidkaCasu() {
+  const p = S.planovac;
+  if (p.rezim !== "uceni") return false;
+  if (!S.cas.naRano && S.cas.uceni_s >= NAST.naRanoMin * 60) {
+    S.cas.naRano = true; S.cas.pauza = true; uloz();
+    udalost("rychlo_souhrn", "nabídka na ráno", Object.assign(souhrnDetail(), { nabidka: "na_rano" }));
+    dialog(`Učíš se už hodinu (naučeno ${pocetNaucenych(p)} z ${F.length}). Zbytek nech na ráno – ráno klepni na „Ranní opakování“, nebo „Pokračovat“.`, [
+      ["Konec na dnes", () => uvod()], ["Ještě pokračovat", () => dalsiOtazka(false), true]]);
+    return true;
+  }
+  if (!S.cas.pauza && S.cas.uceni_s >= NAST.pauzaMin * 60) {
+    S.cas.pauza = true; uloz();
+    dialog(`Učíš se už ${NAST.pauzaMin} minut. Dej si krátkou pauzu (5 minut) – protáhni se, napij se. Pak pokračuj.`, [["Pokračovat", () => dalsiOtazka(false), true]]);
+    return true;
+  }
+  return false;
+}
+function mezistrankaZaver(prvni) {
+  ukaz("scMezi"); oblast("Závěrečné kolo");
+  const n = S.planovac.zaver.seznam.length;
+  $("mNadpis").textContent = "Všechno naučeno!";
+  $("mText").textContent = `Teď závěrečné kolo: ${n} ${n === 1 ? "otázka" : n < 5 ? "otázky" : "otázek"} z toho, co ti dělalo potíže – každá jednou, jinak položená.`;
+  $("mTabulka").innerHTML = "";
+  const t = $("mTlacitka"); t.innerHTML = "";
+  const b = document.createElement("button"); b.type = "button"; b.className = "btn hl"; b.id = "btnZaver"; b.textContent = "Spustit závěrečné kolo";
+  b.onclick = () => pripravOtazku(prvni); t.appendChild(b);
+  posliSouhrn(true);
+}
+function konecRezimu(rezim) {
+  if (rezim === "rano") {
+    posliSouhrn(true);
+    S.planovac = Planovac.konecRano(S.planovac); uloz();
+    ukaz("scMezi"); oblast("Souhrn");
+    $("mNadpis").textContent = "Ranní opakování hotové";
+    $("mText").textContent = "Všechno z ranního opakování jsi odpověděla správně. Hodně štěstí v testu!";
+    $("mTabulka").innerHTML = "";
+    tlacitkaSouhrnu();
+    return;
+  }
+  souhrn();
+}
+function souhrn() {
+  const p = S.planovac, st = statistika(p);
+  ukaz("scMezi"); oblast("Souhrn");
+  posliSouhrn(true);
+  $("mNadpis").textContent = "Hotovo!";
+  $("mText").textContent = `Naučeno ${pocetNaucenych(p)} z ${F.length}. Odpovědí ${st.odpovedi}, správně napoprvé ${st.spravne_napoprve_pct ?? 0} %, ` +
+    `čas asi ${Math.round(S.cas.uceni_s / 60)} min. Ráno si dej „Ranní opakování“.`;
+  const slabe = F.filter(f => p.fakta[f.id].spatne > 0).sort((a, b) => p.fakta[b.id].spatne - p.fakta[a.id].spatne).slice(0, 12);
+  $("mTabulka").innerHTML = slabe.length ? "<table class='slabe'><tr><th>Co ti dělalo potíže</th><th>chyb</th></tr>" +
+    slabe.map(f => `<tr><td>${esc(FAKT[f.id].var[0].t)}<br><span class="muted">${esc(FAKT[f.id].var[0].ok)}</span></td><td>${p.fakta[f.id].spatne}</td></tr>`).join("") + "</table>" : "";
+  tlacitkaSouhrnu();
+}
+function tlacitkaSouhrnu() {
+  const t = $("mTlacitka"); t.innerHTML = "";
+  [["Ranní opakování", ranniOpakovani, true], ["Úvod", uvod], ["Začít znovu", zacitZnovu]].forEach(([l, fn, hl]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn" + (hl ? " hl" : ""); b.textContent = l; b.onclick = fn; t.appendChild(b);
+  });
+}
+
+/* ---------- čas učení (jen viditelná stránka s otázkou, bez dlouhé nečinnosti) ---------- */
+let tik = Date.now(), posledniVstup = Date.now();
+["pointerdown", "keydown", "touchstart"].forEach(t => window.addEventListener(t, () => { posledniVstup = Date.now(); }, { passive: true, capture: true }));
+setInterval(() => {
+  const now = Date.now(), d = Math.min(now - tik, 5000) / 1000; tik = now;
+  if (!S || document.visibilityState !== "visible" || $("scOtazka").hidden || now - posledniVstup > NAST.necinnostS * 1000) return;
+  if (S.planovac.rezim === "rano") S.cas.rano_s += d; else S.cas.uceni_s += d;
+}, 1000);
+setInterval(() => { if (S && document.visibilityState === "visible") uloz(); }, 15000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { uloz(); posliSouhrn(false); } else tik = Date.now(); });
+window.addEventListener("pagehide", () => { uloz(); posliSouhrn(false); });
+
+/* ---------- ovládání ---------- */
+$("btnZacit").onclick = () => zacit(false);
+$("btnPokracovat").onclick = () => zacit(true);
+$("btnRano").onclick = ranniOpakovani;
+$("btnZnovu").onclick = zacitZnovu;
+$("btnUkazat").onclick = odkryj;
+$("btnNevim").onclick = () => { if (!OT || zodpovezeno) return; if (!OT.odkryto) { OT.odkryto = true; } odpovez("", true); };
+$("btnDalsi").onclick = dalsiKlik;
+$("btnUvod").onclick = () => { uloz(); uvod(); };
+$("btnHome").onclick = () => { uloz(); posliSouhrn(false); if (window.Zaznam) Zaznam.beacon(); location.href = "../index.html"; };
+
+/* ---------- jen pro čtení (kontrola) ---------- */
+window.Rychlouceni = Object.freeze({
+  stav: () => (S ? JSON.parse(JSON.stringify(S)) : null),
+  otazka: () => {
+    if (!OT) return null;
+    const f = FAKT[OT.id], v = f.var[OT.v];
+    return { id: OT.id, varianta: OT.v, rezim: OT.rezim, poradi: OT.poradi, text: v.t, moznosti: OT.moznosti.slice(), spravna: OT.moznosti.indexOf(v.ok),
+      spravnaText: v.ok, kostra: !!KAP[f.kap].kostra, odkryto: !!OT.odkryto, zodpovezeno: !!zodpovezeno };
+  },
+  planovac: Planovac,
+  poradiFaktu: () => F.map(f => Object.assign({}, f)),
+  nastaveni: Object.freeze(Object.assign({}, NAST))
+});
+
+S = nactiStav();
+if (S && prevzato) { uloz(); toast("Pokračuješ, kde jsi skončila ve starší verzi."); }
+uvod();
+</script>
+</body>
+</html>
