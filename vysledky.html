@@ -22,6 +22,11 @@
   odpověď, pokusy (vybraný zvýrazněný), nápověda a pokyn pro Clauda, pod tím papír (u pokusu bez vlastního papíru
   poslední známý stav před pokusem, jinak „bez papíru“). Obrázek jde rovnou do schránky; „Kopírovat“ a „Sdílet“
   (iPad, Android – do aplikace Claude) jsou i pod náhledem. Návod: Navod_test kap. 9.
+  Jeden seznam (08.12.2026, Martin): testy i všechny stránky se sledováním (materiály, zápisky, Rychloučení, rozcestník…)
+  v jednom seznamu podle času, u každého řádku štítek typu. Názvy předmětů, témat a typů se berou z NAZVY v index.html
+  (nový typ se zobrazí sám; když v NAZVY chybí, název z adresy). Nahoře tlačítka se jmény (volba se pamatuje),
+  filtry Předmět a Typ (skupiny jako na rozcestníku). Chyby k procvičení a Zařízení jsou odkazy pod seznamem,
+  aktuální stav porozumění je v detailu stránky.
 -->
 <script src="system/lib/zaznam.js"></script>
 <style>
@@ -40,8 +45,17 @@
     background: var(--paper); color: var(--accent); cursor: pointer; text-decoration: none; }
   select { color: var(--text); border-color: var(--line); max-width: 16em; }
   main { max-width: 1100px; margin: 0 auto; padding: 12px 14px 60px; }
-  .tabs { display: flex; gap: 6px; margin: 4px 0 12px; flex-wrap: wrap; }
-  .tabs button.on { background: var(--accent); color: #fff; }
+  .lidi { display: flex; gap: 6px; margin: 2px 0 8px; flex-wrap: wrap; }
+  .lidi button { font-size: 15px; padding: 6px 14px; }
+  .lidi button.on { background: var(--accent); color: #fff; }
+  .filtry { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+  .typ { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); background: #f1f1ee; color: var(--text); white-space: nowrap; margin-right: 4px; }
+  .typ.g-testy { background: #e8effa; border-color: #c4d4ee; color: var(--accent); }
+  .typ.g-rychlouceni { background: #f3e9fa; border-color: #dcc6ee; color: #6a3a99; }
+  .typ.g-zapisky { background: #eef6ea; border-color: #cfe4c4; color: #2f6b1f; }
+  .typ.g-rozcestnik { background: #fff; color: var(--muted); }
+  .nast { margin-top: 12px; } .nast summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+  .dalsi { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
   .meta { color: var(--muted); font-size: 13px; }
   .err { color: var(--cervena); background: #fbe9e7; padding: 10px 12px; border-radius: 8px; }
   table { width: 100%; border-collapse: collapse; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
@@ -96,24 +110,19 @@
 </head>
 <body>
 <div id="panel">
-  <div class="title">Výsledky testů <img src="system/img/cat.svg" alt=""></div>
-  <select id="fWho" aria-label="Uživatel"></select>
-  <select id="fTest" aria-label="Test"></select>
+  <div class="title">Výsledky <img src="system/img/cat.svg" alt=""></div>
   <button id="btnReload" type="button">Obnovit</button>
   <a class="btn" href="./">Rozcestník</a>
 </div>
 <main>
-  <div class="tabs" id="tabs">
-    <button data-t="relace" class="on">Testy</button>
-    <button data-t="chyby">Chyby k procvičení</button>
-    <button data-t="teorie">Teorie a stránky</button>
-    <button data-t="zarizeni">Zařízení</button>
-  </div>
-  <div class="opts">Rychlá odpověď = první pokus za méně než <input type="number" id="fFast" min="0" max="120" value="10"> s
-    <span>· Odpověď rychle po nápovědě = za méně než <input type="number" id="fNap" min="0" max="300" value="20"> s</span>
-    <label><input type="checkbox" id="fUnknown"> zobrazit i neznámá zařízení</label>
+  <div class="lidi" id="lidi" role="group" aria-label="Kdo"></div>
+  <div class="filtry"><label>Předmět <select id="fPred"></select></label><label>Typ <select id="fTyp"></select></label>
     <label>Období <select id="fOd"><option value="30">30 dní</option><option value="90">90 dní</option><option value="365">rok</option><option value="0">vše</option></select></label></div>
   <div id="out"><p class="meta">Načítám…</p></div>
+  <details class="nast"><summary>Nastavení</summary>
+  <div class="opts">Rychlá odpověď = první pokus za méně než <input type="number" id="fFast" min="0" max="120" value="10"> s
+    <span>· Odpověď rychle po nápovědě = za méně než <input type="number" id="fNap" min="0" max="300" value="20"> s</span>
+    <label><input type="checkbox" id="fUnknown"> zobrazit i neznámá zařízení</label></div></details>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -132,7 +141,9 @@ const pref = k => { try { return localStorage.getItem("annschool:vys:" + k); } c
 const setPref = (k, v) => { try { localStorage.setItem("annschool:vys:" + k, v); } catch (e) { /* nic */ } };
 
 let STRANKY = [], detailS = null;
-let DATA = null, RELACE = [], ZAR = {}, tab = "relace", detail = null;
+let DATA = null, RELACE = [], ZAR = {}, tab = "seznam", detail = null;
+let KDO = pref("who") || "";                         // vybraný člověk ("" = všichni)
+let NAZVY = { predmety: {}, temata: {}, typy: {} };   // z index.html (stejné názvy jako na rozcestníku)
 
 /* ---------- zpracování událostí na „relace“ (= jedno otevření testu) ---------- */
 function zpracuj(d) {
@@ -493,6 +504,7 @@ function zpracujStranky(d) {
 function nazevStranky(r) {
   const m = String(r.test || "").match(/^([a-z0-9-]+)\/([a-z0-9-]+)_([a-z0-9-]+)_v(\d\d)\.(pdf|html)$/);
   const TN = { material: "studijní materiál", tahak: "tahák", "pracovni-list": "pracovní list", zapisky: "zápisky", simulator: "simulátor", "skolni-material": "školní materiál" };
+  if (m && NAZVY.temata[m[2]]) { const i = info(r); return i.tema + " – " + i.typN.charAt(0).toLowerCase() + i.typN.slice(1) + " · " + i.verze; }
   if (m) { const t = TN[m[3]] || (Object.keys(TN).find(k => m[3].startsWith(k + "-")) ? TN[Object.keys(TN).find(k => m[3].startsWith(k + "-"))] + " – " + m[3].split("-").slice(-1)[0] : m[3].replace(/-/g, " "));
     return m[2].charAt(0).toUpperCase() + m[2].slice(1).replace(/-/g, " ") + " – " + t + " · v" + m[4]; }
   return r.typ === "rozcestnik" ? "Rozcestník" : (r.nazev || r.test);
@@ -583,25 +595,67 @@ function renderPorozumeni(rs) {
   });
   return h;
 }
-function renderTeorie() {
-  const w = $("fWho").value, unk = $("fUnknown").checked;
-  const rs = STRANKY.filter(r => { const k = kdo(r); return (unk || k.znamy) && (!w || k.jm === w); });
-  if (!rs.length) return `<p class="meta">Zatím žádná otevřená stránka s teorií${STRANKY.length ? " pro tento výběr" : ""}.</p>`;
-  let h = renderPorozumeni(rs) + `<h3 style="margin:14px 0 4px">Otevření stránek</h3>`;
-  h += `<p class="meta">Otevření HTML stránek s teorií (studijní materiály, taháky, simulátory, zápisky) a rozcestníku. Aktivní = stránka byla vidět a v posledních 30 s se s ní pracovalo (posouvání, klepnutí, psaní). Chápe / nechápe = poslední volba tlačítek Chápu / Nechápu u částí teorie (detail po klepnutí na řádek).</p>`;
-  h += `<table><tr><th>Kdy</th><th>Kdo</th><th>Stránka</th><th class="num">Otevřeno</th><th class="num">Aktivně</th><th class="hide-m">Prošla</th><th class="hide-m">Chápe / nechápe</th><th class="hide-m">Upozornění</th></tr>`;
-  rs.forEach(r => {
-    const k = kdo(r);
-    const fl = [flagsKdo(k), r.odchody ? `<span class="flag">odchody: ${r.odchody} (${fmtS(r.odchody_s)})</span>` : "",
-      r.s.otevreno_s && N(r.s.aktivni_s) < 0.3 * N(r.s.otevreno_s) && N(r.s.otevreno_s) > 60 ? `<span class="flag">většinou nečinná</span>` : "",
-      Object.values(r.por || {}).includes("nechapu") ? `<span class="flag">nechápe: ${Object.values(r.por).filter(x => x === "nechapu").length}</span>` : "",
-      Object.keys(r.vyz || {}).length ? `<span class="flag gray">✎ napsala: ${Object.keys(r.vyz).length}</span>` : "", preskStitky(r.presk)].join("");
-    h += `<tr class="click" data-s="${esc(r.id)}"><td>${fmtD(r.start)}</td><td class="who">${esc(k.jm)}</td>
-      <td>${esc(nazevStranky(r))} <span class="small">${esc(typL(r))}</span></td>
-      <td class="num">${r.s.otevreno_s !== undefined ? fmtS(r.s.otevreno_s) : "–"}</td><td class="num">${r.s.aktivni_s !== undefined ? fmtS(r.s.aktivni_s) : "–"}</td>
-      <td class="hide-m">${prosla(r)}</td><td class="hide-m">${porSouhrn(r)}</td><td class="hide-m">${fl}</td></tr>`;
-  });
-  return h + `</table>`;
+/* ---------- jeden seznam: testy i všechny sledované stránky (08.12.2026) ---------- */
+const nice = x => { x = String(x || "").replace(/-/g, " "); return x.charAt(0).toUpperCase() + x.slice(1); };
+const SKUP = { testy: "Testy", materialy: "Výukové materiály", zapisky: "Zápisky", skolni: "Školní materiály", rychlouceni: "Rychloučení", rozcestnik: "Rozcestník" };
+const skupina = t => t === "rozcestnik" ? "rozcestnik" : /^test/.test(t) ? "testy" : /^zapisky/.test(t) ? "zapisky" : /^skolni-material/.test(t) ? "skolni" : /^rychlouceni/.test(t) ? "rychlouceni" : "materialy";
+function typNazev(t) {
+  if (t === "rozcestnik") return "Rozcestník";
+  if (NAZVY.typy[t]) return NAZVY.typy[t];
+  if (TYPY[t]) return nice(TYPY[t]);
+  const k = Object.keys(NAZVY.typy).filter(x => t.startsWith(x + "-")).sort((x, y) => y.length - x.length)[0];
+  return k ? NAZVY.typy[k] + " – " + t.slice(k.length + 1).replace(/-/g, " ") : nice(t || "stránka");
+}
+// předmět, téma, typ a verze z cesty souboru (<předmět>/<téma>_<typ>_vXX.html)
+function info(r) {
+  const m = String(r.test || "").match(/^([a-z0-9-]+)\/([a-z0-9-]+)_([a-z0-9-]+)_v(\d\d)\.(pdf|html)$/);
+  const typ = r.typ === "rozcestnik" ? "rozcestnik" : m ? m[3] : (r.qs ? "test" : r.typ || "");
+  return { pred: m ? m[1] : "", predN: m ? NAZVY.predmety[m[1]] || nice(m[1]) : "", tema: m ? NAZVY.temata[m[2]] || nice(m[2]) : "",
+    typ, typN: typNazev(typ), sk: skupina(typ), verze: m ? "v" + m[4] : r.verze || "" };
+}
+function vyber(list) {
+  const unk = $("fUnknown").checked, w = kdoVyber(), pr = $("fPred").value, ty = $("fTyp").value;
+  return list.filter(r => { const k = kdo(r), i = info(r); return (unk || k.znamy) && (!w || k.jm === w) && (!pr || i.pred === pr) && (!ty || i.sk === ty); });
+}
+function coHtml(r) {
+  const i = info(r);
+  const jm = r.qs ? r.nazev || i.tema : i.typ === "rozcestnik" ? "" : i.tema || nazevStranky(r);
+  return `<span class="typ g-${i.sk}">${esc(i.typN)}</span> ${esc(jm)} <span class="small">${esc([i.predN, i.verze].filter(Boolean).join(" · "))}</span>`;
+}
+function radekTest(r) {
+  const k = kdo(r), f = rychle(r);
+  const fl = [flagsKdo(k), f.length ? `<span class="flag">rychlé: ${f.length}</span>` : "", r.odchody ? `<span class="flag">odchody: ${r.odchody} (${fmtS(r.odchody_s)})</span>` : "",
+    r.napovedy ? `<span class="flag">nápověda: ${r.napovedy}</span>` : "",
+    rychlePoNap(r).length ? `<span class="flag red" title="Správná odpověď krátce po otevření nápovědy">rychle po nápovědě: ${rychlePoNap(r).length}</span>` : ""].join("");
+  return `<tr class="click" data-r="${esc(r.id)}"><td>${fmtD(r.start)}</td><td class="who">${esc(k.jm)}</td>
+    <td>${coHtml(r)}<div data-poloha="${esc(r.id)}" data-seznam="1">${polohaHtml(r, true)}</div></td>
+    <td>${r.max ? `<b>${fmtN(r.body)} / ${r.max}</b> <span class="small">${Math.round(r.body / r.max * 100)} %</span><br>` : ""}${dots(r)}</td>
+    <td class="num hide-m">${fmtS(r.doba)}</td><td class="hide-m">${fl}</td></tr>`;
+}
+function radekStranka(r) {
+  const k = kdo(r);
+  const fl = [flagsKdo(k), r.odchody ? `<span class="flag">odchody: ${r.odchody} (${fmtS(r.odchody_s)})</span>` : "",
+    r.s.otevreno_s && N(r.s.aktivni_s) < 0.3 * N(r.s.otevreno_s) && N(r.s.otevreno_s) > 60 ? `<span class="flag">většinou nečinná</span>` : "",
+    Object.values(r.por || {}).includes("nechapu") ? `<span class="flag">nechápe: ${Object.values(r.por).filter(x => x === "nechapu").length}</span>` : "",
+    Object.keys(r.vyz || {}).length ? `<span class="flag gray">✎ napsala: ${Object.keys(r.vyz).length}</span>` : "", preskStitky(r.presk)].join("");
+  const por = porSouhrn(r);
+  return `<tr class="click" data-s="${esc(r.id)}"><td>${fmtD(r.start)}</td><td class="who">${esc(k.jm)}</td>
+    <td>${coHtml(r)}</td>
+    <td>${r.s.scroll_max_pct ? `prošla ${r.s.scroll_max_pct} %` : ""}${por !== "–" ? (r.s.scroll_max_pct ? " · " : "") + por : ""}</td>
+    <td class="num hide-m">${r.s.aktivni_s !== undefined ? fmtS(r.s.aktivni_s) + (r.s.otevreno_s !== undefined ? `<div class="small">z ${fmtS(r.s.otevreno_s)}</div>` : "") : "–"}</td>
+    <td class="hide-m">${fl}</td></tr>`;
+}
+function renderSeznam() {
+  const rs = vyber(RELACE.concat(STRANKY)).sort((a, b) => new Date(b.start) - new Date(a.start));
+  let h = "";
+  if (!rs.length) h = `<p class="meta">Zatím nic${RELACE.length + STRANKY.length ? " pro tento výběr" : ""}.</p>`;
+  else {
+    if (rs.some(r => r.qs)) h += `<div class="legend">${["zelena", "oranzova", "cervena", "seda", "nove", "hotovo"].map(x => `<span><span class="dot st-${x}"></span> ${STAV[x]}</span>`).join("")}</div>`;
+    h += `<table><tr><th>Kdy</th><th>Kdo</th><th>Co</th><th>Výsledek</th><th class="num hide-m">Čas</th><th class="hide-m">Upozornění</th></tr>`;
+    rs.forEach(r => h += r.qs ? radekTest(r) : radekStranka(r));
+    h += `</table><p class="meta">Čas: u testu čas v testu, u stránky aktivně z celkové doby otevření (aktivně = stránka byla vidět a v posledních 30 s se s ní pracovalo). Výsledek u stránky: kolik prošla a ✓ chápe / ✗ nechápe. Detail po klepnutí na řádek.</p>`;
+  }
+  return h + `<div class="dalsi"><button type="button" data-v="chyby">Chyby k procvičení</button><button type="button" data-v="zarizeni">Zařízení</button></div>`;
 }
 function renderStranka(r) {
   const k = kdo(r), s = r.s;
@@ -616,6 +670,9 @@ function renderStranka(r) {
       <div class="kpi"><b>${prosla(r)}</b><span>prošla</span></div>
       <div class="kpi"><b>${N(s.klepnuti)}</b><span>klepnutí${N(s.tahy_perem) ? " (perem " + N(s.tahy_perem) + ")" : ""}</span></div>
       <div class="kpi"><b>${Math.round(N(s.scroll_px) / 1000)} tis. px</b><span>posouvání</span></div></div></div>`;
+  // aktuální stav porozumění této stránky (všechny verze a otevření téže osoby)
+  const zaklad = x => String(x.test || "").replace(/_v\d\d\.html$/, "");
+  h += renderPorozumeni(STRANKY.filter(x => zaklad(x) === zaklad(r) && kdo(x).jm === k.jm));
   const ob = Object.entries(s.oblasti || {});
   if (ob.length) {
     const key = x => { const m = String(x).match(/\d+/); return m ? Number(m[0]) : 0; };
@@ -635,7 +692,7 @@ function renderStranka(r) {
     STRANKY.filter(x => String(x.test).replace(/_v\d\d\.html$/, "") === String(r.test).replace(/_v\d\d\.html$/, ""))
       .forEach(x => Object.entries(x.porPoradi || {}).forEach(([c, n]) => PP[c] = Math.max(PP[c] || 0, n)));
     por.sort((a, b) => (PP[a[0]] || 999) - (PP[b[0]] || 999) || a[0].localeCompare(b[0], "cs", { numeric: true }));
-    h += `<div class="card"><div class="meta" style="margin-bottom:6px">Porozumění v tomto otevření – tlačítka Chápu / Nechápu (aktuální stav ze všech otevření je v přehledu nahoře)</div>`;
+    h += `<div class="card"><div class="meta" style="margin-bottom:6px">Porozumění v tomto otevření – tlačítka Chápu / Nechápu (aktuální stav ze všech otevření je výše)</div>`;
     h += por.map(([c, st]) => `<div style="font-size:14px;margin:2px 0"><b style="color:${st === "chapu" ? "var(--ok,#1f7a3a)" : "var(--bad,#b3261e)"}">${st === "chapu" ? "✓ chápe" : "✗ nechápe"}</b> – ${esc(c)}</div>`).join("") || `<div class="small">Všechny volby zrušila.</div>`;
     if (r.porKliky.length) h += `<div class="meta" style="margin-top:8px">Klepnutí v tomto otevření:</div>` + r.porKliky.map(k => `<div style="font-size:13px">${fmtD(k.cas)} · ${esc({ chapu: "Chápu", nechapu: "Nechápu", zruseno: "zrušila volbu" }[k.stav] || k.stav)} – ${esc(k.cast || "")}</div>`).join("");
     h += `</div>`;
@@ -657,10 +714,7 @@ function kdo(r) {
   return { jm: jm || "neznámé zařízení", znamy: !!jm, schvaleno: String(z.schvaleno).toLowerCase() === "ano" };
 }
 function rychle(r) { const lim = N($("fFast").value); return r.qs.filter(q => q.pokusy[0] && !q.pokusy[0].reseni && q.pokusy[0].doba < lim && q.typ !== "dukaz"); }
-function filtr() {
-  const w = $("fWho").value, t = $("fTest").value, unk = $("fUnknown").checked;
-  return RELACE.filter(r => { const k = kdo(r); return (unk || k.znamy) && (!w || k.jm === w) && (!t || r.test === t); });
-}
+function filtr() { return vyber(RELACE); }
 function dots(r) { return r.qs.map(q => `<span class="dot st-${q.stav}" title="${q.n}: ${STAV[q.stav]}">${q.n}</span>`).join(""); }
 function flagsKdo(k) {
   if (!k.znamy) return `<span class="flag red">neznámé</span>`;
@@ -721,23 +775,6 @@ setInterval(async () => {
 function rychlePoNap(r) { const lim = N($("fNap").value); return r.qs.filter(q => q.pokusy.some(p => p.ok && p.poNap !== undefined && p.poNap < lim)); }
 
 /* ---------- pohledy ---------- */
-function renderRelace() {
-  const rs = filtr();
-  if (!rs.length) return `<p class="meta">Zatím žádné výsledky${RELACE.length ? " pro tento výběr" : ""}.</p>`;
-  let h = `<div class="legend">${["zelena", "oranzova", "cervena", "seda", "nove", "hotovo"].map(s => `<span><span class="dot st-${s}"></span> ${STAV[s]}</span>`).join("")}</div>`;
-  h += `<table><tr><th>Kdy</th><th>Kdo</th><th>Test</th><th class="num">Body</th><th>Příklady</th><th class="num hide-m">Čas</th><th class="hide-m">Upozornění</th></tr>`;
-  rs.forEach(r => {
-    const k = kdo(r), f = rychle(r);
-    const fl = [flagsKdo(k), f.length ? `<span class="flag">rychlé: ${f.length}</span>` : "", r.odchody ? `<span class="flag">odchody: ${r.odchody} (${fmtS(r.odchody_s)})</span>` : "",
-      r.napovedy ? `<span class="flag">nápověda: ${r.napovedy}</span>` : "",
-      rychlePoNap(r).length ? `<span class="flag red" title="Správná odpověď krátce po otevření nápovědy">rychle po nápovědě: ${rychlePoNap(r).length}</span>` : ""].join("");
-    h += `<tr class="click" data-r="${esc(r.id)}"><td>${fmtD(r.start)}</td><td class="who">${esc(k.jm)}</td>
-      <td>${esc(r.nazev)} <span class="small">${esc(r.verze)}</span><div data-poloha="${esc(r.id)}" data-seznam="1">${polohaHtml(r, true)}</div></td>
-      <td class="num">${r.max ? fmtN(r.body) + " / " + r.max + `<div class="small">${Math.round(r.body / r.max * 100)} %</div>` : "–"}</td>
-      <td>${dots(r)}</td><td class="num hide-m">${fmtS(r.doba)}</td><td class="hide-m">${fl}</td></tr>`;
-  });
-  return h + `</table>`;
-}
 function renderDetail(r) {
   const k = kdo(r), f = new Set(rychle(r).map(q => q.n)), lim = N($("fNap").value), pol = poloha(r);
   let h = `<button class="back" id="back">← Zpět na přehled</button>`;
@@ -772,8 +809,8 @@ function renderChyby() {
   // všechny příklady, které nebyly zeleně (napoprvé správně) – podklad pro opravné testy
   const rs = filtr(), rows = [];
   rs.forEach(r => r.qs.forEach(q => { if (["oranzova", "cervena", "seda"].includes(q.stav) && q.typ !== "dukaz") rows.push({ r, q }); }));
-  if (!rows.length) return `<p class="meta">Žádné chyby pro tento výběr.</p>`;
-  let h = `<p class="meta">Příklady, které nebyly správně napoprvé (oranžové, červené a nedokončené). Podle nich připraví Claude opravné testy.</p>`;
+  if (!rows.length) return `<button class="back" id="zpet">← Zpět na seznam</button><p class="meta">Žádné chyby pro tento výběr.</p>`;
+  let h = `<button class="back" id="zpet">← Zpět na seznam</button><h3 style="margin:4px 0">Chyby k procvičení</h3><p class="meta">Příklady, které nebyly správně napoprvé (oranžové, červené a nedokončené). Podle nich připraví Claude opravné testy.</p>`;
   h += `<table><tr><th>Kdy</th><th>Kdo</th><th>Test · příklad</th><th>Chybné odpovědi</th><th>Správně</th></tr>`;
   rows.forEach(({ r, q }) => {
     const spatne = q.pokusy.filter(p => !p.ok && !p.reseni).map(p => esc(p.odpoved)).join("<br>") || '<span class="small">bez odpovědi</span>';
@@ -785,7 +822,7 @@ function renderChyby() {
 }
 function renderZarizeni() {
   const z = DATA.zarizeni || [];
-  let h = `<p class="meta">Zařízení se zapisují sama při prvním výsledku. Schválení a přiřazení přezdívky se dělá v Google tabulce, list <b>Zarizeni</b>:
+  let h = `<button class="back" id="zpet">← Zpět na seznam</button><h3 style="margin:4px 0">Zařízení</h3><p class="meta">Zařízení se zapisují sama při prvním výsledku. Schválení a přiřazení přezdívky se dělá v Google tabulce, list <b>Zarizeni</b>:
     sloupec <b>schvaleno</b> = ano, případně <b>prirazena_prezdivka</b> (přebije přezdívku ze zařízení).</p>`;
   if (!z.length) return h + `<p class="meta">Zatím žádná zařízení.</p>`;
   h += `<table><tr><th>ID</th><th>Přezdívka ze zařízení</th><th>Přiřazená</th><th>Schváleno</th><th class="hide-m">Poprvé</th><th>Naposledy</th><th class="num">Událostí</th></tr>`;
@@ -796,12 +833,13 @@ function renderZarizeni() {
   return h + `</table>`;
 }
 function render() {
-  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   const out = $("out");
   if (!DATA) return;
   if (detail) { const r = RELACE.find(x => x.id === detail); out.innerHTML = r ? renderDetail(r) : ""; }
   else if (detailS) { const r = STRANKY.find(x => x.id === detailS); out.innerHTML = r ? renderStranka(r) : ""; }
-  else out.innerHTML = tab === "relace" ? renderRelace() : tab === "chyby" ? renderChyby() : tab === "teorie" ? renderTeorie() : renderZarizeni();
+  else out.innerHTML = tab === "chyby" ? renderChyby() : tab === "zarizeni" ? renderZarizeni() : renderSeznam();
+  out.querySelectorAll(".dalsi button").forEach(b => b.onclick = () => { tab = b.dataset.v; render(); scrollTo(0, 0); });
+  const zpet = $("zpet"); if (zpet) zpet.onclick = () => { tab = "seznam"; render(); };
   out.querySelectorAll("tr[data-s]").forEach(tr => tr.onclick = () => { detailS = tr.dataset.s; render(); scrollTo(0, 0); });
   out.querySelectorAll("tr[data-r]").forEach(tr => tr.onclick = () => { detail = tr.dataset.r; render(); scrollTo(0, 0); });
   const back = $("back"); if (back) back.onclick = () => { detail = null; detailS = null; render(); };
@@ -819,16 +857,33 @@ function render() {
   out.querySelectorAll("button.pap.auto").forEach(b => b.click());          // papír z „Vyzkoušej se“ – poslední verze hned
   out.querySelectorAll(".vyz details").forEach(d => d.addEventListener("toggle", () => { if (d.open) d.querySelectorAll("button.pap:not([data-nacteno])").forEach(b => { b.dataset.nacteno = "1"; b.click(); }); }));
 }
+function kdoVyber() { return [...document.querySelectorAll("#lidi button")].some(b => b.dataset.w === KDO) ? KDO : ""; }
 function plnFiltry() {
-  const who = [...new Set(RELACE.concat(STRANKY).map(r => kdo(r)).filter(k => k.znamy || $("fUnknown").checked).map(k => k.jm))].sort((a, b) => a.localeCompare(b, "cs"));
-  const tests = {}; RELACE.forEach(r => { if (!tests[r.test] || r.verze > tests[r.test].verze) tests[r.test] = r; });
-  const w = $("fWho").value || pref("who") || "", t = $("fTest").value || "";
-  $("fWho").innerHTML = `<option value="">Všichni</option>` + who.map(x => `<option${x === w ? " selected" : ""}>${esc(x)}</option>`).join("");
-  $("fTest").innerHTML = `<option value="">Všechny testy</option>` + Object.keys(tests).sort().map(x => `<option value="${esc(x)}"${x === t ? " selected" : ""}>${esc(tests[x].nazev)} (${esc(x.split("/")[0])})</option>`).join("");
+  const unk = $("fUnknown").checked, vse = RELACE.concat(STRANKY);
+  const who = [...new Set(vse.map(r => kdo(r)).filter(k => k.znamy || unk).map(k => k.jm))].sort((a, b) => a.localeCompare(b, "cs"));
+  const w = who.includes(KDO) ? KDO : "";
+  $("lidi").innerHTML = [["", "Všichni"]].concat(who.map(x => [x, x])).map(([v, t]) => `<button type="button" data-w="${esc(v)}"${v === w ? ' class="on"' : ""}>${esc(t)}</button>`).join("");
+  const pr = $("fPred").value, ty = $("fTyp").value, infos = vse.map(info);
+  const poradi = Object.keys(NAZVY.predmety);
+  const preds = [...new Set(infos.map(i => i.pred).filter(Boolean))].sort((a, b) => ((poradi.indexOf(a) + 1) || 99) - ((poradi.indexOf(b) + 1) || 99) || a.localeCompare(b, "cs"));
+  $("fPred").innerHTML = `<option value="">Všechny</option>` + preds.map(x => `<option value="${esc(x)}"${x === pr ? " selected" : ""}>${esc(NAZVY.predmety[x] || nice(x))}</option>`).join("");
+  const sk = Object.keys(SKUP).filter(x => infos.some(i => i.sk === x));
+  $("fTyp").innerHTML = `<option value="">Všechny</option>` + sk.map(x => `<option value="${x}"${x === ty ? " selected" : ""}>${SKUP[x]}</option>`).join("");
+}
+// názvy předmětů, témat a typů z rozcestníku (NAZVY v index.html) – nový typ nebo téma se tak pojmenuje samo
+async function nactiNazvy() {
+  try {
+    const t = await (await fetch("index.html", { cache: "no-cache" })).text();
+    const a = t.indexOf("const NAZVY = {"), b = t.indexOf("\n};", a);
+    if (a < 0 || b < 0) return;
+    const n = new Function("return " + t.slice(a + "const NAZVY = ".length, b + 2))();
+    NAZVY = { predmety: n.predmety || {}, temata: n.temata || {}, typy: n.typy || {} };
+  } catch (e) { /* bez názvů – použijí se názvy z adresy */ }
 }
 async function load() {
   $("out").innerHTML = `<p class="meta">Načítám…</p>`;
   try {
+    if (!Object.keys(NAZVY.typy).length) await nactiNazvy();
     const dni = N($("fOd").value);
     const od = dni ? new Date(Date.now() - dni * 864e5).toISOString().slice(0, 10) : "";
     DATA = await Zaznam.nacti("data", od ? { od } : {});
@@ -839,9 +894,10 @@ async function load() {
     $("out").innerHTML = `<p class="err">Výsledky se nepodařilo načíst: ${esc(e.message)}</p>`;
   }
 }
-$("tabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; tab = b.dataset.t; detail = null; detailS = null; render(); };
-$("fWho").onchange = () => { setPref("who", $("fWho").value); render(); };
-$("fTest").onchange = render;
+$("lidi").onclick = e => { const b = e.target.closest("button"); if (!b) return; KDO = b.dataset.w; setPref("who", KDO);
+  document.querySelectorAll("#lidi button").forEach(x => x.classList.toggle("on", x === b)); detail = null; detailS = null; render(); };
+$("fPred").onchange = () => { detail = null; detailS = null; render(); };
+$("fTyp").onchange = () => { detail = null; detailS = null; render(); };
 $("fFast").value = pref("fast") || 10;
 $("fFast").oninput = () => { setPref("fast", $("fFast").value); render(); };
 $("fNap").value = pref("nap") || 20;
