@@ -21,6 +21,7 @@
   PORADI_TEMAT: pořadí témat jen pro jeden předmět (má přednost před pořadím v NAZVY.temata).
   PŘÍPRAVA NA TEST (14.11.2026, Martin): rámeček se soubory k nejbližšímu testu (PRIPRAVA níže). Každá položka je
   „předmět/téma_typ“ – odkaz vede na nejvyšší verzi; položka, která ještě neexistuje, se nezobrazí. Po testu blok smaž (PRIPRAVA = []).
+  OZNAČENÍ TÉMATU (08.12.2026, Martin): DULEZITE níže – téma se v sekci předmětu zvýrazní a dostane štítek (nejbližší písemka). Po písemce položku smaž.
   Od 24.11.2026 (Martin): blok s predmet: "fyzika" se ukáže uvnitř sekce toho předmětu hned pod jeho nadpisem;
   blok bez predmet zůstává nahoře nad všemi předměty.
 -->
@@ -61,6 +62,8 @@
     background: var(--pc, var(--accent)); box-shadow: 0 0 0 100vmax var(--pc, var(--accent)); clip-path: inset(0 -100vmax); }
   .topic { padding: 8px 0 8px; border-bottom: 1px solid #ecece6; }
   .topic .name { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+  .topic.dulezite { background: #fff4c2; border-left: 5px solid #d97706; border-radius: 8px; padding-left: 10px; padding-right: 8px; margin: 4px 0; }
+  .stitek-dulezite { display: inline-block; margin-left: 10px; padding: 1px 9px; border-radius: 12px; background: #d97706; color: #fff; font-size: 13px; font-weight: 600; vertical-align: middle; white-space: nowrap; }
   .grp { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 3px 0 3px 12px; }
   .grp .lbl { flex: 0 0 9.5em; font-size: 13px; color: var(--muted); }
   .items { display: flex; gap: 6px; flex-wrap: wrap; flex: 1 1 200px; }
@@ -146,19 +149,11 @@ const NAZVY = {
 
 /* ===================== PŘÍPRAVA NA TEST (po testu blok smaž; prázdné = PRIPRAVA = []) =====================
    predmet: "fyzika" = rámeček uvnitř sekce předmětu hned pod nadpisem; bez predmet = nahoře nad všemi předměty. */
-const PRIPRAVA = [   // 03.12.2026 (Martin): biologie – písemka 4. 12. (syntéza nukleových kyselin, dělení buněk); po písemce blok smaž
-  { predmet: "biologie", nadpis: "Příprava na písemku z biologie – pátek 4. 12.",
-    info: "Syntéza nukleových kyselin a dělení buněk. Jdi podle čísel, mezi kroky si dej pauzu. V Rychloučení si odpověď nejdřív řekni nahlas, až pak klepni na „Ukázat možnosti“.",
-    polozky: [
-      { soubor: "biologie/molekularni-zaklady-dedicnosti_rychlouceni", text: "Rychloučení – dědičnost", popis: "dnes, asi 25 min: replikace, transkripce, translace" },
-      { soubor: "biologie/bunecny-cyklus_rychlouceni", text: "Rychloučení – buněčný cyklus", popis: "dnes, asi 30 min: cyklus, mitóza, meióza" },
-      { soubor: "biologie/molekularni-zaklady-dedicnosti_test-2", text: "Test – úlohy na vláknech", popis: "piš si na papír pod úlohou; translace s kolem kódu" },
-      { soubor: "biologie/bunecny-cyklus_test-2", text: "Test – slepé obrázky", popis: "cyklus, fáze mitózy, crossing over" },
-      { soubor: "biologie/molekularni-zaklady-dedicnosti_material", text: "Pracovní list: úlohy 1–3", popis: "nejdřív je vyřeš na čistý papír bez nápovědy, pak zkontroluj v kapitole 6" },
-      { soubor: "biologie/bunecny-cyklus_material", text: "Pracovní list: úlohy 4–21", popis: "na papír hlavně 16, 19 a 20, pak zkontroluj v kapitole 5" },
-      { soubor: "biologie/bunecny-cyklus_test-1", text: "Pátek ráno: test pojmů", popis: "nejdřív v krocích 1 a 2 klepni na „Ranní opakování“ (10 min každé), potom když zbyde čas tento test" }
-    ] }
-];
+const PRIPRAVA = [];   // 08.12.2026 (Martin): rámečky zrušeny, místo nich označení tématu (DULEZITE)
+/* ===================== OZNAČENÍ TÉMATU (08.12.2026, Martin) =====================
+   "předmět/téma": "text štítku" – téma se v sekci předmětu zvýrazní a u názvu dostane štítek (např. nejbližší písemka).
+   Po písemce položku smaž (prázdné = DULEZITE = {}). */
+const DULEZITE = { "chemie/chemicke-vypocty": "písemka v pátek 11. 12." };
 /* ========================================================================================= */
 
 const REPO = "mjandlik/annschool";
@@ -242,6 +237,8 @@ async function load() {
       const row = document.createElement("div"); row.className = "topic";
       const nm = document.createElement("span"); nm.className = "name"; nm.textContent = NAZVY.temata[topic] || nice(topic);
       row.appendChild(nm);
+      const stitek = DULEZITE[subj + "/" + topic];
+      if (stitek) { row.classList.add("dulezite"); const st = document.createElement("span"); st.className = "stitek-dulezite"; st.textContent = "★ " + stitek; nm.appendChild(st); }
       const types = Object.keys(data[subj][topic]).sort();
       const PREF = [["Zápisky", "zapisky"], ["Školní materiály", "skolni-material"], ["Rychloučení", "rychlouceni"], ["Testy", "test"]];
       const isP = (t, p) => t === p || t.startsWith(p + "-");
