@@ -74,8 +74,9 @@
     color: var(--accent); text-decoration: none; background: var(--paper); white-space: nowrap; }
   /* 08.12.2026 (Martin): chemie v barvách třešňového květu – růžový pruh a testy (BARVY), světle růžové položky, květ v nadpisu */
   #p-chemie > h2::after { content: " 🌸"; }
-  #p-chemie .item:not(.test) { border-color: #f48fb1; color: #b0235a; background: #fff7fa; }
-  #p-chemie .topic { border-bottom-color: #f48fb1; }
+  #p-chemie .item:not(.test) { background: #fff7fa; }
+  /* 08.12.2026 (Martin): ohraničení a text položek v barvě předmětu (dřív všude modré) */
+  .subj .item:not(.test) { border-color: var(--pc, var(--accent)); color: var(--pc, var(--accent)); }
   .item.test { background: var(--pc, var(--accent)); border-color: var(--pc, var(--accent)); color: #fff; }   /* 08.12.2026 (Martin): testy v barvě pruhu předmětu */
   .item .v { opacity: .7; font-size: 12px; margin-left: 3px; }
   @media (max-width: 500px) { .grp .lbl { flex-basis: 100%; } }
