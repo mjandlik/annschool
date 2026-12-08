@@ -72,6 +72,10 @@
   .items { display: flex; gap: 6px; flex-wrap: wrap; flex: 1 1 200px; }
   .item { font-size: 14px; padding: 4px 10px; border-radius: 8px; border: 2px solid var(--accent);
     color: var(--accent); text-decoration: none; background: var(--paper); white-space: nowrap; }
+  /* 08.12.2026 (Martin): chemie v barvách třešňového květu – růžový pruh a testy (BARVY), světle růžové položky, květ v nadpisu */
+  #p-chemie > h2::after { content: " 🌸"; }
+  #p-chemie .item:not(.test) { border-color: #f48fb1; color: #b0235a; background: #fff7fa; }
+  #p-chemie .topic { border-bottom-color: #f48fb1; }
   .item.test { background: var(--pc, var(--accent)); border-color: var(--pc, var(--accent)); color: #fff; }   /* 08.12.2026 (Martin): testy v barvě pruhu předmětu */
   .item .v { opacity: .7; font-size: 12px; margin-left: 3px; }
   @media (max-width: 500px) { .grp .lbl { flex-basis: 100%; } }
@@ -164,7 +168,7 @@ const SKIP = new Set(["system", "archiv", "lib"]);
 const ORDER = ["matematika", "fyzika", "chemie"];
 const SRDICKO = new Set(["matematika", "fyzika", "chemie"]);
 // Barva pruhu s nadpisem předmětu (bílý text – volit tmavší odstín); předmět bez barvy má modrou (--accent)
-const BARVY = { matematika: "#2b5cab", fyzika: "#4c2fa8", chemie: "#0f766e", biologie: "#3f7d20", dejepis: "#c2410c", geografie: "#7a4b1f", informatika: "#475569", literatura: "#9d174d" };
+const BARVY = { matematika: "#2b5cab", fyzika: "#4c2fa8", chemie: "#d6336c", biologie: "#3f7d20", dejepis: "#c2410c", geografie: "#7a4b1f", informatika: "#475569", literatura: "#9d174d" };
 // Pořadí témat pro jeden předmět (podle toho, jak na sebe navazují); ostatní témata za nimi podle NAZVY.temata
 const PORADI_TEMAT = { chemie: ["znacky-prvku", "nazvoslovi", "latky-a-atom", "souhrnny", "chemicke-vypocty", "atom-a-radioaktivita"] };
 const $ = id => document.getElementById(id);
