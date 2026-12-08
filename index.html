@@ -70,7 +70,7 @@
   .items { display: flex; gap: 6px; flex-wrap: wrap; flex: 1 1 200px; }
   .item { font-size: 14px; padding: 4px 10px; border-radius: 8px; border: 2px solid var(--accent);
     color: var(--accent); text-decoration: none; background: var(--paper); white-space: nowrap; }
-  .item.test { background: var(--accent); color: #fff; }
+  .item.test { background: var(--pc, var(--accent)); border-color: var(--pc, var(--accent)); color: #fff; }   /* 08.12.2026 (Martin): testy v barvě pruhu předmětu */
   .item .v { opacity: .7; font-size: 12px; margin-left: 3px; }
   @media (max-width: 500px) { .grp .lbl { flex-basis: 100%; } }
   .empty, .err { color: var(--muted); font-size: 15px; padding: 6px 0; }
