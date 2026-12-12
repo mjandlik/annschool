@@ -19,6 +19,7 @@
   - Filtr předmětů (čipy nahoře) a akcí; volba se pamatuje v prohlížeči.
   - Klepnutí na písemku ukáže detail a odkazy na materiály k tématu (nejvyšší verze ze složky předmětu, jako rozcestník).
   - PLÁN UČENÍ (12.12.2026, Martin): box „Dnes se uč“ nahoře a pohled „Plán“ – parametry v system/data/plan.json, popis výpočtu u funkce kapacita().
+    Učení v blocích asi 2 h (parametr blokMin v plan.json), rovnoměrně rozložené, mezi nimi volno.
     Odškrtnuté úkoly: localStorage annschool:pisemky:hotovo, událost plan_hotovo do výsledků.
     Na ose (tlačítko „Kolečka učení: zap/vyp“, výchozí zap; se zapnutými zůstanou z akcí jen prázdniny a volno): před každou písemkou kolečka s hodinami učení v doporučených dnech (vč. doučení navázaného na písemku), spojená čarou
     do karty písemky; klepnutí na kolečko otevře pohled Plán na daném dni.
@@ -609,29 +610,47 @@ function naplanuj() {
     u.stav = u.chybi > 0 || u.posledni < dnes && u.zbyva > 0 ? "cervena" : u.zacatek <= dnes && u.zbyva > 0 ? "oranzova" : "zelena";
     if (u.posledni < dnes && u.zbyva > 0) u.chybi = u.zbyva;
   });
-  // 2) doporučený plán dopředu
-  const zb = Object.fromEntries(U.map(u => [u.id, u.zbyva]));
-  const tech = new Set(par.technicke);
-  for (const d of dny) {
-    let volno = Math.max(0, d.volno);
-    const aktivni = U.filter(u => u.posledni >= d.i && zb[u.id] > 0).sort((a, b) => a.posledni - b.posledni);
-    const dat = {};
-    aktivni.forEach(u => { const m = Math.min(zb[u.id], (alap[u.id] || {})[d.i] || 0, volno); if (m > 0) { dat[u.id] = m; volno -= m; } });
-    aktivni.forEach(u => {
-      if (volno < K) return;
-      // doporučený začátek: doučení hned, malá písemka týden předem, velká 3 týdny předem (vždy aspoň 3 dny před nejzazším začátkem)
-      const zac = u.typ === "douceni" ? dnes : Math.max(dnes, Math.min(u.zacatek - 3, u.posledni - (u.velka ? 20 : 6)));
-      if (d.i < zac) return;
-      let dnu = 0; for (let i = d.i; i <= u.posledni; i++) if (den(i) && den(i).volno > 0) dnu++;
-      let cil = Math.ceil(zb[u.id] / Math.max(1, dnu) / K) * K;
-      if (tech.has(u.predmet)) cil = Math.ceil(cil * (d.tata ? 1.5 : 0.7) / K) * K;
-      cil = Math.max(cil, Math.min(par.nejmensiBlokMin, zb[u.id]));
-      const uz = dat[u.id] || 0, m = Math.min(zb[u.id] - uz, Math.max(0, cil - uz), Math.floor(volno / K) * K);
-      if (m > 0) { dat[u.id] = uz + m; volno -= m; }
+  // 2) doporučený plán v blocích (12.12.2026, Martin): učení po větších celcích (asi 2 h, u malé písemky 2 × 1,5 h),
+  //    bloky rovnoměrně rozložené mezi doporučeným začátkem a posledním dnem, mezi nimi volno; technické předměty přednostně „s tátou“.
+  const tech = new Set(par.technicke), BLOK = par.blokMin || 120;
+  const naDni = {};   // den → { id: min }
+  const pridej = (i, u, m) => { den(i).volno -= m; ((naDni[i] ??= {})[u.id] ??= 0); naDni[i][u.id] += m; };
+  [...U].filter(u => u.zbyva > 0).sort((a, b) => a.posledni - b.posledni || b.zbyva - a.zbyva).forEach(u => {
+    const konecU = Math.min(u.posledni, konec);
+    if (konecU < dnes) return;
+    // doporučený začátek: doučení hned, malá písemka týden předem, velká 3 týdny předem (vždy aspoň 3 dny před nejzazším začátkem)
+    const zac = u.typ === "douceni" ? dnes : Math.max(dnes, Math.min(u.zacatek - 3, u.posledni - (u.velka ? 20 : 6)));
+    const n = Math.max(1, Math.round(u.zbyva / BLOK));
+    const velikosti = []; let zbyva = u.zbyva;
+    for (let k = n; k >= 1; k--) { const m = k === 1 ? zbyva : Math.round(zbyva / k / K) * K; velikosti.push(m); zbyva -= m; }
+    const L = konecU - zac;
+    velikosti.forEach((m, k) => {
+      // doučení co nejdřív (bloky po 3 dnech, ať je hotové před učením na písemku), učení na písemku rovnoměrně až do posledního dne
+      const cil = u.typ === "douceni" ? zac + Math.min(L, k * 3) : n === 1 ? zac + Math.round(L / 2) : zac + Math.round(k * L / (n - 1));
+      const lze = i => den(i) && den(i).volno >= m && !(naDni[i] && naDni[i][u.id]);
+      // hledej den nejblíž cíli; technický předmět radši v den, kdy je táta (do ±1 dne)
+      let vyber = null;
+      for (let o = 0; o <= L + 1 && vyber == null; o++) {
+        const kand = [cil - o, cil + o].filter((i, x, a) => a.indexOf(i) === x && i >= zac && i <= konecU && lze(i));
+        if (kand.length) {
+          vyber = kand[0];
+          if (tech.has(u.predmet) && !den(vyber).tata) {
+            const t2 = [vyber - 1, vyber + 1].find(i => i >= zac && i <= konecU && lze(i) && den(i).tata);
+            if (t2 != null) vyber = t2;
+          }
+        }
+      }
+      if (vyber == null) for (let i = konecU; i >= dnes && vyber == null; i--) if (den(i) && den(i).volno >= m) vyber = i;   // i dřív než doporučený začátek
+      if (vyber != null) { pridej(vyber, u, m); return; }
+      // nevejde se vcelku → rozdělit do volného místa (od posledního dne zpět)
+      let zb2 = m;
+      for (let i = konecU; i >= dnes && zb2 > 0; i--) { const v = Math.floor(Math.max(0, den(i).volno) / K) * K, x = Math.min(v, zb2); if (x >= Math.min(par.nejmensiBlokMin, zb2)) { pridej(i, u, x); zb2 -= x; } }
     });
-    Object.entries(dat).forEach(([id, m]) => { zb[id] -= m; d.polozky.push({ id, u: U.find(u => u.id === id), min: m }); });
+  });
+  dny.forEach(d => {
+    Object.entries(naDni[d.i] || {}).forEach(([id, m]) => d.polozky.push({ id, u: U.find(u => u.id === id), min: m }));
     d.polozky.sort((a, b) => (a.zopakovani ? 1 : 0) - (b.zopakovani ? 1 : 0) || a.u.posledni - b.u.posledni);
-  }
+  });
   return { dny, U, dnes };
 }
 function textUkolu(pol) {

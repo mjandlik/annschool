@@ -1,6 +1,6 @@
 {
   "popis": "Parametry plánovače učení na stránce pisemky.html (Martin 12.12.2026). Bez známek – jen hodiny doučení slabých témat.",
-  "aktualizovano": "2026-12-12T17:30:00+01:00",
+  "aktualizovano": "2026-12-12T18:50:00+01:00",
   "parametry": {
     "malaHodin": 3,
     "velkaHodin": 8,
@@ -8,6 +8,7 @@
     "maxSkolniDenMin": 180,
     "maxVolnyDenMin": 300,
     "nejmensiBlokMin": 30,
+    "blokMin": 120,
     "krokMin": 15,
     "vstavaniPredSkolouMin": 105,
     "spanekMin": 480,
