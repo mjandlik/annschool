@@ -20,7 +20,7 @@
   - Klepnutí na písemku ukáže detail a odkazy na materiály k tématu (nejvyšší verze ze složky předmětu, jako rozcestník).
   - PLÁN UČENÍ (12.12.2026, Martin): box „Dnes se uč“ nahoře a pohled „Plán“ – parametry v system/data/plan.json, popis výpočtu u funkce kapacita().
     Odškrtnuté úkoly: localStorage annschool:pisemky:hotovo, událost plan_hotovo do výsledků.
-    Na ose (tlačítko „Kolečka učení: zap/vyp“, výchozí zap; se zapnutými se akce skryjí): před každou písemkou kolečka s hodinami učení v doporučených dnech (vč. doučení navázaného na písemku), spojená čarou
+    Na ose (tlačítko „Kolečka učení: zap/vyp“, výchozí zap; se zapnutými zůstanou z akcí jen prázdniny a volno): před každou písemkou kolečka s hodinami učení v doporučených dnech (vč. doučení navázaného na písemku), spojená čarou
     do karty písemky; klepnutí na kolečko otevře pohled Plán na daném dni.
 -->
 <style>
@@ -288,7 +288,9 @@ function kresli(naDnes) {
   document.documentElement.style.setProperty("--den", W + "px");
   const sirka = D.dni * W; pl.style.width = sirka + "px";
   const dnes = dnesIdx();
-  const akceNaOse = stav.akce && !stav.uceni;
+  // 12.12.2026 (Martin): se zapnutými kolečky učení jsou na ose jen prázdniny a volno, ostatní akce se skryjí
+  const akceNaOse = stav.akce || stav.uceni;
+  const akceOsy = D.akce.filter(a => !stav.uceni || a.druh === "volno");
   const volnoDny = new Set();
   D.akce.filter(a => a.druh === "volno").forEach(a => { for (let i = dIdx(a.od); i <= dIdx(a.do); i++) volnoDny.add(i); });
   // dny, týdny, měsíce
@@ -310,7 +312,7 @@ function kresli(naDnes) {
   // akce (pruhy) – rozmístění do řádků, aby se nepřekrývaly
   if (akceNaOse) {
     const radky = [];
-    D.akce.forEach(a => {
+    akceOsy.forEach(a => {
       // název je celý v rámečku; svislá čárka vede od data začátku akce k rámečku (12.12.2026, Martin)
       const x = dIdx(a.od) * W, sp = (dIdx(a.do) - dIdx(a.od) + 1) * W;
       const w = Math.max(sp, Math.min(260, a.nazev.length * 6.6 + 16));
