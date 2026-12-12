@@ -20,7 +20,7 @@
   - PLÁN UČENÍ (12.12.2026, Martin): tlačítko „Učení“ (výchozí zapnuto) ukáže před každou písemkou kolečka s hodinami učení
     v doporučených dnech (vč. doučení navázaného na písemku), spojená čarou do karty; z akcí zůstanou jen prázdniny a volno.
     Klepnutí na kolečko otevře detail písemky. Parametry v system/data/plan.json, výpočet u funkcí kapacita() a naplanuj():
-    bloky asi 2 h (nejméně 1 h), v pátek se neučí, poslední večer před písemkou volný, učení blízko písemky (motivace).
+    bloky asi 2 h (nejméně 1 h), v pátek se neučí, neděle až 6 h a má přednost před sobotou, poslední večer před písemkou volný, učení blízko písemky (motivace).
 -->
 <style>
   :root { --bg: #fafaf7; --paper: #fff; --text: #1d1d1b; --muted: #6b6b66; --line: #dcdcd5; --accent: #2b5cab;
@@ -450,6 +450,7 @@ function kapacita(i) {
   const jina = (P.kapacita || {})[datum];   // výjimka pro konkrétní den (Martin), minuty
   if (idxDatum(i).getUTCDay() === 5) return { cap: 0, tata: false, duvod: "pátek" };   // 12.12.2026 (Martin): v pátek se neučí
   if (jina != null) return { cap: jina, tata, spat, volny: volnyDen(i) };
+  if (idxDatum(i).getUTCDay() === 0) return { cap: par.maxNedeleMin ?? par.maxVolnyDenMin, tata, spat, volny: true };   // neděle až 6 h (Martin 12.12.2026)
   if (volnyDen(i)) return { cap: par.maxVolnyDenMin, tata, spat, volny: true };
   const dt = idxDatum(i), r = P.rozvrh[dt.getUTCDay()];
   const od = hm(r.do) + par.poSkolePauzaMin;
@@ -518,10 +519,13 @@ function naplanuj() {
       // doučení co nejdřív (bloky po 3 dnech, ať je hotové před učením na písemku), učení na písemku rovnoměrně až do posledního dne
       const cil = ref ? zac + Math.min(L, k * 3) : n === 1 ? zac + Math.round(L / 2) : zac + Math.round(k * L / (n - 1));
       const stejnyPredmet = i => Object.keys(naDni[i] || {}).some(id => (U.find(x => x.id === id) || {}).predmet === u.predmet);
-      let lze = i => den(i) && den(i).volno >= m && !(naDni[i] && naDni[i][u.id]) && !stejnyPredmet(i);   // radši ne dva bloky téhož předmětu v jeden den
+      // 12.12.2026 (Martin): o víkendu přednostně neděle; sobota jen když to jinak nevychází. Radši ne dva bloky téhož předmětu v jeden den.
+      const zaklad = i => den(i) && den(i).volno >= m && !(naDni[i] && naDni[i][u.id]), sobota = i => idxDatum(i).getUTCDay() === 6;
+      const zkousky = [i => zaklad(i) && !sobota(i) && !stejnyPredmet(i), i => zaklad(i) && !sobota(i), i => zaklad(i) && !stejnyPredmet(i), zaklad];
+      let lze = zkousky[0];
       // hledej den nejblíž cíli; technický předmět radši v den, kdy je táta (do ±1 dne)
       let vyber = null;
-      for (let pruchod = 0; pruchod < 2 && vyber == null; pruchod++, lze = i => den(i) && den(i).volno >= m && !(naDni[i] && naDni[i][u.id]))
+      for (let pruchod = 0; pruchod < 4 && vyber == null; pruchod++, lze = zkousky[Math.min(pruchod, 3)])
       for (let o = 0; o <= L + 1 && vyber == null; o++) {
         const kand = [cil - o, cil + o].filter((i, x, a) => a.indexOf(i) === x && i >= zac && i <= konecU && lze(i));
         if (kand.length) {
@@ -532,7 +536,8 @@ function naplanuj() {
           }
         }
       }
-      if (vyber == null) for (let i = konecU; i >= dnes && vyber == null; i--) if (den(i) && den(i).volno >= m) vyber = i;   // i dřív než doporučený začátek
+      if (vyber == null) for (let i = konecU; i >= dnes && vyber == null; i--) if (den(i) && den(i).volno >= m && !sobota(i)) vyber = i;   // i dřív než doporučený začátek
+      if (vyber == null) for (let i = konecU; i >= dnes && vyber == null; i--) if (den(i) && den(i).volno >= m) vyber = i;
       if (vyber != null) { pridej(vyber, u, m); return; }
       // nevejde se vcelku → rozdělit do volného místa (od posledního dne zpět)
       let zb2 = m;
