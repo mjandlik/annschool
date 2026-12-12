@@ -20,7 +20,7 @@
   - Klepnutí na písemku ukáže detail a odkazy na materiály k tématu (nejvyšší verze ze složky předmětu, jako rozcestník).
   - PLÁN UČENÍ (12.12.2026, Martin): box „Dnes se uč“ nahoře a pohled „Plán“ – parametry v system/data/plan.json, popis výpočtu u funkce kapacita().
     Odškrtnuté úkoly: localStorage annschool:pisemky:hotovo, událost plan_hotovo do výsledků.
-    Na ose: před každou písemkou kolečka s hodinami učení v doporučených dnech (vč. doučení navázaného na písemku), spojená čarou
+    Na ose (jen se zapnutým čipem „Učení“, pak se akce skryjí): před každou písemkou kolečka s hodinami učení v doporučených dnech (vč. doučení navázaného na písemku), spojená čarou
     do karty písemky; klepnutí na kolečko otevře pohled Plán na daném dni.
 -->
 <style>
@@ -214,7 +214,7 @@ const nacti = (k, d) => { try { const v = localStorage.getItem("annschool:pisemk
 let D = null;                 // data z JSON
 let MAT = {};
 let P = null;                 // parametry plánovače (system/data/plan.json)                 // materiály z GitHubu: MAT[predmet][tema][typ] = {ver, path}
-let stav = { vypnute: nacti("vypnute", []), akce: nacti("akce", true), meritko: nacti("meritko", "tyden"), pohled: nacti("pohled", null), vybrana: null };
+let stav = { vypnute: nacti("vypnute", []), akce: nacti("akce", true), uceni: nacti("uceni", false), meritko: nacti("meritko", "tyden"), pohled: nacti("pohled", null), vybrana: null };
 
 // den od začátku školního roku (celé dny, bez vlivu letního času)
 const dIdx = s => { const [y, m, d] = s.split("-").map(Number); return Math.round((Date.UTC(y, m - 1, d) - D.start) / DEN_MS); };
@@ -250,8 +250,8 @@ function filtr() {
   const pouzite = [...new Set(D.pisemky.map(p => p.predmet))];
   const poradi = Object.keys(D.predmety).filter(p => pouzite.includes(p));
   const vse = document.createElement("button"); vse.type = "button"; vse.className = "chip vse"; vse.textContent = "Vše";
-  vse.classList.toggle("on", !stav.vypnute.length && stav.akce);
-  vse.onclick = () => { stav.vypnute = []; stav.akce = true; ulozFiltr(); };
+  vse.classList.toggle("on", !stav.vypnute.length && stav.akce && !stav.uceni);
+  vse.onclick = () => { stav.vypnute = []; stav.akce = true; stav.uceni = false; ulozFiltr(); };
   f.appendChild(vse);
   poradi.forEach(p => {
     const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.style.setProperty("--c", D.predmety[p].barva);
@@ -267,13 +267,19 @@ function filtr() {
     };
     f.appendChild(b);
   });
-  const a = document.createElement("button"); a.type = "button"; a.className = "chip"; a.style.setProperty("--c", "#2f6f2a");
-  a.textContent = "Akce a volno"; a.classList.toggle("on", stav.akce);
-  a.onclick = () => { stav.akce = !stav.akce; ulozFiltr(); };
+  let a = document.createElement("button"); a.type = "button"; a.className = "chip"; a.style.setProperty("--c", "#2f6f2a");
+  a.textContent = "Akce a volno"; a.classList.toggle("on", stav.akce && !stav.uceni);
+  a.onclick = () => { if (stav.uceni) { stav.uceni = false; stav.akce = true; } else stav.akce = !stav.akce; ulozFiltr(); };
+  f.appendChild(a);
+  // 12.12.2026 (Martin): přepínač plánu učení na ose – zapnuto = kolečka s hodinami, akce se skryjí (jen předměty)
+  const uc = document.createElement("button"); uc.type = "button"; uc.className = "chip"; uc.style.setProperty("--c", "#1d1d1b");
+  uc.textContent = "Učení"; uc.title = "Ukázat na ose plán učení (kolečka s hodinami)"; uc.classList.toggle("on", stav.uceni);
+  uc.onclick = () => { stav.uceni = !stav.uceni; ulozFiltr(); };
+  a = uc;
   f.appendChild(a);
   requestAnimationFrame(() => document.documentElement.style.setProperty("--panel-h", $("panel").offsetHeight + "px"));
 }
-function ulozFiltr() { uloz("vypnute", stav.vypnute); uloz("akce", stav.akce); filtr(); kresli(false); }
+function ulozFiltr() { uloz("vypnute", stav.vypnute); uloz("akce", stav.akce); uloz("uceni", stav.uceni); filtr(); kresli(false); }
 const vidim = p => !stav.vypnute.includes(p.predmet);
 
 // ---------- osa ----------
@@ -284,6 +290,7 @@ function kresli(naDnes) {
   document.documentElement.style.setProperty("--den", W + "px");
   const sirka = D.dni * W; pl.style.width = sirka + "px";
   const dnes = dnesIdx();
+  const akceNaOse = stav.akce && !stav.uceni;
   const volnoDny = new Set();
   D.akce.filter(a => a.druh === "volno").forEach(a => { for (let i = dIdx(a.od); i <= dIdx(a.do); i++) volnoDny.add(i); });
   // dny, týdny, měsíce
@@ -296,14 +303,14 @@ function kresli(naDnes) {
       html += `<div class="mesic" style="left:${i * W}px;width:${(konec - i) * W}px">${nm}</div>`;
     }
     if (W >= 30 || wd === 1) html += `<div class="den${vik ? " vik" : ""}${wd === 1 ? " po" : ""}" style="left:${i * W}px;width:${W >= 30 ? W : 7 * W}px">${W >= 30 ? '<span class="wd">' + DNY[wd] + "</span>" + dt.getUTCDate() + "." : dt.getUTCDate() + ". " + (dt.getUTCMonth() + 1) + "."}</div>`;
-    if (volnoDny.has(i) && stav.akce) html += `<div class="sloupec volno" style="left:${i * W}px;width:${W}px"></div>`;
+    if (volnoDny.has(i) && akceNaOse) html += `<div class="sloupec volno" style="left:${i * W}px;width:${W}px"></div>`;
     else if (vik) html += `<div class="sloupec vik" style="left:${i * W}px;width:${W}px"></div>`;
     if (wd === 1) html += `<div class="tyden" style="left:${i * W}px"></div>`;
   }
   pl.innerHTML = html;
   let y = 66;
   // akce (pruhy) – rozmístění do řádků, aby se nepřekrývaly
-  if (stav.akce) {
+  if (akceNaOse) {
     const radky = [];
     D.akce.forEach(a => {
       // název je celý v rámečku; svislá čárka vede od data začátku akce k rámečku (12.12.2026, Martin)
@@ -327,7 +334,7 @@ function kresli(naDnes) {
   let max = 0;
   // plán učení ke každé písemce (kolečka s hodinami ve dnech před ní, 12.12.2026, Martin)
   const RET = {};
-  if (P) naplanuj().dny.forEach(d => d.polozky.forEach(pol => {
+  if (P && stav.uceni) naplanuj().dny.forEach(d => d.polozky.forEach(pol => {
     const u = pol.u, x = P.douceni.find(q => "d:" + q.id === u.id);
     const klic = u.typ === "pisemka" ? u.id : x && x.pro ? "p:" + x.pro.replace("/", ":") : null;
     if (!klic) return;
