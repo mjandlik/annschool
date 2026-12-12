@@ -98,7 +98,7 @@
   .kolecko { position: absolute; z-index: 5; padding: 0; border-radius: 7px; border: 0; background: var(--c); color: #fff; cursor: pointer;
     font: 700 15px/1.05 -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .kolecko span { font-size: 10px; font-weight: 600; opacity: .9; }
-  .tecka { position: absolute; z-index: 6; width: 10px; height: 10px; border-radius: 50%; background: var(--c); border: 2px solid #fff; box-sizing: content-box; margin: -2px; pointer-events: none; }
+  .tecka { position: absolute; z-index: 6; width: 6px; height: 6px; border-radius: 50%; background: var(--c); pointer-events: none; }
   .tecka.probehla { opacity: .55; }
   .znacka { position: absolute; z-index: 2; width: 2px; background: var(--c); opacity: .8; pointer-events: none; }
   .legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
@@ -309,7 +309,7 @@ function kresli(naDnes) {
     zn.style.cssText = `left:${xCary}px;top:60px;height:${top - 60}px;--c:${c}`;
     // tečka v místě, kde čára od data vchází do rámečku písemky (12.12.2026, Martin)
     const tc = document.createElement("div"); tc.className = "tecka" + (i < dnes ? " probehla" : "");
-    tc.style.cssText = `left:${xCary - 4}px;top:${top - 4}px;--c:${c}`;
+    tc.style.cssText = `left:${xCary - 2}px;top:${top - 2}px;--c:${c}`;
     pl.appendChild(tc);
     if (W >= 30) pl.appendChild(zn);
     const k = document.createElement("div");
