@@ -295,7 +295,7 @@ function kresli(naDnes) {
     const plan = RET["p:" + p.datum + ":" + p.predmet] || {};
     const dnyPlanu = Object.keys(plan).map(Number).sort((a, b) => a - b);
     const R = W >= 30 ? 15 : 7;
-    const vlevo = dnyPlanu.length ? Math.min(x, dnyPlanu[0] * W + 2) : x;
+    const vlevo = dnyPlanu.length ? Math.min(x, dnyPlanu[0] * W - 2) : x;
     let r = radky.findIndex(k => k <= vlevo - 4); if (r < 0) { r = radky.length; radky.push(0); }
     radky[r] = x + KW; max = Math.max(max, r);
     const c = D.predmety[p.predmet].barva;
@@ -318,7 +318,7 @@ function kresli(naDnes) {
     if (dnyPlanu.length) {
       // 12.12.2026 (Martin): místo koleček a čar světlý pruh v barvě předmětu od prvního dne učení až ke kartě písemky;
       // ve dnech, kdy se má učit, je v pruhu plný štítek s počtem hodin
-      const x0 = dnyPlanu[0] * W + 2;
+      const x0 = dnyPlanu[0] * W - 2;   // štítek má od rámečku stejnou mezeru vlevo, nahoře i dole (4 px)
       const pr = document.createElement("div"); pr.className = "retez";
       pr.style.cssText = `left:${x0}px;top:${top}px;width:${Math.max(0, x - x0)}px;height:${KH}px;--c:${c}`;
       k.classList.add("splanem");
