@@ -183,7 +183,7 @@ async function start() {
   try { const r2 = await fetch("system/data/plan.json", { cache: "no-store" }); if (r2.ok) P = await r2.json(); } catch (e) { P = null; }
   const [y, m, d] = D.skolniRok.od.split("-").map(Number); D.start = Date.UTC(y, m - 1, d);
   D.dni = dIdx(D.skolniRok.do) + 1;
-  D.pisemky.sort((a, b) => a.datum.localeCompare(b.datum));
+  D.pisemky.sort((a, b) => a.datum.localeCompare(b.datum) || (a.cas || "").localeCompare(b.cas || ""));   // v jednom dni podle hodiny, kdy se píše
   D.akce.forEach(a => { a.do = a.do || a.od; });
   const akt = new Date(D.aktualizovano);
   $("meta").textContent = `${D.pisemky.length} písemek · údaje ze školního systému aktualizované ${akt.toLocaleDateString("cs-CZ")} v ${akt.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" })}`;
@@ -357,7 +357,7 @@ function vyber(p, posun) {
   det.hidden = false; det.style.setProperty("--c", c);
   det.innerHTML = `<button class="zavrit" type="button">Zavřít ✕</button><h2></h2><div class="kdy"></div><div class="mat"></div>`;
   det.querySelector("h2").textContent = D.predmety[p.predmet].nazev + " – " + p.nazev;
-  det.querySelector(".kdy").textContent = p.douceni ? "Doučení · hotovo nejpozději " + fmt(p.datum, true) : (p.velka ? "Velká písemka · " : "Písemka · ") + fmt(p.datum, true) + " · " + zaKolik(p.datum);
+  det.querySelector(".kdy").textContent = p.douceni ? "Doučení · hotovo nejpozději " + fmt(p.datum, true) : (p.velka ? "Velká písemka · " : "Písemka · ") + fmt(p.datum, true) + (p.cas ? " v " + p.cas.replace(/^0/, "") : "") + " · " + zaKolik(p.datum);
   det.querySelector(".zavrit").onclick = () => { det.hidden = true; stav.vybrana = null; document.querySelectorAll(".karta.vybrana").forEach(k => k.classList.remove("vybrana")); };
   materialyDo(det.querySelector(".mat"), p);
   if (window.Sledovani && Sledovani.klik) Sledovani.klik("pisemka:" + p.datum + ":" + p.predmet, "Písemka " + p.nazev);
