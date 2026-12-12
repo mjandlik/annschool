@@ -20,7 +20,7 @@
   - Klepnutí na písemku ukáže detail a odkazy na materiály k tématu (nejvyšší verze ze složky předmětu, jako rozcestník).
   - PLÁN UČENÍ (12.12.2026, Martin): box „Dnes se uč“ nahoře a pohled „Plán“ – parametry v system/data/plan.json, popis výpočtu u funkce kapacita().
     Odškrtnuté úkoly: localStorage annschool:pisemky:hotovo, událost plan_hotovo do výsledků.
-    Na ose (jen se zapnutým čipem „Učení“, pak se akce skryjí): před každou písemkou kolečka s hodinami učení v doporučených dnech (vč. doučení navázaného na písemku), spojená čarou
+    Na ose (tlačítko „Kolečka učení: zap/vyp“, výchozí zap; se zapnutými se akce skryjí): před každou písemkou kolečka s hodinami učení v doporučených dnech (vč. doučení navázaného na písemku), spojená čarou
     do karty písemky; klepnutí na kolečko otevře pohled Plán na daném dni.
 -->
 <style>
@@ -169,6 +169,7 @@
     <a class="btn" href="index.html">⌂ Rozcestník</a>
     <span class="seg"><button class="btn" id="vOsa" type="button">Osa</button><button class="btn" id="vSeznam" type="button">Seznam</button><button class="btn" id="vPlan" type="button">Plán</button></span>
     <span class="seg" id="meritko"><button class="btn" id="mTyden" type="button">Týden</button><button class="btn" id="mMesic" type="button">Měsíc</button></span>
+    <button class="btn" id="btnUceni" type="button">Kolečka učení</button>
     <button class="btn" id="btnDnes" type="button">Dnes</button>
   </div>
   <nav id="filtr" aria-label="Filtr předmětů"></nav>
@@ -214,7 +215,7 @@ const nacti = (k, d) => { try { const v = localStorage.getItem("annschool:pisemk
 let D = null;                 // data z JSON
 let MAT = {};
 let P = null;                 // parametry plánovače (system/data/plan.json)                 // materiály z GitHubu: MAT[predmet][tema][typ] = {ver, path}
-let stav = { vypnute: nacti("vypnute", []), akce: nacti("akce", true), uceni: nacti("uceni", false), meritko: nacti("meritko", "tyden"), pohled: nacti("pohled", null), vybrana: null };
+let stav = { vypnute: nacti("vypnute", []), akce: nacti("akce", true), uceni: nacti("uceni", true), meritko: nacti("meritko", "tyden"), pohled: nacti("pohled", null), vybrana: null };
 
 // den od začátku školního roku (celé dny, bez vlivu letního času)
 const dIdx = s => { const [y, m, d] = s.split("-").map(Number); return Math.round((Date.UTC(y, m - 1, d) - D.start) / DEN_MS); };
@@ -271,12 +272,9 @@ function filtr() {
   a.textContent = "Akce a volno"; a.classList.toggle("on", stav.akce && !stav.uceni);
   a.onclick = () => { if (stav.uceni) { stav.uceni = false; stav.akce = true; } else stav.akce = !stav.akce; ulozFiltr(); };
   f.appendChild(a);
-  // 12.12.2026 (Martin): přepínač plánu učení na ose – zapnuto = kolečka s hodinami, akce se skryjí (jen předměty)
-  const uc = document.createElement("button"); uc.type = "button"; uc.className = "chip"; uc.style.setProperty("--c", "#1d1d1b");
-  uc.textContent = "Učení"; uc.title = "Ukázat na ose plán učení (kolečka s hodinami)"; uc.classList.toggle("on", stav.uceni);
+  // 12.12.2026 (Martin): přepínač plánu učení na ose (tlačítko „Kolečka učení“ v panelu) – zapnuto = kolečka s hodinami, akce se skryjí
+  const uc = $("btnUceni"); uc.classList.toggle("on", stav.uceni); uc.textContent = "Kolečka učení: " + (stav.uceni ? "zap" : "vyp");
   uc.onclick = () => { stav.uceni = !stav.uceni; ulozFiltr(); };
-  a = uc;
-  f.appendChild(a);
   requestAnimationFrame(() => document.documentElement.style.setProperty("--panel-h", $("panel").offsetHeight + "px"));
 }
 function ulozFiltr() { uloz("vypnute", stav.vypnute); uloz("akce", stav.akce); uloz("uceni", stav.uceni); filtr(); kresli(false); }
