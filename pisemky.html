@@ -92,8 +92,9 @@
   .karta.probehla { opacity: .55; }
   .karta.probehla .dt::after { content: " ✓"; }
   .karta.vybrana { outline: 3px solid var(--text); outline-offset: 1px; opacity: 1; }
-  .retez { position: absolute; z-index: 3; border-radius: 8px 0 0 8px; cursor: pointer;
-    background: color-mix(in srgb, var(--c) 16%, #fff); border: 1px solid color-mix(in srgb, var(--c) 35%, #fff); border-right: 0; }
+  .retez { position: absolute; z-index: 3; border-radius: 8px 0 0 8px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.06);
+    background: color-mix(in srgb, var(--c) 16%, #fff); border: 2px solid var(--c); border-right: 0; }
+  .karta.splanem { border-radius: 0 8px 8px 0; }   /* pruh učení + karta = jeden rámeček */
   .kolecko { position: absolute; z-index: 5; padding: 0; border-radius: 7px; border: 0; background: var(--c); color: #fff; cursor: pointer;
     font: 700 15px/1.05 -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .kolecko span { font-size: 10px; font-weight: 600; opacity: .9; }
@@ -319,7 +320,8 @@ function kresli(naDnes) {
       // ve dnech, kdy se má učit, je v pruhu plný štítek s počtem hodin
       const x0 = dnyPlanu[0] * W + 2;
       const pr = document.createElement("div"); pr.className = "retez";
-      pr.style.cssText = `left:${x0}px;top:${top}px;width:${Math.max(0, x - x0 + 8)}px;height:${KH}px;--c:${c}`;
+      pr.style.cssText = `left:${x0}px;top:${top}px;width:${Math.max(0, x - x0)}px;height:${KH}px;--c:${c}`;
+      k.classList.add("splanem");
       pr.onclick = () => vyber(p, true);
       pl.appendChild(pr);
       dnyPlanu.forEach(di => {
