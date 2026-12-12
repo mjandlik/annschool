@@ -1,0 +1,36 @@
+{
+  "popis": "Parametry plánovače učení na stránce pisemky.html (Martin 12.12.2026). Bez známek – jen hodiny doučení slabých témat.",
+  "aktualizovano": "2026-12-12T17:30:00+01:00",
+  "parametry": {
+    "malaHodin": 3,
+    "velkaHodin": 8,
+    "zopakovaniMin": 30,
+    "maxSkolniDenMin": 180,
+    "maxVolnyDenMin": 300,
+    "nejmensiBlokMin": 30,
+    "krokMin": 15,
+    "vstavaniPredSkolouMin": 105,
+    "spanekMin": 480,
+    "poSkolePauzaMin": 180,
+    "technicke": ["matematika", "fyzika", "chemie"]
+  },
+  "rozvrh": {
+    "1": { "od": "07:15", "odLichyTyden": "09:00", "do": "14:20" },
+    "2": { "od": "08:05", "do": "14:20" },
+    "3": { "od": "07:15", "do": "15:15" },
+    "4": { "od": "08:05", "do": "14:20" },
+    "5": { "od": "07:15", "do": "15:15" }
+  },
+  "bezUceni": [
+    { "od": "2026-12-24", "do": "2026-12-25", "duvod": "Vánoce" },
+    { "od": "2026-12-31", "do": "2027-01-01", "duvod": "Silvestr a Nový rok" },
+    { "od": "2027-01-09", "do": "2027-01-15", "duvod": "Lyžařský kurz" }
+  ],
+  "douceni": [
+    { "id": "m-abs-troj", "predmet": "matematika", "nazev": "Doučit: absolutní hodnota a pravoúhlý trojúhelník", "temata": ["absolutni-hodnota", "pravouhly-trojuhelnik"], "hodiny": 2, "pro": "2027-01-08/matematika" },
+    { "id": "m-mocniny", "predmet": "matematika", "nazev": "Doučit: Q, R, mocniny a odmocniny", "temata": ["ciselne-obory", "mocniny-a-odmocniny"], "hodiny": 2, "pro": "2027-01-08/matematika" },
+    { "id": "f-kinematika", "predmet": "fyzika", "nazev": "Doučit: kinematika (základ pro pohyb po kružnici)", "temata": ["kinematika"], "hodiny": 6, "do": "2027-01-03" },
+    { "id": "ch-nazvoslovi", "predmet": "chemie", "nazev": "Doučit: názvosloví (základ pro další chemii)", "temata": ["nazvoslovi"], "hodiny": 4, "do": "2027-01-03" }
+  ],
+  "pisemkyHodiny": {}
+}
