@@ -20,6 +20,8 @@
   - Klepnutí na písemku ukáže detail a odkazy na materiály k tématu (nejvyšší verze ze složky předmětu, jako rozcestník).
   - PLÁN UČENÍ (12.12.2026, Martin): box „Dnes se uč“ nahoře a pohled „Plán“ – parametry v system/data/plan.json, popis výpočtu u funkce kapacita().
     Odškrtnuté úkoly: localStorage annschool:pisemky:hotovo, událost plan_hotovo do výsledků.
+    Na ose: před každou písemkou kolečka s hodinami učení v doporučených dnech (vč. doučení navázaného na písemku), spojená čarou
+    do karty písemky; klepnutí na kolečko otevře pohled Plán na daném dni.
 -->
 <style>
   :root { --bg: #fafaf7; --paper: #fff; --text: #1d1d1b; --muted: #6b6b66; --line: #dcdcd5; --accent: #2b5cab;
@@ -95,6 +97,11 @@
   .karta.probehla { opacity: .55; }
   .karta.probehla .dt::after { content: " ✓"; }
   .karta.vybrana { outline: 3px solid var(--text); outline-offset: 1px; opacity: 1; }
+  .retez { position: absolute; z-index: 2; height: 2px; background: var(--c); opacity: .7; }
+  .kolecko { position: absolute; z-index: 5; padding: 0; border-radius: 50%; border: 2px solid var(--c); background: #fff; color: var(--c);
+    font: 700 10px/1 -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -.3px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .kolecko.male { border-width: 2px; background: var(--c); }
+  .den-plan.zvyraznit { background: #fff8e1; border-radius: 8px; transition: background 1s; }
   .znacka { position: absolute; z-index: 2; width: 2px; background: var(--c); opacity: .5; }
   .legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
   .legenda i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; border: 1px solid; vertical-align: -1px; margin-right: 4px; }
@@ -147,7 +154,7 @@
   .stav.zelena .t { background: #3f9a2e; } .stav.oranzova .t { background: #e8890c; } .stav.cervena .t { background: #d92d20; }
   .stav .n { flex: 1 1 auto; } .stav .k { flex: 0 0 auto; font-weight: 700; text-align: right; }
   .stav.oranzova .k { color: #b45309; } .stav.cervena .k { color: #b3261e; } .stav.zelena .k { color: #2f6f2a; }
-  .den-plan { margin: 14px 0 0; padding-top: 6px; border-top: 2px solid var(--line); }
+  .den-plan { margin: 14px 0 0; padding-top: 6px; border-top: 2px solid var(--line); scroll-margin-top: calc(var(--panel-h) + 8px); }
   .den-plan.je-dnes { border-top-color: var(--dnes); }
   .den-plan h3 { font-size: 15px; margin: 0; text-transform: capitalize; }
   .pozn-plan { font-size: 13px; color: var(--muted); margin: 10px 0; }
@@ -318,9 +325,21 @@ function kresli(naDnes) {
   // písemky (karty) – rozmístění do řádků
   const KW = W >= 30 ? 168 : 128, KH = 58, radky = [];
   let max = 0;
+  // plán učení ke každé písemce (kolečka s hodinami ve dnech před ní, 12.12.2026, Martin)
+  const RET = {};
+  if (P) naplanuj().dny.forEach(d => d.polozky.forEach(pol => {
+    const u = pol.u, x = P.douceni.find(q => "d:" + q.id === u.id);
+    const klic = u.typ === "pisemka" ? u.id : x && x.pro ? "p:" + x.pro.replace("/", ":") : null;
+    if (!klic) return;
+    ((RET[klic] ??= {})[d.i] ??= 0); RET[klic][d.i] += pol.min;
+  }));
   D.pisemky.filter(vidim).forEach(p => {
     const i = dIdx(p.datum), x = i * W + 2;
-    let r = radky.findIndex(k => k <= x - 4); if (r < 0) { r = radky.length; radky.push(0); }
+    const plan = RET["p:" + p.datum + ":" + p.predmet] || {};
+    const dnyPlanu = Object.keys(plan).map(Number).sort((a, b) => a - b);
+    const R = W >= 30 ? 15 : 7;
+    const vlevo = dnyPlanu.length ? Math.min(x, dnyPlanu[0] * W + W / 2 - R) : x;
+    let r = radky.findIndex(k => k <= vlevo - 4); if (r < 0) { r = radky.length; radky.push(0); }
     radky[r] = x + KW; max = Math.max(max, r);
     const c = D.predmety[p.predmet].barva;
     const top = y + r * (KH + 6);
@@ -337,6 +356,20 @@ function kresli(naDnes) {
     k.title = p.nazev;
     k.onclick = () => vyber(p, true);
     pl.appendChild(k);
+    if (dnyPlanu.length) {
+      const cy = top + KH / 2, x0 = dnyPlanu[0] * W + W / 2;
+      const ln = document.createElement("div"); ln.className = "retez";
+      ln.style.cssText = `left:${x0}px;top:${cy - 1}px;width:${Math.max(0, x - x0)}px;--c:${c}`;
+      pl.appendChild(ln);
+      dnyPlanu.forEach(di => {
+        const m = plan[di], kl = document.createElement("button"); kl.type = "button"; kl.className = "kolecko" + (W >= 30 ? "" : " male");
+        kl.style.cssText = `left:${di * W + W / 2 - R}px;top:${cy - R}px;width:${2 * R}px;height:${2 * R}px;--c:${c}`;
+        if (W >= 30) kl.textContent = String(Math.round(m / 60 * 100) / 100).replace(".", ",");   // hodiny (15 min = 0,25)
+        kl.title = `${fmt(idxDatum(di).toISOString().slice(0, 10))}: učit se ${fmtMin(m)} na ${D.predmety[p.predmet].zkratka} – ${p.nazev}`;
+        kl.onclick = e => { e.stopPropagation(); otevriDenPlanu(di); };
+        pl.appendChild(kl);
+      });
+    }
   });
   const vyska = y + (radky.length ? (max + 1) * (KH + 6) : 30) + 10;
   pl.style.height = vyska + "px";
@@ -629,6 +662,11 @@ function stavRadek(u) {
   el.onclick = () => vyber({ datum: idxDatum(u.datum).toISOString().slice(0, 10), predmet: u.predmet, nazev: u.nazev, temata: u.temata, velka: u.velka, douceni: u.typ === "douceni" }, true);
   return el;
 }
+function otevriDenPlanu(di) {
+  stav.denPlanu = di; stav.pohled = "plan"; uloz("pohled", "plan"); prepni(); kresliPlan();
+  const el = $("den-" + di);
+  if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("zvyraznit"); setTimeout(() => el.classList.remove("zvyraznit"), 1800); }
+}
 function kresliPlan() {
   if (!P) { $("dnes").innerHTML = ""; return; }
   const { dny, U, dnes } = naplanuj();
@@ -650,8 +688,8 @@ function kresliPlan() {
   const s = document.createElement("div"); s.className = "stavy";
   [...U].sort((a, b) => a.datum - b.datum).forEach(u => s.appendChild(stavRadek(u))); pl.appendChild(s);
   const h3 = document.createElement("h2"); h3.textContent = "Plán na další 3 týdny"; h3.style.marginTop = "18px"; pl.appendChild(h3);
-  dny.slice(0, 21).forEach(d => {
-    const b = document.createElement("div"); b.className = "den-plan" + (d.i === dnes ? " je-dnes" : "");
+  dny.slice(0, Math.max(21, (stav.denPlanu || 0) - dnes + 1)).forEach(d => {
+    const b = document.createElement("div"); b.className = "den-plan" + (d.i === dnes ? " je-dnes" : ""); b.id = "den-" + d.i;
     const t = document.createElement("h3"); t.textContent = idxDatum(d.i).toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" }) + (d.i === dnes ? " – dnes" : "");
     b.appendChild(t);
     const l = document.createElement("div"); l.className = "lim";
