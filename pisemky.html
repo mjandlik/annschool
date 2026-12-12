@@ -483,7 +483,7 @@ function ukolyPlanu(dnes) {
     const id = "p:" + p.datum + ":" + p.predmet;
     const hod = P.pisemkyHodiny[p.datum + "/" + p.predmet] ?? (p.velka ? par.velkaHodin : (P.hodinyPredmet || {})[p.predmet] ?? par.malaHodin);
     U.push({ id, typ: "pisemka", p, predmet: p.predmet, nazev: p.nazev, temata: p.temata, celkem: hod * 60,
-      zbyva: hod * 60, posledni: (P.posledniDen || {})[p.datum + "/" + p.predmet] ? dIdx(P.posledniDen[p.datum + "/" + p.predmet]) : i - 2, datum: i, velka: !!p.velka });
+      zbyva: hod * 60, posledni: (P.posledniDen || {})[p.datum + "/" + p.predmet] ? dIdx(P.posledniDen[p.datum + "/" + p.predmet]) : (idxDatum(i).getUTCDay() === 1 ? i - 1 : i - 2), datum: i, velka: !!p.velka });   // před pondělní písemkou se smí učit i v neděli (neděle má přednost před sobotou)
   });
   P.douceni.forEach(x => {
     let posledni;
@@ -540,15 +540,16 @@ function naplanuj() {
     const L = konecU - zac;
     velikosti.forEach((m, k) => {
       // doučení co nejdřív (bloky po 3 dnech, ať je hotové před učením na písemku), učení na písemku rovnoměrně až do posledního dne
-      const cil = ref ? zac + Math.min(L, k * 3) : n === 1 ? zac + Math.round(L / 2) : zac + Math.round(k * L / (n - 1));
+      const cil = ref ? zac + Math.min(L, k * 3) : n === 1 ? zac + L : zac + Math.round(k * L / (n - 1));   // jediný blok co nejblíž písemce (motivace)
       const stejnyPredmet = i => Object.keys(naDni[i] || {}).some(id => (U.find(x => x.id === id) || {}).predmet === u.predmet);
       // 12.12.2026 (Martin): o víkendu přednostně neděle; sobota jen když to jinak nevychází. Radši ne dva bloky téhož předmětu v jeden den.
       const zaklad = i => den(i) && den(i).volno >= m && !(naDni[i] && naDni[i][u.id]), sobota = i => idxDatum(i).getUTCDay() === 6;
-      const zkousky = [i => zaklad(i) && !sobota(i) && !stejnyPredmet(i), i => zaklad(i) && !sobota(i), i => zaklad(i) && !stejnyPredmet(i), zaklad];
+      const misto = i => den(i) && den(i).volno >= m;   // i druhý blok téhož úkolu v jeden den – pořád lepší než sobota
+      const zkousky = [i => zaklad(i) && !sobota(i) && !stejnyPredmet(i), i => zaklad(i) && !sobota(i), i => misto(i) && !sobota(i), i => zaklad(i) && !stejnyPredmet(i), zaklad];
       let lze = zkousky[0];
       // hledej den nejblíž cíli; technický předmět radši v den, kdy je táta (do ±1 dne)
       let vyber = null;
-      for (let pruchod = 0; pruchod < 4 && vyber == null; pruchod++, lze = zkousky[Math.min(pruchod, 3)])
+      for (let pruchod = 0; pruchod < 5 && vyber == null; pruchod++, lze = zkousky[Math.min(pruchod, 4)])
       for (let o = 0; o <= L + 1 && vyber == null; o++) {
         const kand = [cil - o, cil + o].filter((i, x, a) => a.indexOf(i) === x && i >= zac && i <= konecU && lze(i));
         if (kand.length) {
