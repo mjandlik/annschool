@@ -29,7 +29,7 @@ system/                            šablona, návody, kontroly, poučení, kniho
   Skript_vysledky_vXX.gs           skript Google tabulky s výsledky (kap. 9)
   img/                             ikony rozcestníku
   data/pisemky.json                písemky a školní akce pro pisemky.html (Kontrola_repo v06 ho kontroluje)
-  data/plan.json                   parametry plánovače učení (kolečka s hodinami na ose, tlačítko „Detail“ v pisemky.html):
+  data/plan.json                   parametry plánovače učení (kolečka s hodinami na ose, tlačítko „Učení“ v pisemky.html):
                                    hodiny na písemku, denní limity, rozvrh, dny bez učení, doučení slabých témat (bez známek)
   lib/                             html2canvas 1.4.1, jsPDF 2.5.2, vektory.js + vektory.css (vektorová síť, kap. 8),
                                    zaznam.js (odesílání výsledků, adresa webové aplikace, kap. 9),

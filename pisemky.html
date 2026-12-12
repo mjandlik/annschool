@@ -17,7 +17,7 @@
   - Osa: posouvá se prstem / kolečkem doprava a doleva, šipky ◀ ▶, „Dnes“ skočí na dnešek (červená čára).
   - Filtr předmětů (čipy nahoře) a akcí; volba se pamatuje v prohlížeči.
   - Klepnutí na písemku ukáže detail a odkazy na materiály k tématu (nejvyšší verze ze složky předmětu, jako rozcestník).
-  - PLÁN UČENÍ (12.12.2026, Martin): tlačítko „Detail“ (výchozí zapnuto) ukáže před každou písemkou kolečka s hodinami učení
+  - PLÁN UČENÍ (12.12.2026, Martin): tlačítko „Učení“ (výchozí zapnuto) ukáže před každou písemkou kolečka s hodinami učení
     v doporučených dnech (vč. doučení navázaného na písemku), spojená čarou do karty; z akcí zůstanou jen prázdniny a volno.
     Klepnutí na kolečko otevře detail písemky. Parametry v system/data/plan.json, výpočet u funkcí kapacita() a naplanuj():
     bloky asi 2 h (nejméně 1 h), v pátek se neučí, poslední večer před písemkou volný, učení blízko písemky (motivace).
@@ -121,7 +121,7 @@
   <div class="panel-title">Písemky a akce</div>
   <div class="panel-actions">
     <a class="btn" href="index.html">⌂ Rozcestník</a>
-    <button class="btn" id="btnUceni" type="button">Detail</button>
+    <button class="btn" id="btnUceni" type="button">Učení</button>
   </div>
   <nav id="filtr" aria-label="Filtr předmětů"></nav>
 </div>
@@ -219,7 +219,7 @@ function filtr() {
   a.onclick = () => { if (stav.uceni) { stav.uceni = false; stav.akce = true; } else stav.akce = !stav.akce; ulozFiltr(); };
   f.appendChild(a);
   // 12.12.2026 (Martin): přepínač plánu učení na ose (tlačítko „Kolečka učení“ v panelu) – zapnuto = kolečka s hodinami, akce se skryjí
-  const uc = $("btnUceni"); uc.classList.toggle("on", stav.uceni); uc.textContent = "Detail";
+  const uc = $("btnUceni"); uc.classList.toggle("on", stav.uceni); uc.textContent = "Učení";
   uc.onclick = () => { stav.uceni = !stav.uceni; ulozFiltr(); };
   requestAnimationFrame(() => document.documentElement.style.setProperty("--panel-h", $("panel").offsetHeight + "px"));
 }
@@ -446,7 +446,10 @@ function kapacita(i) {
   const spat = zitra == null ? null : zitra - par.vstavaniPredSkolouMin - par.spanekMin + 24 * 60;  // večerka (min od půlnoci dne i)
   const tata = volnyDen(i) || zitra === hm("07:15");
   if (bez) return { cap: 0, tata: false, duvod: bez.duvod };
+  const datum = idxDatum(i).toISOString().slice(0, 10);
+  const jina = (P.kapacita || {})[datum];   // výjimka pro konkrétní den (Martin), minuty
   if (idxDatum(i).getUTCDay() === 5) return { cap: 0, tata: false, duvod: "pátek" };   // 12.12.2026 (Martin): v pátek se neučí
+  if (jina != null) return { cap: jina, tata, spat, volny: volnyDen(i) };
   if (volnyDen(i)) return { cap: par.maxVolnyDenMin, tata, spat, volny: true };
   const dt = idxDatum(i), r = P.rozvrh[dt.getUTCDay()];
   const od = hm(r.do) + par.poSkolePauzaMin;
@@ -461,7 +464,7 @@ function ukolyPlanu(dnes) {
     const id = "p:" + p.datum + ":" + p.predmet;
     const hod = P.pisemkyHodiny[p.datum + "/" + p.predmet] ?? (p.velka ? par.velkaHodin : par.malaHodin);
     U.push({ id, typ: "pisemka", p, predmet: p.predmet, nazev: p.nazev, temata: p.temata, celkem: hod * 60,
-      zbyva: hod * 60, posledni: i - 2, datum: i, velka: !!p.velka });
+      zbyva: hod * 60, posledni: (P.posledniDen || {})[p.datum + "/" + p.predmet] ? dIdx(P.posledniDen[p.datum + "/" + p.predmet]) : i - 2, datum: i, velka: !!p.velka });
   });
   P.douceni.forEach(x => {
     let posledni;
