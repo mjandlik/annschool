@@ -15,14 +15,12 @@
   repozitář je veřejný. Pole „aktualizovano“ v JSON je registr poslední aktualizace (kdy a za jakých podmínek se
   aktualizuje, říkají pravidla projektu). Stránka sama nic nestahuje z Edookitu.
   - Osa: posouvá se prstem / kolečkem doprava a doleva, šipky ◀ ▶, „Dnes“ skočí na dnešek (červená čára).
-  - Měřítko Týden / Měsíc, zobrazení Osa / Seznam (seznam se hodí na úzký telefon na výšku).
   - Filtr předmětů (čipy nahoře) a akcí; volba se pamatuje v prohlížeči.
   - Klepnutí na písemku ukáže detail a odkazy na materiály k tématu (nejvyšší verze ze složky předmětu, jako rozcestník).
-  - PLÁN UČENÍ (12.12.2026, Martin): box „Dnes se uč“ nahoře a pohled „Plán“ – parametry v system/data/plan.json, popis výpočtu u funkce kapacita().
-    Učení v blocích asi 2 h (parametr blokMin v plan.json), rovnoměrně rozložené, mezi nimi volno.
-    Odškrtnuté úkoly: localStorage annschool:pisemky:hotovo, událost plan_hotovo do výsledků.
-    Na ose (tlačítko „Kolečka učení: zap/vyp“, výchozí zap; se zapnutými zůstanou z akcí jen prázdniny a volno): před každou písemkou kolečka s hodinami učení v doporučených dnech (vč. doučení navázaného na písemku), spojená čarou
-    do karty písemky; klepnutí na kolečko otevře pohled Plán na daném dni.
+  - PLÁN UČENÍ (12.12.2026, Martin): tlačítko „Detail“ (výchozí zapnuto) ukáže před každou písemkou kolečka s hodinami učení
+    v doporučených dnech (vč. doučení navázaného na písemku), spojená čarou do karty; z akcí zůstanou jen prázdniny a volno.
+    Klepnutí na kolečko otevře detail písemky. Parametry v system/data/plan.json, výpočet u funkcí kapacita() a naplanuj():
+    bloky asi 2 h (nejméně 1 h), v pátek se neučí, poslední večer před písemkou volný, učení blízko písemky (motivace).
 -->
 <style>
   :root { --bg: #fafaf7; --paper: #fff; --text: #1d1d1b; --muted: #6b6b66; --line: #dcdcd5; --accent: #2b5cab;
@@ -52,10 +50,6 @@
   .wrap { max-width: 1100px; margin: 0 auto; padding: 0 14px; }
   h1 { font-size: 21px; margin: 4px 0 2px; }
   .meta { color: var(--muted); font-size: 13px; }
-  #nejblizsi { margin: 10px 0 6px; padding: 8px 12px; background: var(--paper); border: 2px solid var(--line); border-left: 6px solid var(--c, var(--accent));
-    border-radius: 10px; font-size: 15px; cursor: pointer; }
-  #nejblizsi:empty { display: none; }
-  #nejblizsi b { color: var(--c, var(--accent)); }
   /* ----- osa ----- */
   .osa-obal { position: relative; margin-top: 8px; }
   #osa { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
@@ -102,7 +96,6 @@
   .kolecko { position: absolute; z-index: 5; padding: 0; border-radius: 50%; border: 2px solid var(--c); background: #fff; color: var(--c);
     font: 700 10px/1 -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -.3px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .kolecko.male { border-width: 2px; background: var(--c); }
-  .den-plan.zvyraznit { background: #fff8e1; border-radius: 8px; transition: background 1s; }
   .znacka { position: absolute; z-index: 2; width: 2px; background: var(--c); opacity: .5; }
   .legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
   .legenda i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; border: 1px solid; vertical-align: -1px; margin-right: 4px; }
@@ -119,46 +112,6 @@
   .item .v { opacity: .7; font-size: 12px; margin-left: 3px; }
   .pozn { font-size: 13px; color: var(--muted); margin-top: 6px; }
   .zavrit { float: right; font: inherit; font-size: 14px; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 0 4px 10px; }
-  /* ----- seznam ----- */
-  #seznam { margin-top: 8px; }
-  #seznam[hidden], .osa-obal[hidden] { display: none; }
-  .mes-nadpis { font-size: 15px; font-weight: 800; margin: 18px 0 6px; padding-bottom: 3px; border-bottom: 2px solid var(--line); text-transform: capitalize; }
-  .radek { display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; margin: 4px 0; background: var(--paper); border-radius: 8px;
-    border: 1px solid var(--line); border-left: 6px solid var(--c, var(--line)); cursor: pointer; }
-  .radek .d { flex: 0 0 4.6em; font-size: 13px; color: var(--muted); line-height: 1.3; }
-  .radek .d b { display: block; font-size: 15px; color: var(--text); }
-  .radek .o { flex: 1 1 auto; min-width: 0; }
-  .radek .o .zk { font-weight: 800; color: var(--c); font-size: 13px; }
-  .radek.probehla { opacity: .55; }
-  .radek.akce-r { cursor: default; font-size: 14px; background: #f7f7f2; }
-  .radek.akce-r.volno { background: var(--volno); }
-  .radek.velka { background: #fff8e1; }
-  .radek.velka .zk::after { content: " ★ velká"; color: #d97706; }
-  .linka-dnes { display: flex; align-items: center; gap: 8px; color: var(--dnes); font-weight: 800; font-size: 13px; margin: 10px 0; }
-  .linka-dnes::before, .linka-dnes::after { content: ""; flex: 1; height: 3px; background: var(--dnes); }
-  /* ----- plán učení (12.12.2026, Martin) ----- */
-  #dnes { margin: 10px 0 4px; padding: 10px 12px 8px; background: var(--paper); border: 2px solid #1d1d1b; border-radius: 10px; }
-  #dnes:empty { display: none; }
-  #dnes h2, #plan h2 { font-size: 17px; margin: 0 0 2px; }
-  #dnes .lim, .den-plan .lim { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-  .ukol { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; margin: 4px 0; border-radius: 8px; background: #f7f7f2;
-    border-left: 6px solid var(--c, var(--line)); font-size: 15px; }
-  .ukol input { width: 22px; height: 22px; margin: 1px 0 0; flex: 0 0 auto; accent-color: var(--c); }
-  .ukol .min { flex: 0 0 4.2em; font-weight: 800; }
-  .ukol .co { flex: 1 1 auto; min-width: 0; cursor: pointer; }
-  .ukol .co .zk { font-weight: 700; color: var(--c); }
-  .ukol.hotovo { opacity: .5; } .ukol.hotovo .co { text-decoration: line-through; }
-  .tata { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 7px; border-radius: 8px; background: #1d1d1b; color: #fff; margin-left: 6px; vertical-align: 1px; }
-  .stavy { margin: 8px 0 2px; }
-  .stav { display: flex; gap: 8px; align-items: baseline; font-size: 14px; padding: 4px 0; border-top: 1px solid #eeeee8; cursor: pointer; }
-  .stav .t { flex: 0 0 auto; width: 12px; height: 12px; border-radius: 50%; margin-top: 3px; align-self: flex-start; }
-  .stav.zelena .t { background: #3f9a2e; } .stav.oranzova .t { background: #e8890c; } .stav.cervena .t { background: #d92d20; }
-  .stav .n { flex: 1 1 auto; } .stav .k { flex: 0 0 auto; font-weight: 700; text-align: right; }
-  .stav.oranzova .k { color: #b45309; } .stav.cervena .k { color: #b3261e; } .stav.zelena .k { color: #2f6f2a; }
-  .den-plan { margin: 14px 0 0; padding-top: 6px; border-top: 2px solid var(--line); scroll-margin-top: calc(var(--panel-h) + 8px); }
-  .den-plan.je-dnes { border-top-color: var(--dnes); }
-  .den-plan h3 { font-size: 15px; margin: 0; text-transform: capitalize; }
-  .pozn-plan { font-size: 13px; color: var(--muted); margin: 10px 0; }
   .err { color: #b3261e; }
   @media (max-width: 520px) { .panel-title { flex-basis: 100%; } }
 </style>
@@ -168,10 +121,7 @@
   <div class="panel-title">Písemky a akce</div>
   <div class="panel-actions">
     <a class="btn" href="index.html">⌂ Rozcestník</a>
-    <span class="seg"><button class="btn" id="vOsa" type="button">Osa</button><button class="btn" id="vSeznam" type="button">Seznam</button><button class="btn" id="vPlan" type="button">Plán</button></span>
-    <span class="seg" id="meritko"><button class="btn" id="mTyden" type="button">Týden</button><button class="btn" id="mMesic" type="button">Měsíc</button></span>
-    <button class="btn" id="btnUceni" type="button">Kolečka učení</button>
-    <button class="btn" id="btnDnes" type="button">Dnes</button>
+    <button class="btn" id="btnUceni" type="button">Detail</button>
   </div>
   <nav id="filtr" aria-label="Filtr předmětů"></nav>
 </div>
@@ -188,8 +138,6 @@
     <button class="sipka p" id="vpravo" type="button" aria-label="Posunout doprava">▶</button>
   </div>
   <div class="wrap">
-    <div id="nejblizsi"></div>   <!-- 12.12.2026 (Martin): pod osou nejdřív Nejbližší, pak Dnes se uč -->
-    <div id="dnes"></div>   <!-- 12.12.2026 (Martin): „Dnes se uč“ až pod osou -->
     <div class="legenda" id="legenda">
       <span><i style="background:#fff8e1;border-color:#d97706"></i>velká písemka ★</span>
       <span><i style="background:#cfeac2;border-color:#7fb069"></i>prázdniny a volno</span>
@@ -199,8 +147,7 @@
       <span>✓ = už proběhla</span>
     </div>
     <div id="detail" hidden></div>
-    <div id="seznam" hidden></div>
-    <div id="plan" hidden></div>
+
   </div>
 </main>
 
@@ -216,7 +163,7 @@ const nacti = (k, d) => { try { const v = localStorage.getItem("annschool:pisemk
 let D = null;                 // data z JSON
 let MAT = {};
 let P = null;                 // parametry plánovače (system/data/plan.json)                 // materiály z GitHubu: MAT[predmet][tema][typ] = {ver, path}
-let stav = { vypnute: nacti("vypnute", []), akce: nacti("akce", true), uceni: nacti("uceni", true), meritko: nacti("meritko", "tyden"), pohled: nacti("pohled", null), vybrana: null };
+let stav = { vypnute: nacti("vypnute", []), akce: nacti("akce", true), uceni: nacti("uceni", true), vybrana: null };
 
 // den od začátku školního roku (celé dny, bez vlivu letního času)
 const dIdx = s => { const [y, m, d] = s.split("-").map(Number); return Math.round((Date.UTC(y, m - 1, d) - D.start) / DEN_MS); };
@@ -225,7 +172,7 @@ const dnesIdx = () => { const t = new Date(); return Math.round((Date.UTC(t.getF
 const fmt = (s, dlouhe) => { const d = new Date(s + "T12:00:00"); return d.toLocaleDateString("cs-CZ", dlouhe ? { weekday: "long", day: "numeric", month: "numeric", year: "numeric" } : { weekday: "short", day: "numeric", month: "numeric" }); };
 const zaKolik = s => { const n = dIdx(s) - dnesIdx(); return n === 0 ? "dnes" : n === 1 ? "zítra" : n === -1 ? "včera" : n > 0 ? (n < 5 ? `za ${n} dny` : `za ${n} dní`) : "proběhla"; };
 const velke = s => s.charAt(0).toUpperCase() + s.slice(1);
-const pxDen = () => stav.meritko === "mesic" ? 18 : 44;
+const pxDen = () => 44;
 
 async function start() {
   try {
@@ -240,9 +187,7 @@ async function start() {
   D.akce.forEach(a => { a.do = a.do || a.od; });
   const akt = new Date(D.aktualizovano);
   $("meta").textContent = `${D.pisemky.length} písemek · údaje ze školního systému aktualizované ${akt.toLocaleDateString("cs-CZ")} v ${akt.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" })}`;
-  if (!stav.pohled) stav.pohled = window.innerWidth < 520 && window.innerHeight > window.innerWidth ? "seznam" : "osa";
-  filtr(); prepni(); kresli(true);
-  if (stav.pohled === "seznam") kresliSeznam(true);
+  filtr(); kresli(true);
   nactiMaterialy();
 }
 
@@ -274,7 +219,7 @@ function filtr() {
   a.onclick = () => { if (stav.uceni) { stav.uceni = false; stav.akce = true; } else stav.akce = !stav.akce; ulozFiltr(); };
   f.appendChild(a);
   // 12.12.2026 (Martin): přepínač plánu učení na ose (tlačítko „Kolečka učení“ v panelu) – zapnuto = kolečka s hodinami, akce se skryjí
-  const uc = $("btnUceni"); uc.classList.toggle("on", stav.uceni); uc.textContent = "Kolečka učení: " + (stav.uceni ? "zap" : "vyp");
+  const uc = $("btnUceni"); uc.classList.toggle("on", stav.uceni); uc.textContent = "Detail";
   uc.onclick = () => { stav.uceni = !stav.uceni; ulozFiltr(); };
   requestAnimationFrame(() => document.documentElement.style.setProperty("--panel-h", $("panel").offsetHeight + "px"));
 }
@@ -374,7 +319,7 @@ function kresli(naDnes) {
         kl.style.cssText = `left:${di * W + W / 2 - R}px;top:${cy - R}px;width:${2 * R}px;height:${2 * R}px;--c:${c}`;
         if (W >= 30) kl.textContent = String(Math.round(m / 60 * 100) / 100).replace(".", ",");   // hodiny (15 min = 0,25)
         kl.title = `${fmt(idxDatum(di).toISOString().slice(0, 10))}: učit se ${fmtMin(m)} na ${D.predmety[p.predmet].zkratka} – ${p.nazev}`;
-        kl.onclick = e => { e.stopPropagation(); otevriDenPlanu(di); };
+        kl.onclick = e => { e.stopPropagation(); vyber(p, true); };
         pl.appendChild(kl);
       });
     }
@@ -387,8 +332,7 @@ function kresli(naDnes) {
   }
   if (naDnes) skocNaDnes(false);
   else osa.scrollLeft = stredDen * W - osa.clientWidth / 2;
-  kresliSeznam(false);
-  nejblizsi(); mesicVlevo(); kresliPlan();
+  mesicVlevo();
 }
 // název měsíce u levého okraje osy (aby byl vidět, i když začátek měsíce je mimo obrazovku)
 function mesicVlevo() {
@@ -399,19 +343,6 @@ function skocNaDnes(plynule) {
   const osa = $("osa"), W = pxDen();
   const i = Math.min(Math.max(dnesIdx(), 0), D.dni - 1);
   osa.scrollTo({ left: i * W - osa.clientWidth * 0.25, behavior: plynule ? "smooth" : "auto" });
-}
-
-// ---------- nejbližší písemka ----------
-function nejblizsi() {
-  const p = D.pisemky.filter(vidim).find(p => dIdx(p.datum) >= dnesIdx());
-  const el = $("nejblizsi");
-  if (!p) { el.innerHTML = ""; return; }
-  el.style.setProperty("--c", D.predmety[p.predmet].barva);
-  el.innerHTML = `Nejbližší: <b></b> – <span class="n"></span> · <span class="k"></span>`;
-  el.querySelector("b").textContent = D.predmety[p.predmet].nazev;
-  el.querySelector(".n").textContent = p.nazev + (p.velka ? " (velká)" : "");
-  el.querySelector(".k").textContent = fmt(p.datum) + " (" + zaKolik(p.datum) + ")";
-  el.onclick = () => vyber(p, true);
 }
 
 // ---------- detail a materiály ----------
@@ -485,49 +416,10 @@ async function nactiMaterialy() {
   if (stav.vybrana) vyber(stav.vybrana, false);
 }
 
-// ---------- seznam ----------
-function kresliSeznam(naDnes) {
-  const s = $("seznam"); s.innerHTML = "";
-  const dnes = dnesIdx();
-  const polozky = [
-    ...D.pisemky.filter(vidim).map(p => ({ t: "p", od: p.datum, p })),
-    ...(stav.akce ? D.akce.map(a => ({ t: "a", od: a.od, a })) : [])
-  ].sort((x, y) => x.od.localeCompare(y.od) || (x.t === "a" ? -1 : 1));
-  let mes = "", dnesVlozeno = false;
-  polozky.forEach(it => {
-    const i = dIdx(it.od);
-    if (!dnesVlozeno && i >= dnes) { const l = document.createElement("div"); l.className = "linka-dnes"; l.id = "seznamDnes"; l.textContent = "dnes " + new Date().toLocaleDateString("cs-CZ"); s.appendChild(l); dnesVlozeno = true; }
-    const m = idxDatum(i).toLocaleDateString("cs-CZ", { month: "long", year: "numeric", timeZone: "UTC" });
-    if (m !== mes) { const h = document.createElement("div"); h.className = "mes-nadpis"; h.textContent = m; s.appendChild(h); mes = m; }
-    const r = document.createElement("div");
-    const dt = new Date(it.od + "T12:00:00");
-    r.innerHTML = `<div class="d"><b></b><span></span></div><div class="o"></div>`;
-    r.querySelector(".d b").textContent = dt.getDate() + ". " + (dt.getMonth() + 1) + ".";
-    r.querySelector(".d span").textContent = dt.toLocaleDateString("cs-CZ", { weekday: "short" });
-    if (it.t === "p") {
-      const p = it.p;
-      r.className = "radek" + (i < dnes ? " probehla" : "") + (p.velka ? " velka" : "");
-      r.style.setProperty("--c", D.predmety[p.predmet].barva);
-      r.querySelector(".o").innerHTML = `<div class="zk"></div><div class="n"></div>`;
-      r.querySelector(".zk").textContent = D.predmety[p.predmet].nazev;
-      r.querySelector(".n").textContent = p.nazev;
-      r.onclick = () => vyber(p, true);
-    } else {
-      const a = it.a;
-      r.className = "radek akce-r " + a.druh + (dIdx(a.do) < dnes ? " probehla" : "");
-      r.style.setProperty("--c", { volno: "#7fb069", vylet: "#7aa2e3", skola: "#d9a400", trida: "#b28be0" }[a.druh]);
-      r.querySelector(".o").textContent = a.nazev + (a.do !== a.od ? ` (do ${new Date(a.do + "T12:00:00").toLocaleDateString("cs-CZ")})` : "");
-    }
-    s.appendChild(r);
-  });
-  if (!dnesVlozeno) { const l = document.createElement("div"); l.className = "linka-dnes"; l.id = "seznamDnes"; l.textContent = "dnes"; s.appendChild(l); }
-  if (naDnes) { const l = $("seznamDnes"); if (l) window.scrollTo({ top: l.getBoundingClientRect().top + window.scrollY - $("panel").offsetHeight - 70, behavior: "smooth" }); }
-}
-
 // ---------- plán učení (12.12.2026, Martin) ----------
 // Kapacita dne: školní den = min(limit, okno od konce školy + 3 h do večerky), večerka = začátek školy další den − 1 h 45 − 8 h.
 // Volný den (víkend, prázdniny, volno) = limit volného dne. Dny v plan.json → bezUceni = 0.
-// Písemka: hodiny podle druhu, učí se nejpozději předposlední den; poslední večer jen zopakování.
+// Písemka: hodiny podle druhu, učí se nejpozději předposlední den; poslední večer před písemkou je volný. Pátky bez učení.
 // Doučení slabého tématu: před písemkou, která na něj navazuje (o 3 dny dřív), nebo do data „do“.
 // Stav: zpětné rozvržení (co nejpozději, nejdřív písemky s pozdějším termínem) dá nejzazší začátek → zelená / oranžová (začni dnes) / červená (nevychází).
 // Doporučený plán: každý den nejdřív to, co vyžaduje zpětné rozvržení, zbytek kapacity rovnoměrně rozloženo (ne na poslední chvíli).
@@ -554,23 +446,22 @@ function kapacita(i) {
   const spat = zitra == null ? null : zitra - par.vstavaniPredSkolouMin - par.spanekMin + 24 * 60;  // večerka (min od půlnoci dne i)
   const tata = volnyDen(i) || zitra === hm("07:15");
   if (bez) return { cap: 0, tata: false, duvod: bez.duvod };
+  if (idxDatum(i).getUTCDay() === 5) return { cap: 0, tata: false, duvod: "pátek" };   // 12.12.2026 (Martin): v pátek se neučí
   if (volnyDen(i)) return { cap: par.maxVolnyDenMin, tata, spat, volny: true };
   const dt = idxDatum(i), r = P.rozvrh[dt.getUTCDay()];
   const od = hm(r.do) + par.poSkolePauzaMin;
   const okno = (spat == null ? 24 * 60 : spat) - od;
   return { cap: Math.max(0, Math.min(par.maxSkolniDenMin, okno)), tata, od, spat };
 }
-function hotovoZaznamy() { return nacti("hotovo", []); }
 function ukolyPlanu(dnes) {
-  const par = P.parametry, hot = hotovoZaznamy();
-  const hotovoPred = id => hot.filter(h => h.id === id && h.d < dnes).reduce((s, h) => s + h.min, 0);
+  const par = P.parametry;
   const U = [];
   D.pisemky.forEach(p => {
     const i = dIdx(p.datum); if (i < dnes) return;
     const id = "p:" + p.datum + ":" + p.predmet;
     const hod = P.pisemkyHodiny[p.datum + "/" + p.predmet] ?? (p.velka ? par.velkaHodin : par.malaHodin);
     U.push({ id, typ: "pisemka", p, predmet: p.predmet, nazev: p.nazev, temata: p.temata, celkem: hod * 60,
-      zbyva: Math.max(0, hod * 60 - hotovoPred(id)), posledni: i - 2, datum: i, velka: !!p.velka });
+      zbyva: hod * 60, posledni: i - 2, datum: i, velka: !!p.velka });
   });
   P.douceni.forEach(x => {
     let posledni;
@@ -578,9 +469,9 @@ function ukolyPlanu(dnes) {
     else posledni = dIdx(x.do);
     const id = "d:" + x.id;
     U.push({ id, typ: "douceni", predmet: x.predmet, nazev: x.nazev, temata: x.temata, celkem: x.hodiny * 60,
-      zbyva: Math.max(0, x.hodiny * 60 - hotovoPred(id)), posledni, datum: x.pro ? dIdx(x.pro.slice(0, 10)) : posledni + 1 });
+      zbyva: x.hodiny * 60, posledni, datum: x.pro ? dIdx(x.pro.slice(0, 10)) : posledni + 1 });
   });
-  return U.filter(u => u.zbyva > 0 || hot.some(h => h.id === u.id && h.d === dnes));
+  return U;
 }
 function naplanuj() {
   const par = P.parametry, K = par.krokMin, dnes = dnesIdx();
@@ -589,12 +480,6 @@ function naplanuj() {
   const dny = [];
   for (let i = dnes; i <= konec; i++) { const k = kapacita(i); dny.push({ i, ...k, volno: k.cap, polozky: [] }); }
   const den = i => dny[i - dnes];
-  // zopakování večer před písemkou
-  U.filter(u => u.typ === "pisemka").forEach(u => {
-    const d = den(u.datum - 1); if (!d) return;
-    const m = Math.min(par.zopakovaniMin, Math.max(d.volno, 0));
-    d.polozky.push({ id: u.id + ":zop", u, min: par.zopakovaniMin, zopakovani: true }); d.volno -= m;
-  });
   // 1) zpětné rozvržení: nejzazší začátek a proveditelnost
   const alap = {}; const volnoA = dny.map(d => Math.max(0, d.volno));
   [...U].sort((a, b) => b.posledni - a.posledni).forEach(u => {
@@ -618,18 +503,22 @@ function naplanuj() {
   [...U].filter(u => u.zbyva > 0).sort((a, b) => a.posledni - b.posledni || b.zbyva - a.zbyva).forEach(u => {
     const konecU = Math.min(u.posledni, konec);
     if (konecU < dnes) return;
-    // doporučený začátek: doučení hned, malá písemka týden předem, velká 3 týdny předem (vždy aspoň 3 dny před nejzazším začátkem)
-    const zac = u.typ === "douceni" ? dnes : Math.max(dnes, Math.min(u.zacatek - 3, u.posledni - (u.velka ? 20 : 6)));
+    // 12.12.2026 (Martin): největší motivace je před písemkou → malá písemka nejvýš 4 dny předem, velká 9 dní předem
+    // (vždy aspoň 2 dny před nejzazším začátkem); doučení k písemce těsně před učením na ni, doučení bez písemky hned
+    const ref = u.typ === "douceni" ? P.douceni.find(q => "d:" + q.id === u.id) : null;
+    const zac = ref && !ref.pro ? dnes : Math.max(dnes, Math.min(u.zacatek - 2, u.posledni - (u.velka || ref ? 9 : 4)));
     const n = Math.max(1, Math.round(u.zbyva / BLOK));
     const velikosti = []; let zbyva = u.zbyva;
     for (let k = n; k >= 1; k--) { const m = k === 1 ? zbyva : Math.round(zbyva / k / K) * K; velikosti.push(m); zbyva -= m; }
     const L = konecU - zac;
     velikosti.forEach((m, k) => {
       // doučení co nejdřív (bloky po 3 dnech, ať je hotové před učením na písemku), učení na písemku rovnoměrně až do posledního dne
-      const cil = u.typ === "douceni" ? zac + Math.min(L, k * 3) : n === 1 ? zac + Math.round(L / 2) : zac + Math.round(k * L / (n - 1));
-      const lze = i => den(i) && den(i).volno >= m && !(naDni[i] && naDni[i][u.id]);
+      const cil = ref ? zac + Math.min(L, k * 3) : n === 1 ? zac + Math.round(L / 2) : zac + Math.round(k * L / (n - 1));
+      const stejnyPredmet = i => Object.keys(naDni[i] || {}).some(id => (U.find(x => x.id === id) || {}).predmet === u.predmet);
+      let lze = i => den(i) && den(i).volno >= m && !(naDni[i] && naDni[i][u.id]) && !stejnyPredmet(i);   // radši ne dva bloky téhož předmětu v jeden den
       // hledej den nejblíž cíli; technický předmět radši v den, kdy je táta (do ±1 dne)
       let vyber = null;
+      for (let pruchod = 0; pruchod < 2 && vyber == null; pruchod++, lze = i => den(i) && den(i).volno >= m && !(naDni[i] && naDni[i][u.id]))
       for (let o = 0; o <= L + 1 && vyber == null; o++) {
         const kand = [cil - o, cil + o].filter((i, x, a) => a.indexOf(i) === x && i >= zac && i <= konecU && lze(i));
         if (kand.length) {
@@ -649,102 +538,11 @@ function naplanuj() {
   });
   dny.forEach(d => {
     Object.entries(naDni[d.i] || {}).forEach(([id, m]) => d.polozky.push({ id, u: U.find(u => u.id === id), min: m }));
-    d.polozky.sort((a, b) => (a.zopakovani ? 1 : 0) - (b.zopakovani ? 1 : 0) || a.u.posledni - b.u.posledni);
+    d.polozky.sort((a, b) => a.u.posledni - b.u.posledni);
   });
   return { dny, U, dnes };
 }
-function textUkolu(pol) {
-  const u = pol.u, pr = D.predmety[u.predmet];
-  if (pol.zopakovani) return `${pr.zkratka} · zopakovat na zítřejší písemku: ${u.nazev}`;
-  return u.typ === "pisemka" ? `${pr.nazev} · ${u.velka ? "velká " : ""}písemka ${fmt(idxDatum(u.datum).toISOString().slice(0, 10))}: ${u.nazev}` : `${pr.nazev} · ${u.nazev}`;
-}
-function radekUkolu(pol, d, sCheck) {
-  const u = pol.u, el = document.createElement("div"), c = D.predmety[u.predmet].barva;
-  const hot = hotovoZaznamy(), je = hot.some(h => h.d === d.i && h.id === pol.id);
-  el.className = "ukol" + (je ? " hotovo" : ""); el.style.setProperty("--c", c);
-  el.innerHTML = (sCheck ? '<input type="checkbox" aria-label="Hotovo">' : "") + '<span class="min"></span><span class="co"></span>';
-  el.querySelector(".min").textContent = fmtMin(pol.min);
-  const co = el.querySelector(".co"); co.textContent = textUkolu(pol);
-  if (d.tata && P.parametry.technicke.includes(u.predmet) && !pol.zopakovani) { const t = document.createElement("span"); t.className = "tata"; t.textContent = "s tátou"; co.appendChild(t); }
-  co.onclick = () => vyber({ datum: u.p ? u.p.datum : idxDatum(u.datum).toISOString().slice(0, 10), predmet: u.predmet, nazev: u.nazev, temata: u.temata, velka: u.velka, douceni: u.typ === "douceni" }, true);
-  if (sCheck) {
-    const ch = el.querySelector("input"); ch.checked = je;
-    ch.onchange = () => {
-      let h = hotovoZaznamy().filter(x => !(x.d === d.i && x.id === pol.id));
-      if (ch.checked) h.push({ d: d.i, id: pol.id, min: pol.zopakovani ? 0 : pol.min });
-      uloz("hotovo", h);
-      if (window.Sledovani && Sledovani.udalost) Sledovani.udalost("plan_hotovo", u.predmet, { ukol: pol.id, min: pol.min, hotovo: ch.checked, den: idxDatum(d.i).toISOString().slice(0, 10) });
-      el.classList.toggle("hotovo", ch.checked);
-    };
-  }
-  return el;
-}
-function stavRadek(u) {
-  const el = document.createElement("div"); el.className = "stav " + u.stav;
-  el.innerHTML = '<span class="t"></span><span class="n"></span><span class="k"></span>';
-  const pr = D.predmety[u.predmet];
-  el.querySelector(".n").textContent = (u.typ === "pisemka" ? `${pr.zkratka} ${fmt(idxDatum(u.datum).toISOString().slice(0, 10))} – ${u.nazev}` : `${pr.zkratka} – ${u.nazev}`) + ` (${fmtMin(u.celkem)}, zbývá ${fmtMin(u.zbyva)})`;
-  el.querySelector(".k").textContent = u.stav === "cervena" ? `nevychází – chybí ${fmtMin(u.chybi)}` : u.stav === "oranzova" ? "začni dnes" : "začni nejpozději " + fmt(idxDatum(u.zacatek).toISOString().slice(0, 10));
-  el.onclick = () => vyber({ datum: idxDatum(u.datum).toISOString().slice(0, 10), predmet: u.predmet, nazev: u.nazev, temata: u.temata, velka: u.velka, douceni: u.typ === "douceni" }, true);
-  return el;
-}
-function otevriDenPlanu(di) {
-  stav.denPlanu = di; stav.pohled = "plan"; uloz("pohled", "plan"); prepni(); kresliPlan();
-  const el = $("den-" + di);
-  if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("zvyraznit"); setTimeout(() => el.classList.remove("zvyraznit"), 1800); }
-}
-function kresliPlan() {
-  if (!P) { $("dnes").innerHTML = ""; return; }
-  const { dny, U, dnes } = naplanuj();
-  // box Dnes
-  const box = $("dnes"); box.innerHTML = "";
-  const d0 = dny[0];
-  const h = document.createElement("h2"); h.textContent = "Dnes se uč"; box.appendChild(h);
-  const lim = document.createElement("div"); lim.className = "lim";
-  lim.textContent = d0.cap === 0 ? `Dnes bez učení${d0.duvod ? " (" + d0.duvod + ")" : ""}.` :
-    `Nejvýš ${fmtMin(d0.cap)}` + (d0.od ? ` · učení od ${fmtCas(d0.od)}` : "") + (d0.spat ? ` · spát nejpozději ve ${fmtCas(d0.spat % 1440)}` : "") + (d0.tata ? " · táta může pomoct" : "");
-  box.appendChild(lim);
-  if (!d0.polozky.length && d0.cap) { const p = document.createElement("div"); p.className = "pozn-plan"; p.textContent = "Na dnešek nic naplánované – máš volno."; box.appendChild(p); }
-  d0.polozky.forEach(pol => box.appendChild(radekUkolu(pol, d0, true)));
-  const varov = U.filter(u => u.stav !== "zelena").sort((a, b) => a.datum - b.datum);
-  if (varov.length) { const s = document.createElement("div"); s.className = "stavy"; varov.forEach(u => s.appendChild(stavRadek(u))); box.appendChild(s); }
-  // pohled Plán
-  const pl = $("plan"); pl.innerHTML = "";
-  const h2 = document.createElement("h2"); h2.textContent = "Kdy začít"; pl.appendChild(h2);
-  const s = document.createElement("div"); s.className = "stavy";
-  [...U].sort((a, b) => a.datum - b.datum).forEach(u => s.appendChild(stavRadek(u))); pl.appendChild(s);
-  const h3 = document.createElement("h2"); h3.textContent = "Plán na další 3 týdny"; h3.style.marginTop = "18px"; pl.appendChild(h3);
-  dny.slice(0, Math.max(21, (stav.denPlanu || 0) - dnes + 1)).forEach(d => {
-    const b = document.createElement("div"); b.className = "den-plan" + (d.i === dnes ? " je-dnes" : ""); b.id = "den-" + d.i;
-    const t = document.createElement("h3"); t.textContent = idxDatum(d.i).toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" }) + (d.i === dnes ? " – dnes" : "");
-    b.appendChild(t);
-    const l = document.createElement("div"); l.className = "lim";
-    const soucet = d.polozky.reduce((s, p) => s + p.min, 0);
-    l.textContent = d.cap === 0 ? `bez učení${d.duvod ? " (" + d.duvod + ")" : ""}` : `naplánováno ${fmtMin(soucet)} z nejvýš ${fmtMin(d.cap)}${d.tata ? " · táta může pomoct" : ""}`;
-    b.appendChild(l);
-    d.polozky.forEach(pol => b.appendChild(radekUkolu(pol, d, d.i === dnes)));
-    pl.appendChild(b);
-  });
-  const pz = document.createElement("div"); pz.className = "pozn-plan";
-  pz.textContent = "Plán se každý den přepočítá. Odškrtni, co jsi dnes udělala – co neodškrtneš, plán přesune na další dny. Poslední večer před písemkou je jen na krátké zopakování.";
-  pl.appendChild(pz);
-}
-
 // ---------- ovládání ----------
-function prepni() {
-  const osa = stav.pohled === "osa";
-  $("osaObal").hidden = !osa; $("seznam").hidden = stav.pohled !== "seznam"; $("plan").hidden = stav.pohled !== "plan";
-  $("vPlan").classList.toggle("on", stav.pohled === "plan"); $("meritko").style.display = osa ? "" : "none";
-  $("vOsa").classList.toggle("on", osa); $("vSeznam").classList.toggle("on", stav.pohled === "seznam");
-  $("mTyden").classList.toggle("on", stav.meritko === "tyden"); $("mMesic").classList.toggle("on", stav.meritko === "mesic");
-  $("legenda").style.display = osa ? "" : "none";
-}
-$("vOsa").onclick = () => { stav.pohled = "osa"; uloz("pohled", "osa"); prepni(); skocNaDnes(false); };
-$("vPlan").onclick = () => { stav.pohled = "plan"; uloz("pohled", "plan"); prepni(); kresliPlan(); window.scrollTo({ top: 0 }); };
-$("vSeznam").onclick = () => { stav.pohled = "seznam"; uloz("pohled", "seznam"); prepni(); kresliSeznam(true); };
-$("mTyden").onclick = () => { stav.meritko = "tyden"; uloz("meritko", "tyden"); prepni(); kresli(false); };
-$("mMesic").onclick = () => { stav.meritko = "mesic"; uloz("meritko", "mesic"); prepni(); kresli(false); };
-$("btnDnes").onclick = () => stav.pohled === "osa" ? skocNaDnes(true) : kresliSeznam(true);
 $("vlevo").onclick = () => $("osa").scrollBy({ left: -$("osa").clientWidth * 0.8, behavior: "smooth" });
 $("vpravo").onclick = () => $("osa").scrollBy({ left: $("osa").clientWidth * 0.8, behavior: "smooth" });
 $("osa").addEventListener("scroll", () => { if (D) mesicVlevo(); }, { passive: true });
