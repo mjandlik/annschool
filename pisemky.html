@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="Ann School">
+<title>Písemky a akce – Ann School</title>
+<link rel="icon" type="image/svg+xml" href="system/img/cat.svg">
+<link rel="apple-touch-icon" href="system/img/apple-touch-icon.png">
+<script src="system/lib/zaznam.js"></script>
+<script src="system/lib/sledovani.js" data-typ="pisemky"></script>
+<!--
+  PÍSEMKY A AKCE – časová osa (pisemky.html, stálá adresa, proto bez _vXX; historie je v gitu). Vznik 12.12.2026 (Martin).
+  Data: system/data/pisemky.json (písemky a školní akce z Edookitu, prázdniny podle MŠMT). Bez známek, jmen učitelů a spolužáků –
+  repozitář je veřejný. Pole „aktualizovano“ v JSON je registr poslední aktualizace (kdy a za jakých podmínek se
+  aktualizuje, říkají pravidla projektu). Stránka sama nic nestahuje z Edookitu.
+  - Osa: posouvá se prstem / kolečkem doprava a doleva, šipky ◀ ▶, „Dnes“ skočí na dnešek (červená čára).
+  - Měřítko Týden / Měsíc, zobrazení Osa / Seznam (seznam se hodí na úzký telefon na výšku).
+  - Filtr předmětů (čipy nahoře) a akcí; volba se pamatuje v prohlížeči.
+  - Klepnutí na písemku ukáže detail a odkazy na materiály k tématu (nejvyšší verze ze složky předmětu, jako rozcestník).
+-->
+<style>
+  :root { --bg: #fafaf7; --paper: #fff; --text: #1d1d1b; --muted: #6b6b66; --line: #dcdcd5; --accent: #2b5cab;
+    --panel-h: 48px; --den: 44px; --dnes: #d92d20; --volno: #e7f5e1; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #panel { position: fixed; top: 0; left: 0; right: 0; z-index: 30; padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top));
+    background: rgba(255,255,255,.97); border-bottom: 1px solid var(--line); display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+  .panel-title { flex: 1 1 0; min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .panel-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btn { font: inherit; font-size: 14px; padding: 5px 10px; border-radius: 8px; border: 2px solid var(--accent); background: var(--paper);
+    color: var(--accent); cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .btn.on { background: var(--accent); color: #fff; }
+  .seg { display: inline-flex; }
+  .seg .btn { border-radius: 0; }
+  .seg .btn:first-child { border-radius: 8px 0 0 8px; }
+  .seg .btn:last-child { border-radius: 0 8px 8px 0; margin-left: -2px; }
+  #filtr { flex: 1 1 100%; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 1px 0 2px; }
+  #filtr::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; font: inherit; font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 2px solid var(--c, var(--line));
+    background: var(--paper); color: var(--c, var(--text)); cursor: pointer; white-space: nowrap; }
+  .chip.on { background: var(--c, var(--accent)); color: #fff; }
+  .chip.vse { --c: #1d1d1b; }
+  main { padding: calc(var(--panel-h) + 10px) 0 40px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 14px; }
+  h1 { font-size: 21px; margin: 4px 0 2px; }
+  .meta { color: var(--muted); font-size: 13px; }
+  #nejblizsi { margin: 10px 0 6px; padding: 8px 12px; background: var(--paper); border: 2px solid var(--line); border-left: 6px solid var(--c, var(--accent));
+    border-radius: 10px; font-size: 15px; cursor: pointer; }
+  #nejblizsi:empty { display: none; }
+  #nejblizsi b { color: var(--c, var(--accent)); }
+  /* ----- osa ----- */
+  .osa-obal { position: relative; margin-top: 8px; }
+  #osa { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--paper); scrollbar-width: thin; }
+  #platno { position: relative; }
+  #mesicVlevo { position: absolute; top: 1px; left: 0; z-index: 5; padding: 3px 8px; font-size: 13px; font-weight: 700;
+    background: rgba(255,255,255,.95); border-right: 2px solid #8d8d86; pointer-events: none; }
+  .sipka { position: absolute; top: 50%; transform: translateY(-50%); z-index: 6; width: 38px; height: 54px; border: 0; border-radius: 10px;
+    background: rgba(29,29,27,.55); color: #fff; font-size: 20px; cursor: pointer; }
+  .sipka.l { left: 6px; } .sipka.p { right: 6px; }
+  .mesic { position: absolute; top: 0; height: 24px; padding: 3px 6px; font-size: 13px; font-weight: 700; color: var(--text);
+    border-left: 2px solid #8d8d86; white-space: nowrap; overflow: hidden; }
+  .den { position: absolute; top: 24px; height: 22px; font-size: 11px; color: var(--muted); text-align: center; border-left: 1px solid #eeeee8; }
+  .den.po { border-left-color: #c8c8c0; }
+  .den.vik { color: #b0b0a8; }
+  .sloupec { position: absolute; top: 46px; bottom: 0; }
+  .sloupec.vik { background: #f4f4ef; }
+  .sloupec.volno { background: var(--volno); }
+  .tyden { position: absolute; top: 46px; bottom: 0; border-left: 1px solid #e6e6df; }
+  .dnes { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--dnes); z-index: 4; pointer-events: none; }
+  .dnes span { position: absolute; top: 2px; left: 5px; background: var(--dnes); color: #fff; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 8px; white-space: nowrap; }
+  .akce { position: absolute; height: 24px; padding: 2px 7px; border-radius: 6px; font-size: 12px; line-height: 20px; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; border: 1px solid; z-index: 2; }
+  .akce.volno { background: #cfeac2; border-color: #7fb069; color: #24561a; }
+  .akce.vylet { background: #e0ecff; border-color: #7aa2e3; color: #1d3f7a; }
+  .akce.skola { background: #fff1c7; border-color: #d9a400; color: #6b4b00; }
+  .akce.trida { background: #f3e5ff; border-color: #b28be0; color: #53287f; }
+  .karta { position: absolute; z-index: 3; padding: 5px 8px 6px; border-radius: 8px; background: var(--paper); border: 2px solid var(--c);
+    border-left-width: 6px; font-size: 13px; line-height: 1.25; cursor: pointer; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .karta::before { content: ""; position: absolute; left: -8px; top: -2px; width: 0; }
+  .karta .h { display: flex; gap: 6px; align-items: baseline; white-space: nowrap; }
+  .karta .zk { font-weight: 800; color: var(--c); }
+  .karta .dt { color: var(--muted); font-size: 12px; }
+  .karta .t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .karta.velka { background: #fff8e1; }
+  .karta.velka .zk::after { content: " ★"; color: #d97706; }
+  .karta.probehla { opacity: .55; }
+  .karta.probehla .dt::after { content: " ✓"; }
+  .karta.vybrana { outline: 3px solid var(--text); outline-offset: 1px; opacity: 1; }
+  .znacka { position: absolute; z-index: 2; width: 2px; background: var(--c); opacity: .5; }
+  .legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+  .legenda i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; border: 1px solid; vertical-align: -1px; margin-right: 4px; }
+  /* ----- detail ----- */
+  #detail { margin: 12px 0; padding: 10px 14px 12px; background: var(--paper); border: 2px solid var(--c, var(--line)); border-radius: 10px; }
+  #detail[hidden] { display: none; }
+  #detail h2 { font-size: 18px; margin: 0 0 2px; color: var(--c, var(--text)); }
+  #detail .kdy { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  #detail .tema { font-weight: 700; font-size: 15px; margin: 8px 0 4px; }
+  #detail .odkazy { display: flex; flex-wrap: wrap; gap: 6px; }
+  .item { font-size: 14px; padding: 4px 10px; border-radius: 8px; border: 2px solid var(--c, var(--accent)); color: var(--c, var(--accent));
+    text-decoration: none; background: var(--paper); white-space: nowrap; }
+  .item.test { background: var(--c, var(--accent)); color: #fff; }
+  .item .v { opacity: .7; font-size: 12px; margin-left: 3px; }
+  .pozn { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .zavrit { float: right; font: inherit; font-size: 14px; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 0 4px 10px; }
+  /* ----- seznam ----- */
+  #seznam { margin-top: 8px; }
+  #seznam[hidden], .osa-obal[hidden] { display: none; }
+  .mes-nadpis { font-size: 15px; font-weight: 800; margin: 18px 0 6px; padding-bottom: 3px; border-bottom: 2px solid var(--line); text-transform: capitalize; }
+  .radek { display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; margin: 4px 0; background: var(--paper); border-radius: 8px;
+    border: 1px solid var(--line); border-left: 6px solid var(--c, var(--line)); cursor: pointer; }
+  .radek .d { flex: 0 0 4.6em; font-size: 13px; color: var(--muted); line-height: 1.3; }
+  .radek .d b { display: block; font-size: 15px; color: var(--text); }
+  .radek .o { flex: 1 1 auto; min-width: 0; }
+  .radek .o .zk { font-weight: 800; color: var(--c); font-size: 13px; }
+  .radek.probehla { opacity: .55; }
+  .radek.akce-r { cursor: default; font-size: 14px; background: #f7f7f2; }
+  .radek.akce-r.volno { background: var(--volno); }
+  .radek.velka { background: #fff8e1; }
+  .radek.velka .zk::after { content: " ★ velká"; color: #d97706; }
+  .linka-dnes { display: flex; align-items: center; gap: 8px; color: var(--dnes); font-weight: 800; font-size: 13px; margin: 10px 0; }
+  .linka-dnes::before, .linka-dnes::after { content: ""; flex: 1; height: 3px; background: var(--dnes); }
+  .err { color: #b3261e; }
+  @media (max-width: 520px) { .panel-title { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div id="panel">
+  <div class="panel-title">Písemky a akce</div>
+  <div class="panel-actions">
+    <a class="btn" href="index.html">⌂ Rozcestník</a>
+    <span class="seg"><button class="btn" id="vOsa" type="button">Osa</button><button class="btn" id="vSeznam" type="button">Seznam</button></span>
+    <span class="seg" id="meritko"><button class="btn" id="mTyden" type="button">Týden</button><button class="btn" id="mMesic" type="button">Měsíc</button></span>
+    <button class="btn" id="btnDnes" type="button">Dnes</button>
+  </div>
+  <nav id="filtr" aria-label="Filtr předmětů"></nav>
+</div>
+
+<main>
+  <div class="wrap">
+    <h1>Písemky a školní akce</h1>
+    <div class="meta" id="meta">Načítám…</div>
+    <div id="nejblizsi"></div>
+  </div>
+  <div class="osa-obal" id="osaObal">
+    <div id="osa"><div id="platno"></div></div>
+    <div id="mesicVlevo"></div>
+    <button class="sipka l" id="vlevo" type="button" aria-label="Posunout doleva">◀</button>
+    <button class="sipka p" id="vpravo" type="button" aria-label="Posunout doprava">▶</button>
+  </div>
+  <div class="wrap">
+    <div class="legenda" id="legenda">
+      <span><i style="background:#fff8e1;border-color:#d97706"></i>velká písemka ★</span>
+      <span><i style="background:#cfeac2;border-color:#7fb069"></i>prázdniny a volno</span>
+      <span><i style="background:#e0ecff;border-color:#7aa2e3"></i>výlety, exkurze, lyžák</span>
+      <span><i style="background:#fff1c7;border-color:#d9a400"></i>vysvědčení, schůzky</span>
+      <span><i style="background:#f3e5ff;border-color:#b28be0"></i>akce třídy</span>
+      <span>✓ = už proběhla</span>
+    </div>
+    <div id="detail" hidden></div>
+    <div id="seznam" hidden></div>
+  </div>
+</main>
+
+<script>
+const REPO = "mjandlik/annschool";
+const DRUHY = { volno: "Volno", vylet: "Výlet / exkurze", skola: "Škola", trida: "Akce třídy" };
+const $ = id => document.getElementById(id);
+const DEN_MS = 864e5;
+const uloz = (k, v) => { try { localStorage.setItem("annschool:pisemky:" + k, JSON.stringify(v)); } catch (e) {} };
+const nacti = (k, d) => { try { const v = localStorage.getItem("annschool:pisemky:" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+
+let D = null;                 // data z JSON
+let MAT = {};                 // materiály z GitHubu: MAT[predmet][tema][typ] = {ver, path}
+let stav = { vypnute: nacti("vypnute", []), akce: nacti("akce", true), meritko: nacti("meritko", "tyden"), pohled: nacti("pohled", null), vybrana: null };
+
+// den od začátku školního roku (celé dny, bez vlivu letního času)
+const dIdx = s => { const [y, m, d] = s.split("-").map(Number); return Math.round((Date.UTC(y, m - 1, d) - D.start) / DEN_MS); };
+const idxDatum = i => new Date(D.start + i * DEN_MS);
+const dnesIdx = () => { const t = new Date(); return Math.round((Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) - D.start) / DEN_MS); };
+const fmt = (s, dlouhe) => { const d = new Date(s + "T12:00:00"); return d.toLocaleDateString("cs-CZ", dlouhe ? { weekday: "long", day: "numeric", month: "numeric", year: "numeric" } : { weekday: "short", day: "numeric", month: "numeric" }); };
+const zaKolik = s => { const n = dIdx(s) - dnesIdx(); return n === 0 ? "dnes" : n === 1 ? "zítra" : n === -1 ? "včera" : n > 0 ? (n < 5 ? `za ${n} dny` : `za ${n} dní`) : "proběhla"; };
+const velke = s => s.charAt(0).toUpperCase() + s.slice(1);
+const pxDen = () => stav.meritko === "mesic" ? 18 : 44;
+
+async function start() {
+  try {
+    const r = await fetch("system/data/pisemky.json", { cache: "no-store" });
+    if (!r.ok) throw new Error("server odpověděl " + r.status);
+    D = await r.json();
+  } catch (e) { $("meta").innerHTML = `<span class="err">Data se nepodařilo načíst (${e.message}). Zkus to za chvíli.</span>`; return; }
+  const [y, m, d] = D.skolniRok.od.split("-").map(Number); D.start = Date.UTC(y, m - 1, d);
+  D.dni = dIdx(D.skolniRok.do) + 1;
+  D.pisemky.sort((a, b) => a.datum.localeCompare(b.datum));
+  D.akce.forEach(a => { a.do = a.do || a.od; });
+  const akt = new Date(D.aktualizovano);
+  $("meta").textContent = `${D.pisemky.length} písemek · údaje ze školního systému aktualizované ${akt.toLocaleDateString("cs-CZ")} v ${akt.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" })}`;
+  if (!stav.pohled) stav.pohled = window.innerWidth < 520 && window.innerHeight > window.innerWidth ? "seznam" : "osa";
+  filtr(); prepni(); kresli(true);
+  if (stav.pohled === "seznam") kresliSeznam(true);
+  nactiMaterialy();
+}
+
+// ---------- filtr předmětů ----------
+function filtr() {
+  const f = $("filtr"); f.innerHTML = "";
+  const pouzite = [...new Set(D.pisemky.map(p => p.predmet))];
+  const poradi = Object.keys(D.predmety).filter(p => pouzite.includes(p));
+  const vse = document.createElement("button"); vse.type = "button"; vse.className = "chip vse"; vse.textContent = "Vše";
+  vse.classList.toggle("on", !stav.vypnute.length && stav.akce);
+  vse.onclick = () => { stav.vypnute = []; stav.akce = true; ulozFiltr(); };
+  f.appendChild(vse);
+  poradi.forEach(p => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.style.setProperty("--c", D.predmety[p].barva);
+    b.textContent = D.predmety[p].zkratka; b.title = D.predmety[p].nazev;
+    b.classList.toggle("on", !stav.vypnute.includes(p));
+    b.onclick = () => {
+      // první klepnutí při „Vše“ = jen tento předmět; další klepnutí přidávají / ubírají
+      if (!stav.vypnute.length) stav.vypnute = poradi.filter(x => x !== p);
+      else if (stav.vypnute.includes(p)) stav.vypnute = stav.vypnute.filter(x => x !== p);
+      else stav.vypnute.push(p);
+      if (stav.vypnute.length === poradi.length) stav.vypnute = [];
+      ulozFiltr();
+    };
+    f.appendChild(b);
+  });
+  const a = document.createElement("button"); a.type = "button"; a.className = "chip"; a.style.setProperty("--c", "#2f6f2a");
+  a.textContent = "Akce a volno"; a.classList.toggle("on", stav.akce);
+  a.onclick = () => { stav.akce = !stav.akce; ulozFiltr(); };
+  f.appendChild(a);
+  requestAnimationFrame(() => document.documentElement.style.setProperty("--panel-h", $("panel").offsetHeight + "px"));
+}
+function ulozFiltr() { uloz("vypnute", stav.vypnute); uloz("akce", stav.akce); filtr(); kresli(false); }
+const vidim = p => !stav.vypnute.includes(p.predmet);
+
+// ---------- osa ----------
+function kresli(naDnes) {
+  const osa = $("osa"), pl = $("platno");
+  const stredDen = (osa.scrollLeft + osa.clientWidth / 2) / (pl._px || pxDen());
+  const W = pxDen(); pl._px = W; pl.innerHTML = "";
+  document.documentElement.style.setProperty("--den", W + "px");
+  const sirka = D.dni * W; pl.style.width = sirka + "px";
+  const dnes = dnesIdx();
+  const volnoDny = new Set();
+  D.akce.filter(a => a.druh === "volno").forEach(a => { for (let i = dIdx(a.od); i <= dIdx(a.do); i++) volnoDny.add(i); });
+  // dny, týdny, měsíce
+  let html = "";
+  for (let i = 0; i < D.dni; i++) {
+    const dt = idxDatum(i), wd = dt.getUTCDay(), vik = wd === 0 || wd === 6;
+    if (dt.getUTCDate() === 1 || i === 0) {
+      let konec = i; while (konec < D.dni && idxDatum(konec).getUTCMonth() === dt.getUTCMonth()) konec++;
+      const nm = velke(dt.toLocaleDateString("cs-CZ", { month: "long", year: "numeric", timeZone: "UTC" }));
+      html += `<div class="mesic" style="left:${i * W}px;width:${(konec - i) * W}px">${nm}</div>`;
+    }
+    if (W >= 30 || wd === 1) html += `<div class="den${vik ? " vik" : ""}${wd === 1 ? " po" : ""}" style="left:${i * W}px;width:${W >= 30 ? W : 7 * W}px">${W >= 30 ? dt.getUTCDate() + "." : dt.getUTCDate() + ". " + (dt.getUTCMonth() + 1) + "."}</div>`;
+    if (volnoDny.has(i) && stav.akce) html += `<div class="sloupec volno" style="left:${i * W}px;width:${W}px"></div>`;
+    else if (vik) html += `<div class="sloupec vik" style="left:${i * W}px;width:${W}px"></div>`;
+    if (wd === 1) html += `<div class="tyden" style="left:${i * W}px"></div>`;
+  }
+  pl.innerHTML = html;
+  let y = 52;
+  // akce (pruhy) – rozmístění do řádků, aby se nepřekrývaly
+  if (stav.akce) {
+    const radky = [];
+    D.akce.forEach(a => {
+      const x = dIdx(a.od) * W, sp = (dIdx(a.do) - dIdx(a.od) + 1) * W;
+      const w = Math.max(sp, Math.min(260, a.nazev.length * 6.6 + 18));
+      let r = radky.findIndex(k => k <= x - 3); if (r < 0) { r = radky.length; radky.push(0); }
+      radky[r] = x + w;
+      const el = document.createElement("div"); el.className = "akce " + a.druh;
+      el.style.cssText = `left:${x}px;width:${w}px;top:${y + r * 28}px`;
+      el.textContent = a.nazev; el.title = `${a.nazev} – ${fmt(a.od)}${a.do !== a.od ? " až " + fmt(a.do) : ""}`;
+      pl.appendChild(el);
+    });
+    y += Math.max(1, radky.length) * 28 + 8;
+  }
+  // písemky (karty) – rozmístění do řádků
+  const KW = W >= 30 ? 168 : 128, KH = 58, radky = [];
+  let max = 0;
+  D.pisemky.filter(vidim).forEach(p => {
+    const i = dIdx(p.datum), x = i * W + 2;
+    let r = radky.findIndex(k => k <= x - 4); if (r < 0) { r = radky.length; radky.push(0); }
+    radky[r] = x + KW; max = Math.max(max, r);
+    const c = D.predmety[p.predmet].barva;
+    const top = y + r * (KH + 6);
+    const zn = document.createElement("div"); zn.className = "znacka";
+    zn.style.cssText = `left:${i * W + W / 2 - 1}px;top:46px;height:${top - 46}px;--c:${c}`;
+    if (W >= 30) pl.appendChild(zn);
+    const k = document.createElement("div");
+    k.className = "karta" + (p.velka ? " velka" : "") + (i < dnes ? " probehla" : "") + (stav.vybrana === p ? " vybrana" : "");
+    k.style.cssText = `left:${x}px;top:${top}px;width:${KW - 4}px;height:${KH}px;--c:${c}`;
+    k.innerHTML = `<div class="h"><span class="zk"></span><span class="dt"></span></div><div class="t"></div>`;
+    k.querySelector(".zk").textContent = D.predmety[p.predmet].zkratka;
+    k.querySelector(".dt").textContent = fmt(p.datum);
+    k.querySelector(".t").textContent = p.nazev;
+    k.title = p.nazev;
+    k.onclick = () => vyber(p, true);
+    pl.appendChild(k);
+  });
+  const vyska = y + (radky.length ? (max + 1) * (KH + 6) : 30) + 10;
+  pl.style.height = vyska + "px";
+  if (dnes >= 0 && dnes < D.dni) {
+    const l = document.createElement("div"); l.className = "dnes"; l.style.left = (dnes * W + W / 2) + "px";
+    l.innerHTML = "<span>dnes</span>"; pl.appendChild(l);
+  }
+  if (naDnes) skocNaDnes(false);
+  else osa.scrollLeft = stredDen * W - osa.clientWidth / 2;
+  kresliSeznam(false);
+  nejblizsi(); mesicVlevo();
+}
+// název měsíce u levého okraje osy (aby byl vidět, i když začátek měsíce je mimo obrazovku)
+function mesicVlevo() {
+  const i = Math.max(0, Math.min(D.dni - 1, Math.floor(($("osa").scrollLeft + 2) / pxDen())));
+  $("mesicVlevo").textContent = velke(idxDatum(i).toLocaleDateString("cs-CZ", { month: "long", year: "numeric", timeZone: "UTC" }));
+}
+function skocNaDnes(plynule) {
+  const osa = $("osa"), W = pxDen();
+  const i = Math.min(Math.max(dnesIdx(), 0), D.dni - 1);
+  osa.scrollTo({ left: i * W - osa.clientWidth * 0.25, behavior: plynule ? "smooth" : "auto" });
+}
+
+// ---------- nejbližší písemka ----------
+function nejblizsi() {
+  const p = D.pisemky.filter(vidim).find(p => dIdx(p.datum) >= dnesIdx());
+  const el = $("nejblizsi");
+  if (!p) { el.innerHTML = ""; return; }
+  el.style.setProperty("--c", D.predmety[p.predmet].barva);
+  el.innerHTML = `Nejbližší: <b></b> – <span class="n"></span> · <span class="k"></span>`;
+  el.querySelector("b").textContent = D.predmety[p.predmet].nazev;
+  el.querySelector(".n").textContent = p.nazev + (p.velka ? " (velká)" : "");
+  el.querySelector(".k").textContent = fmt(p.datum) + " (" + zaKolik(p.datum) + ")";
+  el.onclick = () => vyber(p, true);
+}
+
+// ---------- detail a materiály ----------
+function vyber(p, posun) {
+  stav.vybrana = p;
+  document.querySelectorAll(".karta.vybrana").forEach(k => k.classList.remove("vybrana"));
+  const det = $("detail"), c = D.predmety[p.predmet].barva;
+  det.hidden = false; det.style.setProperty("--c", c);
+  det.innerHTML = `<button class="zavrit" type="button">Zavřít ✕</button><h2></h2><div class="kdy"></div><div class="mat"></div>`;
+  det.querySelector("h2").textContent = D.predmety[p.predmet].nazev + " – " + p.nazev;
+  det.querySelector(".kdy").textContent = (p.velka ? "Velká písemka · " : "Písemka · ") + fmt(p.datum, true) + " · " + zaKolik(p.datum);
+  det.querySelector(".zavrit").onclick = () => { det.hidden = true; stav.vybrana = null; document.querySelectorAll(".karta.vybrana").forEach(k => k.classList.remove("vybrana")); };
+  materialyDo(det.querySelector(".mat"), p);
+  if (window.Sledovani && Sledovani.klik) Sledovani.klik("pisemka:" + p.datum + ":" + p.predmet, "Písemka " + p.nazev);
+  [...document.querySelectorAll(".karta")].filter(k => k.title === p.nazev && k.querySelector(".dt").textContent === fmt(p.datum)).forEach(k => k.classList.add("vybrana"));
+  if (posun) det.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function popisTypu(typ) {
+  const T = [["test-opravny", "Opravný test"], ["test", "Test"], ["zapisky", "Zápisky"], ["skolni-material", "Školní materiál"], ["rychlouceni", "Rychloučení"],
+    ["material", "Studijní materiál"], ["tahak", "Tahák"], ["pracovni-list", "Pracovní list"], ["simulator", "Simulátor"], ["karticky", "Kartičky"]];
+  const f = T.find(([p]) => typ === p || typ.startsWith(p + "-"));
+  if (!f) return typ.replace(/-/g, " ");
+  const zbytek = typ.slice(f[0].length).replace(/^-/, "").replace(/-/g, " ");
+  return f[1] + (zbytek ? " – " + zbytek : "");
+}
+function materialyDo(box, p) {
+  box.innerHTML = "";
+  if (!p.temata || !p.temata.length) {
+    box.innerHTML = '<div class="pozn">K této písemce zatím nejsou v rozcestníku materiály.</div>'; return;
+  }
+  if (!MAT._nacteno) { box.innerHTML = '<div class="pozn">Načítám materiály…</div>'; return; }
+  if (MAT._chyba) { box.innerHTML = '<div class="pozn">Materiály se nepodařilo načíst – najdeš je v rozcestníku.</div>'; return; }
+  p.temata.forEach(t => {
+    const typy = (MAT[p.predmet] || {})[t];
+    const h = document.createElement("div"); h.className = "tema"; h.textContent = (MAT._nazvy[t] || t.replace(/-/g, " "));
+    box.appendChild(h);
+    const o = document.createElement("div"); o.className = "odkazy";
+    if (!typy) o.innerHTML = '<span class="pozn">Materiály k tématu zatím nejsou.</span>';
+    else Object.keys(typy).sort((a, b) => (a.startsWith("test") - b.startsWith("test")) || a.localeCompare(b)).forEach(typ => {
+      const it = typy[typ];
+      const a = document.createElement("a"); a.className = "item" + (typ.startsWith("test") ? " test" : ""); a.href = it.path;
+      a.textContent = popisTypu(typ);
+      const v = document.createElement("span"); v.className = "v"; v.textContent = "v" + it.ver; a.appendChild(v);
+      a.onclick = () => { if (window.Sledovani) Sledovani.klik(it.path, "Písemky: " + a.textContent); };
+      o.appendChild(a);
+    });
+    box.appendChild(o);
+  });
+  if (p.temataOdhad) { const n = document.createElement("div"); n.className = "pozn"; n.textContent = "Rozsah velké písemky je odhadnutý podle probíraného učiva."; box.appendChild(n); }
+}
+async function nactiMaterialy() {
+  MAT = { _nazvy: {} };
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/git/trees/main?recursive=1`, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const re = /^([a-z0-9-]+)\/([a-z0-9-]+)_([a-z0-9-]+)_v(\d\d)\.(pdf|html)$/;
+    (await r.json()).tree.forEach(f => {
+      const m = f.type === "blob" && f.path.match(re);
+      if (!m || ["system", "archiv"].includes(m[1])) return;
+      const [, s, t, typ, ver] = m, x = ((MAT[s] ??= {})[t] ??= {});
+      if (!x[typ] || ver > x[typ].ver) x[typ] = { ver, path: f.path };
+    });
+    // české názvy témat z rozcestníku (NAZVY.temata v index.html)
+    try {
+      const ix = await (await fetch("index.html", { cache: "no-store" })).text();
+      const blok = ix.slice(ix.indexOf("temata: {"), ix.indexOf("typy: {"));
+      for (const m of blok.matchAll(/"([a-z0-9-]+)":\s*"([^"]+)"/g)) MAT._nazvy[m[1]] = m[2];
+    } catch (e) {}
+  } catch (e) { MAT._chyba = true; }
+  MAT._nacteno = true;
+  if (stav.vybrana) vyber(stav.vybrana, false);
+}
+
+// ---------- seznam ----------
+function kresliSeznam(naDnes) {
+  const s = $("seznam"); s.innerHTML = "";
+  const dnes = dnesIdx();
+  const polozky = [
+    ...D.pisemky.filter(vidim).map(p => ({ t: "p", od: p.datum, p })),
+    ...(stav.akce ? D.akce.map(a => ({ t: "a", od: a.od, a })) : [])
+  ].sort((x, y) => x.od.localeCompare(y.od) || (x.t === "a" ? -1 : 1));
+  let mes = "", dnesVlozeno = false;
+  polozky.forEach(it => {
+    const i = dIdx(it.od);
+    if (!dnesVlozeno && i >= dnes) { const l = document.createElement("div"); l.className = "linka-dnes"; l.id = "seznamDnes"; l.textContent = "dnes " + new Date().toLocaleDateString("cs-CZ"); s.appendChild(l); dnesVlozeno = true; }
+    const m = idxDatum(i).toLocaleDateString("cs-CZ", { month: "long", year: "numeric", timeZone: "UTC" });
+    if (m !== mes) { const h = document.createElement("div"); h.className = "mes-nadpis"; h.textContent = m; s.appendChild(h); mes = m; }
+    const r = document.createElement("div");
+    const dt = new Date(it.od + "T12:00:00");
+    r.innerHTML = `<div class="d"><b></b><span></span></div><div class="o"></div>`;
+    r.querySelector(".d b").textContent = dt.getDate() + ". " + (dt.getMonth() + 1) + ".";
+    r.querySelector(".d span").textContent = dt.toLocaleDateString("cs-CZ", { weekday: "short" });
+    if (it.t === "p") {
+      const p = it.p;
+      r.className = "radek" + (i < dnes ? " probehla" : "") + (p.velka ? " velka" : "");
+      r.style.setProperty("--c", D.predmety[p.predmet].barva);
+      r.querySelector(".o").innerHTML = `<div class="zk"></div><div class="n"></div>`;
+      r.querySelector(".zk").textContent = D.predmety[p.predmet].nazev;
+      r.querySelector(".n").textContent = p.nazev;
+      r.onclick = () => vyber(p, true);
+    } else {
+      const a = it.a;
+      r.className = "radek akce-r " + a.druh + (dIdx(a.do) < dnes ? " probehla" : "");
+      r.style.setProperty("--c", { volno: "#7fb069", vylet: "#7aa2e3", skola: "#d9a400", trida: "#b28be0" }[a.druh]);
+      r.querySelector(".o").textContent = a.nazev + (a.do !== a.od ? ` (do ${new Date(a.do + "T12:00:00").toLocaleDateString("cs-CZ")})` : "");
+    }
+    s.appendChild(r);
+  });
+  if (!dnesVlozeno) { const l = document.createElement("div"); l.className = "linka-dnes"; l.id = "seznamDnes"; l.textContent = "dnes"; s.appendChild(l); }
+  if (naDnes) { const l = $("seznamDnes"); if (l) window.scrollTo({ top: l.getBoundingClientRect().top + window.scrollY - $("panel").offsetHeight - 70, behavior: "smooth" }); }
+}
+
+// ---------- ovládání ----------
+function prepni() {
+  const osa = stav.pohled === "osa";
+  $("osaObal").hidden = !osa; $("seznam").hidden = osa; $("meritko").style.display = osa ? "" : "none";
+  $("vOsa").classList.toggle("on", osa); $("vSeznam").classList.toggle("on", !osa);
+  $("mTyden").classList.toggle("on", stav.meritko === "tyden"); $("mMesic").classList.toggle("on", stav.meritko === "mesic");
+  $("legenda").style.display = osa ? "" : "none";
+}
+$("vOsa").onclick = () => { stav.pohled = "osa"; uloz("pohled", "osa"); prepni(); skocNaDnes(false); };
+$("vSeznam").onclick = () => { stav.pohled = "seznam"; uloz("pohled", "seznam"); prepni(); kresliSeznam(true); };
+$("mTyden").onclick = () => { stav.meritko = "tyden"; uloz("meritko", "tyden"); prepni(); kresli(false); };
+$("mMesic").onclick = () => { stav.meritko = "mesic"; uloz("meritko", "mesic"); prepni(); kresli(false); };
+$("btnDnes").onclick = () => stav.pohled === "osa" ? skocNaDnes(true) : kresliSeznam(true);
+$("vlevo").onclick = () => $("osa").scrollBy({ left: -$("osa").clientWidth * 0.8, behavior: "smooth" });
+$("vpravo").onclick = () => $("osa").scrollBy({ left: $("osa").clientWidth * 0.8, behavior: "smooth" });
+$("osa").addEventListener("scroll", () => { if (D) mesicVlevo(); }, { passive: true });
+// kolečko myši posouvá osu do stran
+$("osa").addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $("osa").scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+window.addEventListener("resize", () => document.documentElement.style.setProperty("--panel-h", $("panel").offsetHeight + "px"));
+start();
+</script>
+</body>
+</html>
