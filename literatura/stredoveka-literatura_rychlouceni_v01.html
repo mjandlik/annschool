@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- ===== HLAVIČKA STRÁNKY (měň jen <title>: „<Téma> – Rychloučení“) ===== -->
+<title>Středověká literatura – Rychloučení</title>
+<style>
+  /* barevné téma stránky (literatura): deštivé město za soumraku – břidlicově šedá, temně karmínová, fialové
+     soustředné kruhy (kapky na hladině). Jen barvy a obecné motivy. Šablona sama se nemění – selektory začínají „html“,
+     aby měly přednost před styly šablony níž. */
+  html:root { --bg:#eceef2; --paper:#ffffff; --text:#1c1d22; --muted:#5d6070; --line:#cfd2dc; --accent:#9b1c2c; }
+  html body { background:linear-gradient(180deg, #dfe2e9 0, #eceef2 340px) no-repeat, #eceef2; }
+  html #panel { background:rgba(246,247,250,.97); border-bottom:2px solid #9b1c2c; }
+  html #osa { background:rgba(246,247,250,.97); border-top:2px solid #9b1c2c; }
+  html main h1 { color:#262833; }
+  html #scUvod::before, html #scMezi::before { content:""; display:block; aspect-ratio:860 / 110; border-radius:12px; margin:0 0 10px;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 860 110'%3E%3Cdefs%3E%3ClinearGradient id='n' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23262833'/%3E%3Cstop offset='1' stop-color='%234a4d5e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='860' height='110' fill='url(%23n)'/%3E%3Cg stroke='%239aa0b4' stroke-width='1.2' opacity='.55'%3E%3Cline x1='60' y1='0' x2='48' y2='36'/%3E%3Cline x1='180' y1='8' x2='168' y2='44'/%3E%3Cline x1='300' y1='0' x2='288' y2='36'/%3E%3Cline x1='420' y1='10' x2='408' y2='46'/%3E%3Cline x1='540' y1='0' x2='528' y2='36'/%3E%3Cline x1='660' y1='8' x2='648' y2='44'/%3E%3Cline x1='780' y1='0' x2='768' y2='36'/%3E%3C/g%3E%3Cpath d='M0 86V62h40V48h26v14h30V38h22v24h34V52h28v10h40V44h18V34h20v10h20v18h44V50h30v12h36V42h24v20h40V54h30v8h38V46h22v16h40V36h26v26h30V52h28v10h44V48h20v14h40V44h24v18h36v24Z' fill='%231a1b23'/%3E%3Crect y='86' width='860' height='24' fill='%2330323f'/%3E%3Cg fill='none' stroke='%238f7fc4' stroke-width='1.4'%3E%3Cellipse cx='220' cy='98' rx='40' ry='6'/%3E%3Cellipse cx='220' cy='98' rx='22' ry='3.4'/%3E%3Cellipse cx='600' cy='99' rx='50' ry='7'/%3E%3Cellipse cx='600' cy='99' rx='28' ry='4'/%3E%3Cellipse cx='600' cy='99' rx='10' ry='1.5'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat; }
+  html .hlava .kap::before { content:""; display:inline-block; width:16px; height:16px; vertical-align:-3px; margin-right:6px;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10.5' fill='%23eeebf7' stroke='%235b4b8a' stroke-width='1.3'/%3E%3Ccircle cx='12' cy='12' r='7' fill='none' stroke='%235b4b8a' stroke-width='1.2'/%3E%3Ccircle cx='12' cy='12' r='3.6' fill='none' stroke='%235b4b8a' stroke-width='1.2'/%3E%3Ccircle cx='12' cy='12' r='1.2' fill='%235b4b8a'/%3E%3C/svg%3E") center / contain no-repeat; }
+  html .zadani { color:#262833; }
+  html #vyhodnoceni .pomucka { color:#5b4b8a; background:#f5f3fb; }
+  html table.slabe th { color:#262833; }
+  @media print { html body { background:#fff; } }
+</style>
+<!-- ===== KONEC HLAVIČKY ===== -->
+<!--
+  ŠABLONA RYCHLOUČENÍ – Ann School (system/Sablona_rychlouceni_vXX.html)
+  Nové Rychloučení = kopie této šablony do složky předmětu: <předmět>/<tema>_rychlouceni_vXX.html.
+  Měň JEN bloky HLAVIČKA (<title>), NÁZEV V PANELU (název a verze) a KONFIGURACE RYCHLOUČENÍ. Postup: system/Navod_rychlouceni_vXX.md.
+  v01 (09.11.2026): učení formou testu.
+  v02 (09.11.2026): časová osa dole – kolečko za každý fakt v pořadí kapitol (šedá = ještě nebylo, oranžová = učí se,
+       červená = poslední odpověď špatně, zelená = naučeno; aktuální otázka orámovaná).
+  - Fakt = jedna věc, kterou má žák umět (stálé id, kapitola, priorita jadro / doplnek, 2+ varianty otázky).
+    Otázka = výběr z 5 zamíchaných možností + „Nevím“ (počítá se jako špatně). Po odpovědi hned vyhodnocení,
+    vysvětlení, pomůcka a co znamená vybraná špatná možnost (ze slovníku POJMY). „Další“ je pod vyhodnocením,
+    400 ms po vyhodnocení se na klepnutí nereaguje (dvojité klepnutí nepřeskočí vysvětlení).
+  - Plánovač (čistá funkce bez DOM, Rychlouceni.planovac): fronta podle toho, kdy je fakt na řadě – špatně za 3 otázky,
+    správně za 6; vždy fakt, který je na řadě nejdřív; když nic není na řadě a v práci je < 8 faktů, přidá nový
+    (nejdřív jadro, kapitoly v pořadí); jinak nejbližší i dřív. Nikdy stejný fakt dvakrát po sobě (kromě posledního).
+    Naučený = 2 správné odpovědi za sebou s jinou otázkou mezi nimi (u posledního faktu je mezi nimi výplň = naučený
+    fakt s nejvíc chybami). Varianta = nejdéle nepoužitá, jiná než minule.
+  - Kapitola s kostra: true – možnosti až po „Ukázat možnosti“ (nejdřív si odpověď řekne v duchu).
+  - Závěrečné kolo: fakta s aspoň jednou chybou, promíchaná, každé jednou v jiné variantě.
+  - Ranní opakování: nejslabší fakta (nejvíc chyb, pak nejméně správných), stačí 1 správná odpověď; po 10 min
+    nebo 30 otázkách nabídne „Pokračovat“. Bez uloženého stavu: nejdřív kostra, pak náhodně.
+  - Pauza po 25 min učení, po 60 min „Zbytek nech na ráno“. Odhad zbývajícího času podle úspěšnosti a tempa.
+  - Stav po každé odpovědi v localStorage „annschool:rychlouceni:<cesta>“; nová verze stránky převezme stav
+    z nejvyšší starší verze (Sledovani.zPredchoziVerze), fakta podle id.
+  - Záznam (sledovani.js, Sledovani.udalost): rychlo_start, rychlo_odpoved, rychlo_naucen, rychlo_souhrn,
+    rychlo_reset, rychlo_rano; oblast = kapitola. Pro kontrolu jen pro čtení window.Rychlouceni { stav(), otazka() }.
+  - Na stránce se nic neoznačuje dlouhým stiskem (jako šablona testu v22), malá tlačítka, touch-action: manipulation.
+-->
+<link rel="icon" type="image/svg+xml" href="../system/img/cat.svg">
+<link rel="apple-touch-icon" href="../system/img/apple-touch-icon.png">
+<script src="../system/lib/zaznam.js"></script>
+<script src="../system/lib/sledovani.js" data-typ="rychlouceni"></script>
+<style>
+  :root {
+    --bg: #fafaf7; --paper: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #dcdcd5;
+    --ok: #1f7a3a; --ok-bg: #e6f4ea; --bad: #b3261e; --bad-bg: #fbe9e7; --accent: #2b5cab; --panel-h: 48px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* dlouhý stisk (dlaň, prst, pero) nic neoznačuje ani neotevře nabídku */
+  html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; }
+  button { touch-action: manipulation; font: inherit; cursor: pointer; }
+
+  /* ---------- horní panel ---------- */
+  #panel { position: fixed; top: 0; left: 0; right: 0; z-index: 20; min-height: var(--panel-h);
+    padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top));
+    background: rgba(255,255,255,.97); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+  .panel-title { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .panel-title .ver { color: var(--muted); font-weight: 400; }
+  .panel-actions, .panel-home { flex: 0 0 auto; display: flex; gap: 6px; }
+  .btn { font-size: 14px; line-height: 1.25; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--accent);
+    background: var(--paper); color: var(--accent); white-space: nowrap; }
+  .btn.hl { background: var(--accent); color: #fff; }
+  .btn.tiche { border-color: var(--line); color: var(--muted); }
+  .btn:disabled { opacity: .4; cursor: default; }
+  @media (max-width: 700px) { .panel-home .lbl { display: none; } }
+
+  main { max-width: 820px; margin: 0 auto; padding: calc(var(--panel-h) + env(safe-area-inset-top) + 14px) 16px 110px; }
+  .obrazovka[hidden] { display: none; }
+  h1 { font-size: 22px; margin: 4px 0 8px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .radek { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+
+  /* ---------- úvod ---------- */
+  #uvodText p { margin: 6px 0; }
+  .stavUceni { margin: 12px 0; font-size: 15px; }
+
+  /* ---------- otázka ---------- */
+  .hlava { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 13px; color: var(--muted); }
+  .hlava .kap { flex: 1 1 auto; min-width: 0; }
+  .hlava .rez { font-weight: 600; color: var(--accent); }
+  .lista { height: 5px; background: var(--line); border-radius: 3px; margin: 6px 0 14px; overflow: hidden; }
+  .lista i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .3s; }
+  .zadani { font-size: 20px; font-weight: 600; margin: 0 0 12px; overflow-wrap: anywhere; }
+  .vduchu { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+  #moznosti { display: flex; flex-direction: column; gap: 8px; }
+  #moznosti[hidden] { display: none; }
+  .moznost { text-align: left; font-size: 16px; line-height: 1.35; padding: 8px 12px; border-radius: 8px;
+    border: 2px solid var(--line); background: var(--paper); color: var(--text); overflow-wrap: anywhere; }
+  .moznost:disabled { cursor: default; }
+  .moznost.spravna { border-color: var(--ok); background: var(--ok-bg); }
+  .moznost.vybrana-spatne { border-color: var(--bad); background: var(--bad-bg); }
+  .moznost.ztlumena { opacity: .55; }
+  .pod { display: flex; gap: 8px; align-items: center; margin-top: 10px; min-height: 30px; }
+  #vyhodnoceni { margin-top: 14px; padding: 10px 14px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); }
+  #vyhodnoceni[hidden] { display: none; }
+  #vyhodnoceni.ok { border-color: var(--ok); }
+  #vyhodnoceni.bad { border-color: var(--bad); }
+  #vyhodnoceni .verdikt { font-weight: 700; font-size: 17px; }
+  #vyhodnoceni.ok .verdikt { color: var(--ok); }
+  #vyhodnoceni.bad .verdikt { color: var(--bad); }
+  #vyhodnoceni p { margin: 6px 0; font-size: 16px; }
+  #vyhodnoceni .pomucka { font-size: 15px; color: #2f3d57; background: #eef4fb; border-radius: 6px; padding: 4px 8px; }
+  #vyhodnoceni .volba { font-size: 15px; color: #5c2a20; }
+  .dalsiRadek { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+  /* ---------- souhrn, mezistránka ---------- */
+  table.slabe { border-collapse: collapse; font-size: 14px; margin-top: 8px; width: 100%; }
+  table.slabe td, table.slabe th { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+
+  /* ---------- dialog ---------- */
+  #dialog { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #dialog[hidden] { display: none; }
+  #dialog .box { background: var(--paper); border-radius: 12px; padding: 16px 18px; max-width: 460px; width: 100%; box-shadow: 0 6px 30px rgba(0,0,0,.25); }
+  #dialog .box p { margin: 0 0 12px; }
+  #dialog .tl { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  /* ---------- v02: časová osa dole ---------- */
+  #osa { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: rgba(255,255,255,.97); border-top: 1px solid var(--line);
+    padding: 6px 12px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+  #osa i { width: 12px; height: 12px; border-radius: 50%; background: var(--line); display: block; }
+  #osa i.prace { background: #e08a00; }
+  #osa i.chyba { background: var(--bad); }
+  #osa i.nauceno { background: var(--ok); }
+  #osa i.ted { outline: 2px solid var(--text); outline-offset: 1px; }
+  #toast { position: fixed; left: 50%; top: calc(var(--panel-h) + 8px); transform: translateX(-50%); z-index: 30;
+    background: #1d1d1b; color: #fff; font-size: 14px; padding: 6px 14px; border-radius: 8px; opacity: .92;
+    transition: opacity .6s; pointer-events: none; max-width: 90vw; text-align: center; }
+  #toast.pryc { opacity: 0; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <div class="panel-home"><button type="button" class="btn" id="btnHome" aria-label="zpět na rozcestník">⌂ <span class="lbl">Rozcestník</span></button></div>
+<!-- ===== NÁZEV V PANELU (název a verze = verze v názvu souboru) ===== -->
+  <div class="panel-title">Středověká literatura – Rychloučení <span class="ver">v01</span></div>
+<!-- ===== KONEC NÁZVU ===== -->
+  <div class="panel-actions"><button type="button" class="btn" id="btnUvod">Úvod</button></div>
+</div>
+
+<main>
+  <section class="obrazovka" id="scUvod">
+    <h1 id="uvodNadpis"></h1>
+    <div id="uvodText"></div>
+    <div class="stavUceni" id="uvodStav"></div>
+    <div class="radek">
+      <button type="button" class="btn hl" id="btnZacit">Začít</button>
+      <button type="button" class="btn hl" id="btnPokracovat">Pokračovat</button>
+      <button type="button" class="btn" id="btnRano">Ranní opakování</button>
+      <button type="button" class="btn tiche" id="btnZnovu">Začít znovu</button>
+    </div>
+  </section>
+
+  <section class="obrazovka" id="scOtazka" hidden>
+    <div class="hlava"><span class="kap" id="oKap"></span><span class="rez" id="oRezim"></span><span id="oStav"></span></div>
+    <div class="lista"><i id="oLista"></i></div>
+    <p class="zadani" id="oZadani"></p>
+    <p class="vduchu" id="oVduchu" hidden>Nejdřív si odpověď řekni v duchu, pak si ukaž možnosti.</p>
+    <div id="moznosti"></div>
+    <div class="pod">
+      <button type="button" class="btn hl" id="btnUkazat" hidden>Ukázat možnosti</button>
+      <button type="button" class="btn tiche" id="btnNevim">Nevím</button>
+    </div>
+    <div id="vyhodnoceni" hidden>
+      <div class="verdikt" id="vVerdikt"></div>
+      <p id="vSpravna"></p>
+      <p id="vVysv"></p>
+      <p class="pomucka" id="vPomucka" hidden></p>
+      <p class="volba" id="vVolba" hidden></p>
+      <div class="dalsiRadek"><button type="button" class="btn hl" id="btnDalsi">Další ›</button></div>
+    </div>
+  </section>
+
+  <section class="obrazovka" id="scMezi" hidden>
+    <h1 id="mNadpis"></h1>
+    <p id="mText"></p>
+    <div class="radek" id="mTlacitka"></div>
+    <div id="mTabulka"></div>
+  </section>
+</main>
+
+<nav id="osa" aria-label="přehled faktů"></nav>
+
+<div id="dialog" hidden><div class="box"><p id="dText"></p><div class="tl" id="dTlacitka"></div></div></div>
+
+<script>
+/* =====================================================================
+   KONFIGURACE RYCHLOUČENÍ – měň jen tuto část (návod: system/Navod_rychlouceni_vXX.md)
+   kapitoly: [{ id, nazev, kostra?: true }] – pořadí = pořadí učení (kostra první)
+   pojmy:    { "pojem": "krátká definice ze slidů" } – vysvětlení špatných možností se skládá samo
+   fakta:    [{ id (stálé mezi verzemi), kap, pri: "jadro" | "doplnek", vysv (1–2 věty ke správné odpovědi),
+               pomucka?, var: [{ t: zadání, ok: správná možnost, s: [[špatná možnost, pojem nebo vlastní vysvětlení] ×4],
+               vyjimka5?: "důvod" (méně než 5 možností) }, …] }]
+   ===================================================================== */
+const RYCHLO = {
+  title: "Středověká literatura – Rychloučení",
+  version: "v01",
+  topic: "stredoveka-literatura",
+  kapitoly: [{"id": "kostra", "nazev": "Kostra: dílo ↔ země", "kostra": true}, {"id": "k1", "nazev": "1. Středověk a jeho kultura"}, {"id": "k2", "nazev": "2. Mimoevropská literatura"}, {"id": "k3", "nazev": "3. Duchovní literatura"}, {"id": "k4", "nazev": "4. Hrdinská epika podle zemí"}, {"id": "k5", "nazev": "5. Dvorská (rytířská) literatura"}, {"id": "k6", "nazev": "6. Žánry a pojmy – použij je v textu"}],
+  pojmy: {},
+  fakta: [
+ {"id": "k1-obdobi", "kap": "k1", "pri": "jadro", "vysv": "Středověk trval asi od 5. do 15. století.", "var": [{"t": "Kdy přibližně trval středověk?", "ok": "asi 5.–15. století", "s": [["asi 8. st. př. n. l. – 5. st. n. l.", "to je antika"], ["asi 15.–16. století", "to je renesance a humanismus"], ["asi 17.–18. století", "to je baroko a klasicismus"], ["asi 1.–5. století n. l.", "to je ještě doba římská"]]}, {"t": "Co ukončilo starověk a otevřelo středověk?", "ok": "pád západořímské říše (476)", "s": [["objevení Ameriky (1492)", "to je až konec středověku"], ["vznik olympijských her (776 př. n. l.)", "to je starověké Řecko"], ["edikt milánský (313)", "to je ještě římská doba"], ["korunovace Karla IV.", "to je 14. století, hluboko ve středověku"]]}]},
+ {"id": "k1-laicizace", "kap": "k1", "pri": "jadro", "vysv": "Laicizace = zesvětštění literatury; vedle náboženské vzniká světská literatura v národních jazycích.", "var": [{"t": "Co znamená laicizace literatury?", "ok": "zesvětštění – vzniká světská literatura v národních jazycích", "s": [["překlad Bible do latiny", "to je Vulgata"], ["návrat k antickým vzorům", "to je renesance"], ["spojení víry a rozumu", "to je scholastika"], ["psaní legend o svatých", "to je duchovní literatura"]]}, {"t": "Která věta správně používá pojem laicizace?", "ok": "Laicizace přinesla rytířské příběhy psané francouzsky a německy.", "s": [["Laicizace je zpívaný dialog při bohoslužbě.", "to je officium"], ["Laicizace je život světce se zázraky.", "to je legenda"], ["Laicizace je ruská hrdinská píseň.", "to jsou byliny"], ["Laicizace je dvorná úcta k ženě.", "to je kurtoazie"]]}]},
+ {"id": "k1-sloh", "kap": "k1", "pri": "doplnek", "vysv": "Románský sloh: půlkruhové oblouky, tlusté zdi, malá okna; gotika: lomené oblouky, vysoká okna s vitrážemi.", "var": [{"t": "Podle čeho poznáš románský sloh?", "ok": "půlkruhové oblouky, tlusté zdi, malá okna", "s": [["lomené oblouky a vysoká okna s vitrážemi", "to je gotika"], ["sloupy dórské, iónské a korintské", "to je antické Řecko"], ["zlacená bohatá výzdoba a křivky", "to je baroko"], ["ocel a sklo", "to je moderní architektura"]]}, {"t": "Která stavba je gotická?", "ok": "katedrála Notre-Dame v Paříži", "s": [["bazilika v Cluny", "románská"], ["Koloseum", "římská antika"], ["Parthenón na Akropoli", "řecká antika"], ["klášter v Cruas", "románský"]]}]},
+ {"id": "k1-pojmy-umeni", "kap": "k1", "pri": "doplnek", "vysv": "Fresky = malby do vlhké omítky; deskové obrazy = malby na dřevěných deskách; gregoriánský chorál = jednohlasý latinský zpěv bez doprovodu.", "var": [{"t": "Co je gregoriánský chorál?", "ok": "jednohlasý latinský zpěv při bohoslužbě bez doprovodu", "s": [["milostná píseň trubadúra", "ta měla doprovod strunného nástroje"], ["ruská hrdinská píseň", "to jsou byliny"], ["malba do vlhké omítky", "to je freska"], ["zpívaný dialog o Velikonocích", "to je officium"]]}, {"t": "Co je freska?", "ok": "malba do vlhké omítky na zdi", "s": [["malba na dřevěné desce", "to je deskový obraz"], ["barevné sklo v okně", "to je vitráž"], ["jednohlasý církevní zpěv", "to je gregoriánský chorál"], ["socha světce", "to je sochařství"]]}]},
+ {"id": "k2-koran", "kap": "kostra", "pri": "jadro", "vysv": "Korán = posvátná kniha islámu, arabsky, 7. st., prorok Mohamed, 114 súr.", "pomucka": "Korán – 7. st., Mohamed, 114 súr.", "var": [{"t": "Co je Korán?", "ok": "posvátná kniha islámu", "s": [["sbírka arabských pohádek", "to je Tisíc a jedna noc"], ["staroislandská sbírka písní", "to je Edda"], ["latinský překlad Bible", "to je Vulgata"], ["sbírka legend o svatých", "to je Legenda aurea"]]}, {"t": "Kolik súr (kapitol) má Korán?", "ok": "114", "s": [["150", "150 je žalmů v Bibli"], ["24", "24 zpěvů má Ilias i Odyssea"], ["1001", "to je Tisíc a jedna noc"], ["12", "12 knih má Aeneis"]]}]},
+ {"id": "k2-koran-kdy", "kap": "k2", "pri": "jadro", "vysv": "Korán vznikl v 7. století; obsahuje zjevení proroka Mohameda a navazuje na Starý zákon.", "var": [{"t": "Kdy vznikl Korán?", "ok": "v 7. století", "s": [["v 8. st. př. n. l.", "to je Homér"], ["v 1. století", "to je doba Nového zákona"], ["ve 14. století", "z té doby jsou rukopisy Tisíce a jedné noci"], ["v 11. století", "to je Píseň o Rolandovi"]]}, {"t": "Na kterou knihu Korán navazuje?", "ok": "na Starý zákon", "s": [["na Iliadu", "Ilias je řecký epos"], ["na Eddu", "Edda je islandská"], ["na Tisíc a jednu noc", "ta je mladší"], ["na Aeneidu", "Aeneis je římský epos"]]}]},
+ {"id": "k2-1001-forma", "kap": "k2", "pri": "jadro", "vysv": "Tisíc a jedna noc má formu rámcového vyprávění: Šahrazád vypráví králi každou noc příběh.", "var": [{"t": "Jakou formu má Tisíc a jedna noc?", "ok": "rámcové vyprávění", "s": [["hrdinský epos ve verších", "to je např. Beowulf"], ["drama s dialogy", "drama je pro jeviště"], ["dopisy hrdinek", "to jsou Ovidiovy Listy heroin"], ["sbírka žalmů", "žalmy jsou v Bibli"]]}, {"t": "Kdo vypráví příběhy v Tisíci a jedné noci?", "ok": "Šahrazád", "s": [["Kriemhilda", "Píseň o Nibelunzích"], ["Isolda", "Tristan a Isolda"], ["Penelopa", "Odyssea"], ["Médeia", "Euripidova tragédie"]]}]},
+ {"id": "k2-1001-puvod", "kap": "k2", "pri": "jadro", "vysv": "Tisíc a jedna noc: arabská sbírka (rukopisy ze 14. st.), inspirovaná perskou sbírkou Tisíc povídek.", "var": [{"t": "Ze které literatury pochází Tisíc a jedna noc?", "ok": "z arabské (s perským základem)", "s": [["z čínské", "Čína – Li Po, Tu Fu"], ["ze staroislandské", "to je Edda"], ["z ruské", "to jsou byliny"], ["ze španělské", "to je Píseň o Cidovi"]]}, {"t": "Která perská sbírka inspirovala Tisíc a jednu noc?", "ok": "Tisíc povídek", "s": [["Zpěvy staré Číny", "to je Mathesiův překlad čínské poezie"], ["Legenda aurea", "to je latinská sbírka legend"], ["Edda", "to je islandská sbírka"], ["Canterburské povídky", "to je anglická sbírka"]]}]},
+ {"id": "k2-cina", "kap": "k2", "pri": "jadro", "vysv": "Čínská poezie: Li Po, Tu Fu, Čang Ťi (Dopis ženy); česky Mathesius – Zpěvy staré Číny.", "var": [{"t": "Kdo jsou Li Po a Tu Fu?", "ok": "čínští básníci", "s": [["arabští vypravěči", "arabská je Tisíc a jedna noc"], ["francouzští trubadúři", "trubadúři jsou z Francie"], ["ruští bohatýři", "bohatýři jsou z bylin"], ["islandští skaldové", "skaldové jsou z Islandu"]]}, {"t": "Kdo přeložil čínskou poezii do češtiny jako Zpěvy staré Číny?", "ok": "Bohumil Mathesius", "s": [["F. L. Čelakovský", "Ohlas písní ruských"], ["Jacobus de Voragine", "autor Legendy aurey"], ["Snorri Sturluson", "Mladší Edda"], ["Ludovico Ariosto", "Zuřivý Roland"]]}]},
+ {"id": "k3-legenda", "kap": "k3", "pri": "jadro", "vysv": "Legenda = vyprávění o životě světce (vita), jeho umučení (passio) a zázracích.", "pomucka": "vita = život, passio = umučení", "var": [{"t": "Co je legenda?", "ok": "vyprávění o životě světce se zázraky", "s": [["hrdinská píseň o bojích", "to je epos"], ["milostná píseň rytíře", "to je dvorská lyrika"], ["posvátná kniha islámu", "to je Korán"], ["zpívaný dialog při bohoslužbě", "to je officium"]]}, {"t": "Která část legendy líčí umučení světce?", "ok": "passio", "s": [["vita", "vita = život"], ["prolog", "úvod"], ["súra", "kapitola Koránu"], ["chanson", "píseň"]]}]},
+ {"id": "k3-legenda-zanr", "kap": "k3", "pri": "jadro", "vysv": "Kristiánova legenda je legenda o sv. Václavovi – žánr legenda.", "var": [{"t": "Jaký žánr je Život Konstantinův (staroslověnské vyprávění o sv. Cyrilovi)?", "ok": "legenda", "s": [["hrdinský epos", "neoslavuje bojovníka, ale světce"], ["chanson de geste", "to jsou francouzské hrdinské písně"], ["bylina", "to je ruská epická píseň"], ["rámcové vyprávění", "to je Tisíc a jedna noc"]]}, {"t": "Jaký žánr je Kristiánova legenda o sv. Václavovi?", "ok": "legenda", "s": [["epos", "není o válečném hrdinovi"], ["pohádka", "pohádka je vymyšlený příběh"], ["traktát", "traktát je pojednání"], ["byliny", "ruské hrdinské písně"]]}]},
+ {"id": "k3-aurea", "kap": "k3", "pri": "jadro", "vysv": "Legenda aurea (Jacobus de Voragine, 13. st., Itálie, latinsky) – legendy podle církevního kalendáře; česky Pasionál.", "var": [{"t": "Kdo napsal Legendu aureu?", "ok": "Jacobus de Voragine", "s": [["sv. Tomáš Akvinský", "Suma teologická"], ["sv. František z Assisi", "duchovní poezie, jesle"], ["Snorri Sturluson", "Mladší Edda"], ["sv. Jeroným", "Vulgata"]]}, {"t": "Jak se jmenuje staročeský překlad Legendy aurey?", "ok": "Pasionál", "s": [["Kancionál", "zpěvník"], ["Alexandreida", "epos o Alexandrovi"], ["Kristiánova legenda", "původní latinská legenda o Václavovi"], ["Dalimilova kronika", "kronika"]]}]},
+ {"id": "k3-aurea-kalendar", "kap": "k3", "pri": "doplnek", "vysv": "Legenda aurea je seřazena podle liturgického (církevního) kalendáře.", "var": [{"t": "Jak je uspořádána Legenda aurea?", "ok": "podle liturgického (církevního) kalendáře", "s": [["podle abecedy", "není to slovník"], ["podle zemí", "není to zeměpis"], ["jako rámcové vyprávění jedné vypravěčky", "to je Tisíc a jedna noc"], ["do 114 súr", "to je Korán"]]}, {"t": "V jakém jazyce byla psána Legenda aurea?", "ok": "latinsky", "s": [["česky", "česky je až Pasionál"], ["arabsky", "arabsky je Korán"], ["staroanglicky", "staroanglicky je Beowulf"], ["francouzsky", "francouzsky je Píseň o Rolandovi"]]}]},
+ {"id": "k3-frantisek", "kap": "k3", "pri": "doplnek", "vysv": "Sv. František z Assisi – duchovní poezie, založil tradici stavět o Vánocích jesle.", "var": [{"t": "Jakou tradici založil sv. František z Assisi?", "ok": "stavět o Vánocích jesle (betlém)", "s": [["zpívat gregoriánský chorál", "ten je spojený s papežem Řehořem"], ["pořádat olympijské hry", "Řekové, 776 př. n. l."], ["skládat milostné písně dámám", "to dělali trubadúři"], ["číst legendy podle kalendáře", "to je Legenda aurea"]]}, {"t": "Do jaké literatury patří sv. František z Assisi?", "ok": "do duchovní poezie", "s": [["do hrdinské epiky", "nepsal o válečnících"], ["do dvorské lyriky", "neopěvoval dámy"], ["do žákovské poezie", "nebyl student-vagant"], ["do arabské literatury", "byl Ital"]]}]},
+ {"id": "k3-akvinsky", "kap": "k3", "pri": "jadro", "vysv": "Sv. Tomáš Akvinský: Suma teologická, Suma proti pohanům – scholastika, inspirace Aristotelem.", "var": [{"t": "Co napsal sv. Tomáš Akvinský?", "ok": "Sumu teologickou", "s": [["Legendu aureu", "Jacobus de Voragine"], ["Vulgatu", "sv. Jeroným"], ["Eddu", "Island"], ["Pasionál", "staročeský překlad Legendy aurey"]]}, {"t": "Kterým antickým filozofem se inspirovala scholastika Tomáše Akvinského?", "ok": "Aristotelem", "s": [["Sókratem", "Sókratés nic nenapsal"], ["Lucretiem", "Lucretius je Říman, O přírodě"], ["Homérem", "Homér je básník"], ["Senecou", "Seneca je římský stoik"]]}]},
+ {"id": "k3-scholastika", "kap": "k3", "pri": "doplnek", "vysv": "Scholastika = snaha vysvětlit a obhájit víru rozumem (logikou); Tomáš Akvinský.", "var": [{"t": "Co je scholastika?", "ok": "snaha vysvětlit víru rozumem a logikou", "s": [["zesvětštění literatury", "to je laicizace"], ["dvornost a úcta k ženě", "to je kurtoazie"], ["opakování hlásek na začátku slov", "to je aliterace"], ["vložení příběhů do rámce", "to je rámcové vyprávění"]]}, {"t": "Kdo je hlavním představitelem scholastiky?", "ok": "sv. Tomáš Akvinský", "s": [["sv. František z Assisi", "duchovní poezie"], ["Jacobus de Voragine", "Legenda aurea"], ["Guillaume de Poitiers", "první trubadúr"], ["Bohumil Mathesius", "překladatel"]]}]},
+ {"id": "k3-officium", "kap": "k3", "pri": "jadro", "vysv": "Officium = zpívaný dialog při bohoslužbě o velkých svátcích; z něj vzniklo středověké drama.", "var": [{"t": "Co je officium?", "ok": "zpívaný dialog při bohoslužbě o velkých svátcích", "s": [["posvátná kniha islámu", "Korán"], ["ruská hrdinská píseň", "bylina"], ["pojednání na náboženské téma", "traktát"], ["zpěvník duchovních písní", "kancionál"]]}, {"t": "Co se vyvinulo z officií?", "ok": "středověké drama", "s": [["hrdinský epos", "epos vychází z ústních hrdinských písní"], ["Korán", "Korán je zjevení Mohamedovo"], ["rámcové vyprávění", "to je forma vyprávění"], ["žákovská poezie", "tu psali studenti"]]}]},
+ {"id": "k4-epos", "kap": "k4", "pri": "jadro", "vysv": "Epos = rozsáhlá veršovaná epická skladba s bohatým dějem; hrdinský epos oslavuje statečného hrdinu.", "var": [{"t": "Co je epos?", "ok": "rozsáhlá veršovaná epická skladba s bohatým dějem", "s": [["krátká vtipná báseň s pointou", "epigram"], ["život světce se zázraky", "legenda"], ["milostná píseň", "lyrika"], ["divadelní hra", "drama"]]}, {"t": "Jaký žánr je Beowulf?", "ok": "hrdinský epos", "s": [["legenda", "Beowulf není světec"], ["pohádka", "není to prozaická pohádka"], ["traktát", "není to pojednání"], ["officium", "není to zpívaný dialog v kostele"]]}]},
+ {"id": "k4-alexandreida", "kap": "k4", "pri": "jadro", "vysv": "Alexandreida = rytířský (hrdinský) epos o Alexandru Velikém; česká z přelomu 13. a 14. st.", "var": [{"t": "Jaký žánr je Alexandreida?", "ok": "rytířský (hrdinský) epos", "s": [["legenda", "Alexandr Veliký nebyl světec"], ["bylina", "byliny jsou ruské"], ["kronika", "kronika zapisuje události jen popořadě"], ["officium", "officium je zpívaný dialog v kostele"]]}, {"t": "O kom je Alexandreida?", "ok": "o Alexandru Velikém", "s": [["o Karlu Velikém", "o něm a Rolandovi jsou chansons de geste"], ["o sv. Václavovi", "o něm jsou legendy"], ["o knížeti Igorovi", "Slovo o pluku Igorově"], ["o Siegfriedovi", "Píseň o Nibelunzích"]]}]},
+ {"id": "k4-roland", "kap": "kostra", "pri": "jadro", "vysv": "Píseň o Rolandovi – francouzský hrdinský epos (chanson de geste), 11.–12. st.; Roland, rytíř Karla Velikého.", "var": [{"t": "Ze které země pochází Píseň o Rolandovi?", "ok": "z Francie", "s": [["ze Španělska", "Píseň o Cidovi"], ["z Německa", "Píseň o Nibelunzích"], ["z Anglie", "Beowulf"], ["z Ruska", "Slovo o pluku Igorově"]]}, {"t": "Kterému panovníkovi věrně slouží Roland?", "ok": "Karlu Velikému", "s": [["Alexandru Velikému", "Alexandreida"], ["knížeti Igorovi", "ruský epos"], ["králi Artušovi", "artušovské příběhy"], ["Augustovi", "římský císař"]]}]},
+ {"id": "k4-chanson", "kap": "k4", "pri": "jadro", "vysv": "Chansons de geste = starofrancouzské hrdinské písně, cykly příběhů kolem určitých postav (Karel Veliký).", "var": [{"t": "Co jsou chansons de geste?", "ok": "starofrancouzské písně o hrdinských činech", "s": [["španělské milostné písně", "není to lyrika ani Španělsko"], ["ruské lidové písně", "to jsou byliny"], ["písně německých minnesängrů", "ti psali dvorskou lyriku"], ["arabské pohádky", "Tisíc a jedna noc"]]}, {"t": "Jak jsou chansons de geste uspořádány?", "ok": "do cyklů příběhů kolem určitých postav", "s": [["podle liturgického kalendáře", "Legenda aurea"], ["do 114 súr", "Korán"], ["jako rámcové vyprávění", "Tisíc a jedna noc"], ["do dvou čtyřverší a dvou trojverší", "sonet"]]}]},
+ {"id": "k4-cid", "kap": "kostra", "pri": "jadro", "vysv": "Píseň o Cidovi – španělský hrdinský epos; Cid bojuje proti Maurům.", "var": [{"t": "Ze které země pochází Píseň o Cidovi?", "ok": "ze Španělska", "s": [["z Francie", "Píseň o Rolandovi"], ["z Itálie", "Legenda aurea"], ["z Anglie", "Beowulf"], ["z Islandu", "Edda"]]}, {"t": "Proti komu bojuje Cid?", "ok": "proti Maurům", "s": [["proti Polovcům", "Slovo o pluku Igorově"], ["proti Turkům", "junácké zpěvy"], ["proti Grendelovi", "Beowulf"], ["proti Trójanům", "Ilias"]]}]},
+ {"id": "k4-nibelungove", "kap": "kostra", "pri": "jadro", "vysv": "Píseň o Nibelunzích – německý hrdinský epos (kolem 1200); Siegfried, Kriemhilda.", "var": [{"t": "Ze které země pochází Píseň o Nibelunzích?", "ok": "z Německa", "s": [["z Francie", "Píseň o Rolandovi"], ["ze Španělska", "Píseň o Cidovi"], ["z Ruska", "byliny"], ["z Anglie", "Beowulf"]]}, {"t": "Kdo je hlavní postavou Písně o Nibelunzích?", "ok": "Kriemhilda (a Siegfried)", "s": [["Roland", "Francie"], ["Beowulf", "Anglie"], ["Šahrazád", "Tisíc a jedna noc"], ["Cid", "Španělsko"]]}]},
+ {"id": "k4-beowulf", "kap": "kostra", "pri": "jadro", "vysv": "Beowulf – staroanglický hrdinský epos (vznik 8. st., rukopis 10. st.); netvor Grendel, aliterace.", "var": [{"t": "Ze které země pochází Beowulf?", "ok": "z Anglie", "s": [["z Německa", "Nibelungové"], ["z Islandu", "Edda"], ["z Francie", "Roland"], ["z Ruska", "Igor"]]}, {"t": "Kdy vznikl Beowulf?", "ok": "asi v 8. století (rukopis z 10. st.)", "s": [["ve 13. století", "rukopis Eddy (1270)"], ["v 7. st. př. n. l.", "to je starověk"], ["v 15. století", "konec středověku"], ["v 19. století", "to je novověk"]]}]},
+ {"id": "k4-aliterace", "kap": "k4", "pri": "jadro", "vysv": "Aliterace = opakování stejné hlásky na začátku po sobě jdoucích slov (typické pro Beowulfa).", "var": [{"t": "Co je aliterace?", "ok": "opakování stejné hlásky na začátku po sobě jdoucích slov", "s": [["opakování slova na začátku veršů", "to je anafora"], ["nečekaný zvrat na konci", "to je pointa"], ["zvuková shoda na konci veršů", "to je rým"], ["přenesení významu na základě podobnosti", "to je metafora"]]}, {"t": "Ve které ukázce je aliterace?", "ok": "smýkl smrtelnou sokyni", "s": [["o hněvu Achilleově zpívej", "bez opakování začáteční hlásky"], ["miluj a dělej, co chceš", "bez opakování začáteční hlásky"], ["kostky jsou vrženy", "bez opakování začáteční hlásky"], ["nosit sovy do Athén", "bez opakování začáteční hlásky"]]}]},
+ {"id": "k4-edda", "kap": "kostra", "pri": "jadro", "vysv": "Edda – dvě díla staroislandské literatury; Starší Edda (rukopis 1270) – bájeslovné a hrdinské písně.", "var": [{"t": "Ze které země pochází Edda?", "ok": "z Islandu", "s": [["z Anglie", "Beowulf"], ["z Německa", "Nibelungové"], ["z Ruska", "byliny"], ["ze Španělska", "Cid"]]}, {"t": "Vznikly písně Eddy ve 13. století?", "ok": "ne – vznikly dřív, ve 13. st. byly jen zapsány", "s": [["ano, napsal je Snorri Sturluson", "Snorri sestavil jen Mladší Eddu – příručku"], ["ano, v roce 1270", "1270 je jen rok rukopisu"], ["ne – vznikly až v 16. století", "rukopis je už z 1270"], ["ano, při bohoslužbě", "nejsou to officia"]]}]},
+ {"id": "k4-byliny", "kap": "kostra", "pri": "jadro", "vysv": "Byliny = ruské lidové epické písně o bohatýrech (10.–16. st.); Slovo o pluku Igorově = ruský hrdinský epos.", "var": [{"t": "Co jsou byliny?", "ok": "ruské lidové epické písně o hrdinech (bohatýrech)", "s": [["jihoslovanské písně o bojích s Turky", "to jsou junácké zpěvy"], ["francouzské písně o činech", "chansons de geste"], ["léčivé rostliny ve středověku", "to jsou bylinky"], ["legendy o svatých", "legendy"]]}, {"t": "Ze které země pochází Slovo o pluku Igorově?", "ok": "z Ruska", "s": [["z Francie", "Roland"], ["z Německa", "Nibelungové"], ["ze Srbska", "junácké zpěvy"], ["z Islandu", "Edda"]]}]},
+ {"id": "k4-junacke", "kap": "k4", "pri": "jadro", "vysv": "Junácké zpěvy = hrdinské lidové písně jižních Slovanů (Srbů) o bojích proti Turkům.", "var": [{"t": "Jaký žánr jsou junácké zpěvy?", "ok": "hrdinské lidové písně jižních Slovanů", "s": [["legendy o svatých", "legendy"], ["milostná dvorská lyrika", "trubadúři"], ["rytířský epos o Alexandrovi", "Alexandreida"], ["rámcové vyprávění", "Tisíc a jedna noc"]]}, {"t": "Proti komu bojují hrdinové junáckých zpěvů?", "ok": "proti Turkům", "s": [["proti Maurům", "Cid"], ["proti Polovcům", "Igor"], ["proti Saracénům u Roncevaux", "Roland"], ["proti netvoru Grendelovi", "Beowulf"]]}]},
+ {"id": "k5-kurtoazie", "kap": "k5", "pri": "jadro", "vysv": "Kurtoazie = dvornost, zdvořilost a úcta k ženě; láska jako služba dámě.", "var": [{"t": "Co je kurtoazie?", "ok": "dvornost – zdvořilost a úcta k ženě", "s": [["zesvětštění literatury", "laicizace"], ["snaha vysvětlit víru rozumem", "scholastika"], ["opakování hlásek", "aliterace"], ["zpívaný dialog v kostele", "officium"]]}, {"t": "Jak pojímala dvorská literatura lásku?", "ok": "jako službu rytíře urozené (obvykle vdané) dámě", "s": [["jako šťastné manželství", "láska zůstávala nenaplněná"], ["jako zábavu studentů v hospodě", "to je žákovská poezie"], ["jako lásku k Bohu", "to je duchovní poezie"], ["jako zradu a pomstu", "to je spíš Médeia nebo Kriemhilda"]]}]},
+ {"id": "k5-trubaduri", "kap": "k5", "pri": "jadro", "vysv": "Trubadúři = básníci jižní Francie (od 12. st.), zpívali milostné písně za doprovodu strunného nástroje.", "var": [{"t": "Kdo byli trubadúři?", "ok": "básníci jižní Francie, kteří zpívali milostné písně", "s": [["básníci severní Francie", "truvéři"], ["němečtí básníci dvorské lyriky", "minnesängři"], ["islandští básníci", "skaldové"], ["ruští hrdinové", "bohatýři"]]}, {"t": "Co bylo typické pro trubadúrskou poezii?", "ok": "milostné verše zpívané za doprovodu strunného nástroje", "s": [["byla psaná latinsky", "trubadúři psali v jazyce jihu Francie"], ["byla jen náboženská", "byla milostná"], ["byla v próze", "byla ve verších"], ["vyprávěla o bojích s Maury", "to je Cid"]]}]},
+ {"id": "k5-minnesangri", "kap": "k5", "pri": "jadro", "vysv": "Truvéři = sever Francie; minnesängři = Německo; ve 13. st. se dvorská poezie dostala do českých zemí.", "var": [{"t": "Jak se říkalo básníkům dvorské lyriky v Německu?", "ok": "minnesängři", "s": [["trubadúři", "jih Francie"], ["truvéři", "sever Francie"], ["vaganti", "studenti"], ["skaldové", "Island"]]}, {"t": "Kde působili truvéři?", "ok": "na severu Francie", "s": [["na jihu Francie", "trubadúři"], ["v Německu", "minnesängři"], ["ve Španělsku", "Cid"], ["v Rusku", "byliny"]]}]},
+ {"id": "k5-tristan", "kap": "k5", "pri": "doplnek", "vysv": "Tristan a Isolda – dvorský (rytířský) milostný příběh; česky Tristram a Izalda (2. pol. 14. st.).", "var": [{"t": "Do jaké literatury patří Tristan a Isolda?", "ok": "do dvorské (kurtoazní) literatury", "s": [["do duchovní literatury", "není o světcích"], ["do arabské literatury", "je evropský"], ["do žákovské poezie", "nepsali ho studenti"], ["do antické literatury", "je středověký"]]}, {"t": "Jak se jmenuje česká verze příběhu Tristana a Isoldy?", "ok": "Tristram a Izalda", "s": [["Podkoní a žák", "spor"], ["Pasionál", "legendy"], ["Alexandreida", "epos o Alexandrovi"], ["Mastičkář", "drama s makarónskými verši"]]}]},
+ {"id": "k5-zakovska", "kap": "k5", "pri": "doplnek", "vysv": "Žákovská (vagantská) poezie = psali ji univerzitní studenti; láska, víno, hry, satira; makarónské verše; Podkoní a žák.", "var": [{"t": "Kdo psal žákovskou (vagantskou) poezii?", "ok": "univerzitní studenti", "s": [["rytíři u dvora", "dvorská lyrika"], ["mniši při bohoslužbě", "officia, hymny"], ["arabští vypravěči", "Tisíc a jedna noc"], ["ruští bohatýři", "byliny"]]}, {"t": "Co je makarónská poezie?", "ok": "poezie míchající latinu a národní jazyk", "s": [["poezie o jídle", "makaróny s tím nesouvisí"], ["poezie zpívaná s loutnou", "trubadúři"], ["hrdinská píseň", "epos"], ["báseň o 14 verších", "sonet"]]}]},
+ {"id": "k6-zanr-epos", "kap": "k6", "pri": "jadro", "vysv": "Píseň o Nibelunzích je hrdinský epos.", "var": [{"t": "Doplň: „Píseň o Nibelunzích je německý hrdinský ___.“", "ok": "epos", "s": [["legenda", "nevypráví o světci"], ["traktát", "není to pojednání"], ["officium", "není to zpívaný dialog v kostele"], ["pohádka", "je ve verších a o hrdinech"]]}, {"t": "Doplň: „Ruští bohatýři jsou hrdiny ___.“", "ok": "bylin", "s": [["legend", "legendy jsou o svatých"], ["chansons de geste", "ty jsou francouzské"], ["junáckých zpěvů", "ty jsou jihoslovanské"], ["Eddy", "Edda je islandská"]]}]},
+ {"id": "k6-pojem-text", "kap": "k6", "pri": "jadro", "vysv": "Život sv. Václava líčí legenda – vyprávění o životě, smrti a zázracích světce.", "var": [{"t": "Doplň: „Život sv. Václava zachycuje ___, která líčí jeho život, smrt a zázraky.“", "ok": "legenda", "s": [["bylina", "ruská epická píseň"], ["kronika", "kronika jen řadí události"], ["chanson de geste", "francouzská hrdinská píseň"], ["epigram", "krátká vtipná báseň"]]}, {"t": "Doplň: „Ze zpívaných ___ při velikonoční bohoslužbě se vyvinulo středověké drama.“", "ok": "officií", "s": [["legend", "legendy se čtou"], ["bylin", "ruské písně"], ["súr", "kapitoly Koránu"], ["eposů", "eposy jsou hrdinské"]]}]},
+ {"id": "k6-zeme", "kap": "k6", "pri": "jadro", "vysv": "Dílo → země: Roland Francie, Cid Španělsko, Nibelungové Německo, Beowulf Anglie, Edda Island, Igor Rusko.", "var": [{"t": "Které spojení dílo – země je SPRÁVNĚ?", "ok": "Beowulf – Anglie", "s": [["Píseň o Cidovi – Francie", "Cid je ze Španělska"], ["Edda – Německo", "Edda je z Islandu"], ["Slovo o pluku Igorově – Srbsko", "je z Ruska"], ["Píseň o Rolandovi – Itálie", "je z Francie"]]}, {"t": "Které spojení dílo – země je ŠPATNĚ?", "ok": "Píseň o Nibelunzích – Anglie", "s": [["Píseň o Rolandovi – Francie", "správně"], ["Píseň o Cidovi – Španělsko", "správně"], ["Edda – Island", "správně"], ["Slovo o pluku Igorově – Rusko", "správně"]]}]}
+  ]
+};
+/* ===================== KONEC KONFIGURACE ===================== */
+
+"use strict";
+/* ---------- nastavení metody (stejné pro všechna Rychloučení) ---------- */
+const NAST = { maxPrace: 8, spatneZa: 3, spravneZa: 6, naucenoPo: 2, ranoMin: 10, ranoOtazek: 30,
+  pauzaMin: 25, naRanoMin: 60, odhadS: 14, zamekMs: 400, necinnostS: 120 };
+
+/* =====================================================================
+   PLÁNOVAČ – čisté funkce bez DOM (stav + odpověď → nový stav a další otázka)
+   F = [{ id, nVar, kap }] v pořadí, ve kterém se nová fakta přidávají
+   ===================================================================== */
+const Planovac = (function () {
+  const kopie = o => JSON.parse(JSON.stringify(o));
+  function rnd(stav) {                        // mulberry32 se stavem v objektu (deterministické)
+    let t = (stav.seed = (stav.seed + 0x6D2B79F5) >>> 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function zamichej(stav, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(stav) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function novaFronta(ids, potreba) { return { potreba, nove: ids.slice(), prace: {}, posledni: null }; }
+  function novy(F, seed) {
+    const stav = { seed: (seed >>> 0) || 1, n: 0, rezim: "uceni", fakta: {}, fronta: null, uceni: null, zaver: null };
+    F.forEach(f => { stav.fakta[f.id] = { spatne: 0, spravne: 0, napoprve: null, naucen: false, vybrala: [], varPosl: Array(f.nVar).fill(-1), varMinule: -1 }; });
+    stav.fronta = novaFronta(F.map(f => f.id), NAST.naucenoPo);
+    return stav;
+  }
+  function vyberVariantu(fs) {
+    let best = -1;
+    fs.varPosl.forEach((p, i) => { if (i === fs.varMinule && fs.varPosl.length > 1) return; if (best < 0 || p < fs.varPosl[best]) best = i; });
+    return best < 0 ? 0 : best;
+  }
+  // další fakt z fronty (null = fronta je hotová)
+  function zFronty(stav, vypln) {
+    const fr = stav.fronta, q = stav.n, ids = Object.keys(fr.prace);
+    const jine = ids.filter(id => id !== fr.posledni);
+    if (!fr.nove.length && ids.length === 1) {   // poslední zbývající fakt: mezi opakování výplň z naučených (po chybě 2, jinak 1)
+      const nauc = vypln ? Object.keys(stav.fakta).filter(id => stav.fakta[id].naucen && id !== fr.posledni) : [];
+      const w = fr.prace[ids[0]], odstup = w.posl < 0 ? 0 : w.streak === 0 ? 2 : 1;
+      if (q - w.posl - 1 < odstup && nauc.length) {
+        nauc.sort((a, b) => stav.fakta[b].spatne - stav.fakta[a].spatne || Math.max(...stav.fakta[a].varPosl) - Math.max(...stav.fakta[b].varPosl));
+        return { vypln: nauc[0] };
+      }
+      return ids[0];
+    }
+    const poradi = (a, b) => fr.prace[a].due - fr.prace[b].due || fr.prace[b].streak - fr.prace[a].streak || ids.indexOf(a) - ids.indexOf(b);
+    // závěr fronty (nic nového, v práci ≤ 3): přednost má fakt, kterému chybí jen jedna správná odpověď
+    if (!fr.nove.length && ids.length <= 3) {
+      const skoro = jine.filter(id => fr.prace[id].streak >= 1 && fr.prace[id].streak < fr.potreba);
+      if (skoro.length) return skoro.sort(poradi)[0];
+    }
+    const naRade = jine.filter(id => fr.prace[id].due <= q).sort(poradi);
+    if (naRade.length) return naRade[0];
+    if (ids.length < NAST.maxPrace && fr.nove.length) {
+      const id = fr.nove.shift(); fr.prace[id] = { due: q, streak: 0, posl: -1 }; return id;
+    }
+    // nic není na řadě a nový fakt přidat nejde: nejbližší fakt i dřív; právě zchybovaný fakt (méně než 2 otázky
+    // od chyby) jen tehdy, když jiný není
+    if (jine.length) {
+      const s = jine.sort(poradi), ok = s.filter(id => !(fr.prace[id].streak === 0 && fr.prace[id].posl >= 0 && q - fr.prace[id].posl - 1 < 2));
+      return (ok.length ? ok : s)[0];
+    }
+    if (ids.length) return ids[0];
+    return null;
+  }
+  function dalsi(stav0, F) {
+    const stav = kopie(stav0);
+    let id = null;
+    if (stav.rezim === "uceni" || stav.rezim === "rano") {
+      id = zFronty(stav, stav.rezim === "uceni");
+      if (id && id.vypln) {
+        const v = vyberVariantu(stav.fakta[id.vypln]);
+        return { stav, otazka: { id: id.vypln, v, poradi: stav.n + 1, rezim: stav.rezim, vypln: true } };
+      }
+      if (id === null && stav.rezim === "uceni") {
+        const chybna = F.filter(f => stav.fakta[f.id].spatne > 0).map(f => f.id);
+        stav.rezim = chybna.length ? "zaver" : "hotovo";
+        stav.zaver = { seznam: zamichej(stav, chybna), i: 0 };
+      }
+    }
+    if (stav.rezim === "zaver") {
+      if (stav.zaver.i < stav.zaver.seznam.length) id = stav.zaver.seznam[stav.zaver.i];
+      else stav.rezim = "hotovo";
+    }
+    if (id === null) return { stav, otazka: null };
+    const v = vyberVariantu(stav.fakta[id]);
+    return { stav, otazka: { id, v, poradi: stav.n + 1, rezim: stav.rezim } };
+  }
+  // odpověď na otázku { id, v } → nový stav; naucen = true, když se tím fakt naučil
+  function odpoved(stav0, F, ot, spravne) {
+    const stav = kopie(stav0), fs = stav.fakta[ot.id], q = stav.n;
+    let naucen = false;
+    fs.varPosl[ot.v] = q; fs.varMinule = ot.v;
+    if (fs.napoprve === null) fs.napoprve = !!spravne;
+    if (spravne) fs.spravne++; else fs.spatne++;
+    if (stav.rezim === "zaver") stav.zaver.i++;
+    else if (ot.vypln) stav.fronta.posledni = ot.id;    // výplň: jen statistika, naučený zůstává
+    else {
+      const fr = stav.fronta, w = fr.prace[ot.id];
+      if (w) {
+        const mezi = w.posl < 0 || q - w.posl >= 2 || (Object.keys(fr.prace).length === 1 && !fr.nove.length);
+        if (spravne) { w.streak = w.posl >= 0 && !mezi ? w.streak : w.streak + 1; w.due = q + NAST.spravneZa; }
+        else { w.streak = 0; w.due = q + NAST.spatneZa; }
+        w.posl = q;
+        if (w.streak >= fr.potreba) {
+          delete fr.prace[ot.id];
+          if (stav.rezim === "uceni") { fs.naucen = true; naucen = true; }
+        }
+      }
+      fr.posledni = ot.id;
+    }
+    stav.n = q + 1;
+    return { stav, naucen };
+  }
+  function krok(stav, F, ot, spravne) {
+    const o = odpoved(stav, F, ot, spravne), d = dalsi(o.stav, F);
+    return { stav: d.stav, otazka: d.otazka, naucen: o.naucen };
+  }
+  // ranní opakování: nejslabší fakta (nejvíc chyb, pak nejméně správných); bez historie kostra a pak náhodně
+  function rano(stav0, F, kostraIds) {
+    const stav = kopie(stav0);
+    if (stav.rezim !== "rano") stav.uceni = { rezim: stav.rezim, fronta: stav.fronta, zaver: stav.zaver };
+    const odp = F.some(f => stav.fakta[f.id].spatne + stav.fakta[f.id].spravne > 0);
+    let ids;
+    if (odp) ids = F.map((f, i) => [f.id, i]).sort((a, b) => {
+      const x = stav.fakta[a[0]], y = stav.fakta[b[0]];
+      return y.spatne - x.spatne || x.spravne - y.spravne || a[1] - b[1];
+    }).map(a => a[0]);
+    else ids = [...F.filter(f => kostraIds.includes(f.id)).map(f => f.id), ...zamichej(stav, F.filter(f => !kostraIds.includes(f.id)).map(f => f.id))];
+    stav.rezim = "rano"; stav.fronta = novaFronta(ids, 1); stav.zaver = null;
+    return stav;
+  }
+  function konecRano(stav0) {
+    const stav = kopie(stav0);
+    if (stav.rezim === "rano" && stav.uceni) { stav.rezim = stav.uceni.rezim; stav.fronta = stav.uceni.fronta; stav.zaver = stav.uceni.zaver; }
+    stav.uceni = null;
+    return stav;
+  }
+  return Object.freeze({ novy, dalsi, odpoved, krok, rano, konecRano, vyberVariantu });
+})();
+
+/* =====================================================================
+   STRÁNKA
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const CESTA = location.pathname.replace(/^.*\/annschool\//, "").replace(/^\//, "") || "rychlouceni.html";
+const KLIC = "annschool:rychlouceni:" + CESTA;
+const KAP = Object.fromEntries(RYCHLO.kapitoly.map((k, i) => [k.id, Object.assign({ i }, k)]));
+const KOSTRA = RYCHLO.fakta.filter(f => KAP[f.kap] && KAP[f.kap].kostra).map(f => f.id);
+const FAKT = Object.fromEntries(RYCHLO.fakta.map(f => [f.id, f]));
+// pořadí přidávání nových faktů: nejdřív jadro, pak doplnek; v každé skupině kapitoly v pořadí, pak pořadí v konfiguraci
+const F = RYCHLO.fakta.map((f, i) => ({ id: f.id, nVar: f.var.length, kap: f.kap, pri: f.pri, i }))
+  .sort((a, b) => (a.pri === "doplnek") - (b.pri === "doplnek") || KAP[a.kap].i - KAP[b.kap].i || a.i - b.i);
+
+/* v22 šablony testu: dlouhý stisk nic neoznačuje (na stránce nejsou pole) */
+document.addEventListener("selectstart", e => e.preventDefault());
+document.addEventListener("contextmenu", e => e.preventDefault());
+
+let S = null;            // uložený stav: { planovac, cas, ulozeno, prevzato }
+let OT = null;           // aktuální otázka { id, v, poradi, rezim, moznosti: [texty], odkryto, zobrazeno }
+let zodpovezeno = null;  // { spravne, vybrala, nevim, cas }
+let zamekDo = 0, prevzato = "";
+
+function seedNahodny() { return (Math.random() * 4294967296) >>> 0; }
+function novyStav() { return { planovac: Planovac.novy(F, seedNahodny()), cas: { uceni_s: 0, rano_s: 0, rano_otazek: 0, pauza: false, naRano: false }, ulozeno: 0, otazka: null }; }
+function nactiStav() {
+  let raw = null;
+  try { raw = localStorage.getItem(KLIC); } catch (e) { raw = null; }
+  if (raw) { try { const s = JSON.parse(raw); if (s && s.planovac) return doplnFakta(s); } catch (e) { /* poškozené → znovu */ } }
+  // nová verze stránky: převzít stav z nejvyšší starší verze (fakta podle id)
+  const st = window.Sledovani && Sledovani.zPredchoziVerze ? Sledovani.zPredchoziVerze("annschool:rychlouceni:") : null;
+  if (st && st.data) {
+    try {
+      const s = JSON.parse(st.data);
+      if (s && s.planovac) { prevzato = st.verze; return prevzit(s); }
+    } catch (e) { /* nic */ }
+  }
+  return null;
+}
+// starý stav → nová konfigurace: statistiky podle id, neznámá fakta pryč, nová fakta jako nová, fronta znovu
+function prevzit(s) {
+  const n = novyStav(), p = n.planovac, st = s.planovac;
+  p.n = st.n || 0;
+  F.forEach(f => {
+    const o = st.fakta && st.fakta[f.id];
+    if (!o) return;
+    const fs = p.fakta[f.id];
+    ["spatne", "spravne", "napoprve", "naucen"].forEach(k => { if (k in o) fs[k] = o[k]; });
+    fs.vybrala = Array.isArray(o.vybrala) ? o.vybrala.slice(-20) : [];
+    fs.varPosl = Array(f.nVar).fill(-1).map((x, i) => (o.varPosl && o.varPosl[i] !== undefined ? o.varPosl[i] : -1));
+    fs.varMinule = typeof o.varMinule === "number" && o.varMinule < f.nVar ? o.varMinule : -1;
+  });
+  const vPraci = st.fronta && st.rezim === "uceni" ? Object.keys(st.fronta.prace || {}).filter(id => FAKT[id]) : [];
+  p.fronta.nove = F.map(f => f.id).filter(id => !p.fakta[id].naucen && !vPraci.includes(id));
+  vPraci.forEach(id => { if (!p.fakta[id].naucen) p.fronta.prace[id] = Object.assign({ due: p.n, streak: 0, posl: -1 }, st.fronta.prace[id], { due: p.n }); });
+  p.rezim = "uceni";
+  n.cas = Object.assign(n.cas, s.cas || {});
+  return n;
+}
+function doplnFakta(s) {           // stav uložený touto verzí – jen pro jistotu doplnit chybějící fakta
+  const p = s.planovac;
+  F.forEach(f => { if (!p.fakta[f.id]) { p.fakta[f.id] = Planovac.novy([f], 1).fakta[f.id]; if (p.fronta && p.rezim === "uceni") p.fronta.nove.push(f.id); } });
+  s.cas = Object.assign({ uceni_s: 0, rano_s: 0, rano_otazek: 0, pauza: false, naRano: false }, s.cas || {});
+  return s;
+}
+function uloz() {
+  if (!S) return;
+  S.ulozeno = Date.now();
+  S.otazka = OT && !zodpovezeno ? { id: OT.id, v: OT.v, poradi: OT.poradi, rezim: OT.rezim, vypln: OT.vypln, moznosti: OT.moznosti, odkryto: OT.odkryto } : null;
+  try { localStorage.setItem(KLIC, JSON.stringify(S)); } catch (e) { /* plné úložiště / soukromé okno – stav zůstane v paměti */ }
+}
+function smazStav() { try { localStorage.removeItem(KLIC); } catch (e) { /* nic */ } }
+
+/* ---------- pomocné ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function zamichej(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function pocetNaucenych(p) { return F.filter(f => p.fakta[f.id].naucen).length; }
+function statistika(p) {
+  let odp = 0, nap = 0, napOk = 0;
+  F.forEach(f => { const x = p.fakta[f.id]; odp += x.spatne + x.spravne; if (x.napoprve !== null) { nap++; if (x.napoprve) napOk++; } });
+  return { odpovedi: odp, spravne_napoprve_pct: nap ? Math.round(napOk / nap * 100) : null };
+}
+// odhad zbývajícího času učení (min): potřebné správné odpovědi / úspěšnost + závěrečné kolo, × tempo
+function odhadMin(p) {
+  let ok = 0, vse = 0;
+  F.forEach(f => { const x = p.fakta[f.id]; ok += x.spravne; vse += x.spatne + x.spravne; });
+  const usp = Math.min(.95, Math.max(.3, vse >= 5 ? ok / vse : .7));
+  const tempo = vse >= 5 && S.cas.uceni_s > 0 ? Math.min(40, Math.max(6, S.cas.uceni_s / vse)) : NAST.odhadS;
+  let otazek = 0;
+  if (p.rezim === "uceni") {
+    const fr = p.fronta;
+    F.forEach(f => { if (p.fakta[f.id].naucen) return; const w = fr.prace[f.id]; otazek += (NAST.naucenoPo - (w ? w.streak : 0)) / usp; });
+    const chybne = F.filter(f => p.fakta[f.id].spatne > 0).length, zbyva = F.filter(f => !p.fakta[f.id].naucen && !p.fakta[f.id].spatne).length;
+    otazek += chybne + zbyva * (1 - usp);
+  } else if (p.rezim === "zaver") otazek = p.zaver.seznam.length - p.zaver.i;
+  return Math.max(0, Math.round(otazek * tempo / 60));
+}
+function souhrnDetail() {
+  const p = S.planovac, st = statistika(p);
+  return Object.assign({ rezim: p.rezim, nauceno: pocetNaucenych(p), faktu: F.length, uceni_s: Math.round(S.cas.uceni_s), rano_s: Math.round(S.cas.rano_s) }, st, {
+    fakta: F.filter(f => p.fakta[f.id].spatne + p.fakta[f.id].spravne > 0).map(f => {
+      const x = p.fakta[f.id];
+      return { id: f.id, kap: f.kap, spatne: x.spatne, spravne: x.spravne, napoprve: x.napoprve, naucen: x.naucen, vybrala: x.vybrala.slice(-6) };
+    })
+  });
+}
+let posledniSouhrn = "";
+function posliSouhrn(vynutit) {
+  if (!S || !window.Sledovani) return;
+  const d = souhrnDetail(), podpis = JSON.stringify([d.odpovedi, d.nauceno, d.rezim]);
+  if (!vynutit && podpis === posledniSouhrn) return;
+  posledniSouhrn = podpis;
+  Sledovani.udalost("rychlo_souhrn", "souhrn", d);
+}
+function udalost(u, sekce, detail) { if (window.Sledovani) Sledovani.udalost(u, sekce, detail); }
+function oblast(k) { if (window.Sledovani) Sledovani.oblast(k); }
+function toast(t) {
+  const el = document.createElement("div"); el.id = "toast"; el.textContent = t; document.body.appendChild(el);
+  setTimeout(() => el.classList.add("pryc"), 3500); setTimeout(() => el.remove(), 4300);
+}
+// dialog místo confirm() (blokující okna prohlížeče nepoužívat)
+function dialog(text, tlacitka) {
+  $("dText").textContent = text; const box = $("dTlacitka"); box.innerHTML = "";
+  tlacitka.forEach(([popis, fn, hl]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn" + (hl ? " hl" : ""); b.textContent = popis;
+    b.onclick = () => { $("dialog").hidden = true; if (fn) fn(); }; box.appendChild(b);
+  });
+  $("dialog").hidden = false;
+}
+// v02: časová osa – kolečko za každý fakt v pořadí konfigurace (kapitoly)
+function vykresliOsu() {
+  const osa = $("osa"), p = S && S.planovac;
+  if (osa.children.length !== RYCHLO.fakta.length) osa.innerHTML = RYCHLO.fakta.map(() => "<i></i>").join("");
+  RYCHLO.fakta.forEach((f, i) => {
+    const x = p && p.fakta[f.id], w = p && p.fronta && p.fronta.prace[f.id];
+    const cls = !x ? "" : x.naucen && !(p.rezim === "rano" && w && w.streak === 0 && w.posl >= 0) ? "nauceno"
+      : w && w.streak === 0 && w.posl >= 0 ? "chyba" : (w || x.spatne + x.spravne > 0) ? "prace" : "";
+    osa.children[i].className = cls + (OT && OT.id === f.id ? " ted" : "");
+  });
+}
+function ukaz(sc) { vykresliOsu(); ["scUvod", "scOtazka", "scMezi"].forEach(x => { $(x).hidden = x !== sc; }); window.scrollTo(0, 0); }
+
+/* ---------- úvod ---------- */
+function uvod() {
+  OT = null; zodpovezeno = null; oblast("Úvod"); ukaz("scUvod");
+  $("uvodNadpis").textContent = RYCHLO.title;
+  $("uvodText").innerHTML = "<p>Učíš se tím, že odpovídáš: u každé otázky vyber jednu možnost, a když nevíš, klepni na „Nevím“ – nehádej.</p>" +
+    "<p>Po každé odpovědi hned uvidíš správnou odpověď a krátké vysvětlení.</p>" +
+    "<p>Co ještě neumíš, se ti vrací, dokud to dvakrát po sobě neodpovíš správně; ráno si nejslabší věci zopakuješ tlačítkem „Ranní opakování“.</p>";
+  const p = S && S.planovac, rozprac = p && p.n > 0;
+  $("btnZacit").hidden = !!rozprac;
+  $("btnPokracovat").hidden = !rozprac || p.rezim === "hotovo";
+  $("btnZnovu").hidden = !rozprac;
+  $("uvodStav").textContent = rozprac ? `Naučeno ${pocetNaucenych(p)} z ${F.length}` + (p.rezim === "rano" ? " · rozpracované ranní opakování" : p.rezim === "hotovo" ? " · hotovo" : p.rezim === "zaver" ? " · závěrečné kolo" : ` · zbývá asi ${odhadMin(p)} min`) : `${F.length} věcí k naučení, asi 45–60 minut.`;
+}
+function zacit(pokracovani) {
+  if (!S) S = novyStav();
+  udalost("rychlo_start", "start", { rezim: S.planovac.rezim, pokracovani: !!pokracovani, faktu: F.length, nauceno: pocetNaucenych(S.planovac), odpovedi: statistika(S.planovac).odpovedi, prevzato: prevzato || undefined });
+  dalsiOtazka(true);
+}
+function ranniOpakovani() {
+  if (!S) S = novyStav();
+  const ulozeny = S.planovac.n > 0;
+  S.planovac = Planovac.rano(S.planovac, F, KOSTRA);
+  S.cas.rano_s = 0; S.cas.rano_otazek = 0;
+  uloz();
+  udalost("rychlo_rano", "ranní opakování", { ulozeny, poradi: S.planovac.fronta.nove.slice(0, 30), faktu: F.length });
+  dalsiOtazka(true);
+}
+function zacitZnovu() {
+  dialog("Začít znovu? Všechno, co máš naučené, se tu smaže (výsledky zůstanou v přehledu).", [
+    ["Zrušit", null], ["Začít znovu", () => {
+      if (S) udalost("rychlo_reset", "reset", souhrnDetail());
+      smazStav(); S = novyStav(); uloz(); OT = null; zodpovezeno = null; uvod();
+    }, true]]);
+}
+
+/* ---------- otázka ---------- */
+function dalsiOtazka(obnovit) {
+  zodpovezeno = null;
+  const p = S.planovac;
+  // obnovení po reloadu uprostřed otázky
+  if (obnovit && S.otazka && FAKT[S.otazka.id] && S.otazka.rezim === p.rezim) {
+    OT = Object.assign({}, S.otazka, { zobrazeno: Date.now() }); vykresli(); return;
+  }
+  if (nabidkaCasu()) return;
+  const d = Planovac.dalsi(p, F);
+  const predRezim = p.rezim;
+  S.planovac = d.stav;
+  if (!d.otazka) { uloz(); konecRezimu(predRezim); return; }
+  if (predRezim === "uceni" && d.stav.rezim === "zaver" && !obnovit) { OT = null; uloz(); mezistrankaZaver(d.otazka); return; }
+  pripravOtazku(d.otazka);
+}
+function pripravOtazku(o) {
+  const f = FAKT[o.id], v = f.var[o.v];
+  OT = Object.assign({}, o, { moznosti: zamichej([v.ok, ...v.s.map(x => x[0])]), odkryto: !KAP[f.kap].kostra, zobrazeno: Date.now() });
+  uloz(); vykresli();
+}
+function vykresli() {
+  const f = FAKT[OT.id], v = f.var[OT.v], p = S.planovac, k = KAP[f.kap];
+  ukaz("scOtazka"); oblast(k.nazev);
+  $("oKap").textContent = k.nazev;
+  $("oRezim").textContent = p.rezim === "rano" ? "Ranní opakování" : p.rezim === "zaver" ? "Závěrečné kolo" : "";
+  const nauc = pocetNaucenych(p);
+  $("oStav").textContent = p.rezim === "rano" ? `otázka ${S.cas.rano_otazek + 1}` :
+    p.rezim === "zaver" ? `${p.zaver.i + 1} z ${p.zaver.seznam.length}` : `Naučeno ${nauc} z ${F.length} · zbývá asi ${odhadMin(p)} min`;
+  $("oLista").style.width = (p.rezim === "zaver" ? p.zaver.i / Math.max(1, p.zaver.seznam.length) : nauc / F.length) * 100 + "%";
+  $("oZadani").textContent = v.t;
+  $("vyhodnoceni").hidden = true;
+  const box = $("moznosti"); box.innerHTML = "";
+  OT.moznosti.forEach((m, i) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "moznost"; b.textContent = m; b.dataset.i = i;
+    b.onclick = () => odpovez(m, false); box.appendChild(b);
+  });
+  box.hidden = !OT.odkryto;
+  $("oVduchu").hidden = OT.odkryto;
+  $("btnUkazat").hidden = OT.odkryto;
+  $("btnNevim").hidden = false; $("btnNevim").disabled = false;
+}
+function odkryj() {
+  if (!OT || OT.odkryto) return;
+  OT.odkryto = true; OT.odkryto_s = Math.round((Date.now() - OT.zobrazeno) / 1000); uloz(); vykresli();
+}
+function vysvetliSpatnou(f, v, text) {
+  const x = v.s.find(s => s[0] === text); if (!x) return "";
+  const e = x[1], P = RYCHLO.pojmy;
+  if (P[e] !== undefined) return text === e ? `<b>${esc(e)}</b> = ${esc(P[e])}` : `„${esc(text)}“ – to je <b>${esc(e)}</b> = ${esc(P[e])}`;
+  return `„${esc(text)}“ – ${esc(e)}`;
+}
+function odpovez(text, nevim) {
+  if (!OT || zodpovezeno) return;
+  if (!OT.odkryto && !nevim) return;
+  const f = FAKT[OT.id], v = f.var[OT.v], spravne = !nevim && text === v.ok;
+  const doba = Math.round((Date.now() - OT.zobrazeno) / 1000);
+  zodpovezeno = { spravne, vybrala: nevim ? "nevím" : text, nevim, cas: Date.now() };
+  const p0 = S.planovac, rezim = p0.rezim;
+  const o = Planovac.odpoved(p0, F, OT, spravne);
+  S.planovac = o.stav;
+  const fs = S.planovac.fakta[OT.id];
+  if (!spravne) fs.vybrala = fs.vybrala.concat(nevim ? "nevím" : text).slice(-20);
+  if (rezim === "rano") S.cas.rano_otazek++;
+  uloz();
+  udalost("rychlo_odpoved", KAP[f.kap].nazev, { id: f.id, varianta: OT.v + 1, kapitola: f.kap, vybrala: zodpovezeno.vybrala, spravne, nevim,
+    doba_s: doba, poradi: OT.poradi, rezim, otazka: v.t, spravna: v.ok, odkryto_s: OT.odkryto_s });
+  if (o.naucen) udalost("rychlo_naucen", KAP[f.kap].nazev, { id: f.id, poradi: OT.poradi, spatne: fs.spatne, spravne: fs.spravne });
+  if (S.planovac.n % 10 === 0) posliSouhrn(false);
+  // vyhodnocení
+  document.querySelectorAll("#moznosti .moznost").forEach(b => {
+    b.disabled = true;
+    if (b.textContent === v.ok) b.classList.add("spravna");
+    else if (!nevim && b.textContent === text) b.classList.add("vybrana-spatne");
+    else b.classList.add("ztlumena");
+  });
+  $("moznosti").hidden = false; $("oVduchu").hidden = true; $("btnUkazat").hidden = true;
+  $("btnNevim").disabled = true;
+  const vy = $("vyhodnoceni");
+  vy.className = spravne ? "ok" : "bad";
+  $("vVerdikt").textContent = spravne ? (o.naucen ? "✓ Správně – naučeno!" : "✓ Správně") : nevim ? "✗ Nevím – teď se to nauč:" : "✗ Špatně";
+  $("vSpravna").innerHTML = "Správně: <b>" + esc(v.ok) + "</b>";
+  $("vVysv").textContent = f.vysv;
+  $("vPomucka").hidden = !f.pomucka; $("vPomucka").textContent = f.pomucka ? "Pomůcka: " + f.pomucka : "";
+  const volba = !spravne && !nevim ? vysvetliSpatnou(f, v, text) : "";
+  $("vVolba").hidden = !volba; $("vVolba").innerHTML = volba ? "Tvoje volba: " + volba : "";
+  vy.hidden = false;
+  vykresliOsu();
+  zamekDo = Date.now() + NAST.zamekMs;
+  // vyhodnocení i „Další“ musí být vidět
+  requestAnimationFrame(() => { const r = $("btnDalsi").getBoundingClientRect(), dole = $("osa").getBoundingClientRect().top; if (r.bottom > dole - 10) window.scrollBy(0, r.bottom - dole + 20); });
+}
+function dalsiKlik() {
+  if (!zodpovezeno || Date.now() < zamekDo) return;
+  const p = S.planovac;
+  if (p.rezim === "rano" && (S.cas.rano_otazek >= NAST.ranoOtazek || S.cas.rano_s >= NAST.ranoMin * 60) && !S.cas.ranoNabidnuto) {
+    S.cas.ranoNabidnuto = true; uloz();
+    dialog(`Ranní opakování: ${S.cas.rano_otazek} otázek za ${Math.round(S.cas.rano_s / 60)} min. Chceš pokračovat?`, [
+      ["Konec", () => { posliSouhrn(true); S.planovac = Planovac.konecRano(S.planovac); uloz(); uvod(); }],
+      ["Pokračovat", () => { S.cas.rano_otazek = 0; S.cas.rano_s = 0; S.cas.ranoNabidnuto = false; uloz(); dalsiOtazka(false); }, true]]);
+    return;
+  }
+  dalsiOtazka(false);
+}
+// pauza po 25 min, po 60 min „zbytek na ráno“ (jen při učení, mezi otázkami)
+function nabidkaCasu() {
+  const p = S.planovac;
+  if (p.rezim !== "uceni") return false;
+  if (!S.cas.naRano && S.cas.uceni_s >= NAST.naRanoMin * 60) {
+    S.cas.naRano = true; S.cas.pauza = true; uloz();
+    udalost("rychlo_souhrn", "nabídka na ráno", Object.assign(souhrnDetail(), { nabidka: "na_rano" }));
+    dialog(`Učíš se už hodinu (naučeno ${pocetNaucenych(p)} z ${F.length}). Zbytek nech na ráno – ráno klepni na „Ranní opakování“, nebo „Pokračovat“.`, [
+      ["Konec na dnes", () => uvod()], ["Ještě pokračovat", () => dalsiOtazka(false), true]]);
+    return true;
+  }
+  if (!S.cas.pauza && S.cas.uceni_s >= NAST.pauzaMin * 60) {
+    S.cas.pauza = true; uloz();
+    dialog(`Učíš se už ${NAST.pauzaMin} minut. Dej si krátkou pauzu (5 minut) – protáhni se, napij se. Pak pokračuj.`, [["Pokračovat", () => dalsiOtazka(false), true]]);
+    return true;
+  }
+  return false;
+}
+function mezistrankaZaver(prvni) {
+  ukaz("scMezi"); oblast("Závěrečné kolo");
+  const n = S.planovac.zaver.seznam.length;
+  $("mNadpis").textContent = "Všechno naučeno!";
+  $("mText").textContent = `Teď závěrečné kolo: ${n} ${n === 1 ? "otázka" : n < 5 ? "otázky" : "otázek"} z toho, co ti dělalo potíže – každá jednou, jinak položená.`;
+  $("mTabulka").innerHTML = "";
+  const t = $("mTlacitka"); t.innerHTML = "";
+  const b = document.createElement("button"); b.type = "button"; b.className = "btn hl"; b.id = "btnZaver"; b.textContent = "Spustit závěrečné kolo";
+  b.onclick = () => pripravOtazku(prvni); t.appendChild(b);
+  posliSouhrn(true);
+}
+function konecRezimu(rezim) {
+  if (rezim === "rano") {
+    posliSouhrn(true);
+    S.planovac = Planovac.konecRano(S.planovac); uloz();
+    ukaz("scMezi"); oblast("Souhrn");
+    $("mNadpis").textContent = "Ranní opakování hotové";
+    $("mText").textContent = "Všechno z ranního opakování jsi odpověděla správně. Hodně štěstí v testu!";
+    $("mTabulka").innerHTML = "";
+    tlacitkaSouhrnu();
+    return;
+  }
+  souhrn();
+}
+function souhrn() {
+  const p = S.planovac, st = statistika(p);
+  ukaz("scMezi"); oblast("Souhrn");
+  posliSouhrn(true);
+  $("mNadpis").textContent = "Hotovo!";
+  $("mText").textContent = `Naučeno ${pocetNaucenych(p)} z ${F.length}. Odpovědí ${st.odpovedi}, správně napoprvé ${st.spravne_napoprve_pct ?? 0} %, ` +
+    `čas asi ${Math.round(S.cas.uceni_s / 60)} min. Ráno si dej „Ranní opakování“.`;
+  const slabe = F.filter(f => p.fakta[f.id].spatne > 0).sort((a, b) => p.fakta[b.id].spatne - p.fakta[a.id].spatne).slice(0, 12);
+  $("mTabulka").innerHTML = slabe.length ? "<table class='slabe'><tr><th>Co ti dělalo potíže</th><th>chyb</th></tr>" +
+    slabe.map(f => `<tr><td>${esc(FAKT[f.id].var[0].t)}<br><span class="muted">${esc(FAKT[f.id].var[0].ok)}</span></td><td>${p.fakta[f.id].spatne}</td></tr>`).join("") + "</table>" : "";
+  tlacitkaSouhrnu();
+}
+function tlacitkaSouhrnu() {
+  const t = $("mTlacitka"); t.innerHTML = "";
+  [["Ranní opakování", ranniOpakovani, true], ["Úvod", uvod], ["Začít znovu", zacitZnovu]].forEach(([l, fn, hl]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn" + (hl ? " hl" : ""); b.textContent = l; b.onclick = fn; t.appendChild(b);
+  });
+}
+
+/* ---------- čas učení (jen viditelná stránka s otázkou, bez dlouhé nečinnosti) ---------- */
+let tik = Date.now(), posledniVstup = Date.now();
+["pointerdown", "keydown", "touchstart"].forEach(t => window.addEventListener(t, () => { posledniVstup = Date.now(); }, { passive: true, capture: true }));
+setInterval(() => {
+  const now = Date.now(), d = Math.min(now - tik, 5000) / 1000; tik = now;
+  if (!S || document.visibilityState !== "visible" || $("scOtazka").hidden || now - posledniVstup > NAST.necinnostS * 1000) return;
+  if (S.planovac.rezim === "rano") S.cas.rano_s += d; else S.cas.uceni_s += d;
+}, 1000);
+setInterval(() => { if (S && document.visibilityState === "visible") uloz(); }, 15000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { uloz(); posliSouhrn(false); } else tik = Date.now(); });
+window.addEventListener("pagehide", () => { uloz(); posliSouhrn(false); });
+
+/* ---------- ovládání ---------- */
+$("btnZacit").onclick = () => zacit(false);
+$("btnPokracovat").onclick = () => zacit(true);
+$("btnRano").onclick = ranniOpakovani;
+$("btnZnovu").onclick = zacitZnovu;
+$("btnUkazat").onclick = odkryj;
+$("btnNevim").onclick = () => { if (!OT || zodpovezeno) return; if (!OT.odkryto) { OT.odkryto = true; } odpovez("", true); };
+$("btnDalsi").onclick = dalsiKlik;
+$("btnUvod").onclick = () => { uloz(); uvod(); };
+$("btnHome").onclick = () => { uloz(); posliSouhrn(false); if (window.Zaznam) Zaznam.beacon(); location.href = "../index.html"; };
+
+/* ---------- jen pro čtení (kontrola) ---------- */
+window.Rychlouceni = Object.freeze({
+  stav: () => (S ? JSON.parse(JSON.stringify(S)) : null),
+  otazka: () => {
+    if (!OT) return null;
+    const f = FAKT[OT.id], v = f.var[OT.v];
+    return { id: OT.id, varianta: OT.v, rezim: OT.rezim, poradi: OT.poradi, text: v.t, moznosti: OT.moznosti.slice(), spravna: OT.moznosti.indexOf(v.ok),
+      spravnaText: v.ok, kostra: !!KAP[f.kap].kostra, odkryto: !!OT.odkryto, zodpovezeno: !!zodpovezeno };
+  },
+  planovac: Planovac,
+  poradiFaktu: () => F.map(f => Object.assign({}, f)),
+  nastaveni: Object.freeze(Object.assign({}, NAST))
+});
+
+S = nactiStav();
+if (S && prevzato) { uloz(); toast("Pokračuješ, kde jsi skončila ve starší verzi."); }
+uvod();
+</script>
+</body>
+</html>

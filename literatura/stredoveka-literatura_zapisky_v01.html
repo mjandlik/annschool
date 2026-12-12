@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  ŠABLONA STRÁNKY S TEORIÍ – Ann School (system/Sablona_material_v05.html)
+  Pro studijní materiály (<tema>_material_vXX.html) a zápisky (<tema>_zapisky_vXX.html). Návod: system/Navod_material_vXX.md.
+  Měnit se smí JEN dva bloky: „HLAVIČKA STRÁNKY“ (title, data-typ) a „OBSAH STRÁNKY“. Zbytek kontroluje Kontrola_repo
+  proti šabloně (jako u testů).
+
+  Jak stránka funguje:
+  - Obsah je rozdělený na KAPITOLY (<section class="kapitola" data-kapitola="2. Název">). Na obrazovce je vždy jen
+    jedna kapitola, mezi kapitolami se přechází časovou osou dole (kolečko = kapitola, šipky ‹ ›, „Σ Souhrn“)
+    nebo tlačítkem „Další kapitola“ na konci kapitoly.
+  - Kapitola má SEKCE – každá část, kde je něco vysvětleno (definice, pravidlo, důkaz, postup). Konec každé sekce
+    označuje <div data-porozumeni="2. Název sekce"></div>; sledovani.js do něj vloží malá tlačítka Chápu / Nechápu.
+  - Do další kapitoly se smí, až když má každá sekce všech předchozích kapitol volbu Chápu, nebo Nechápu
+    (Nechápu také pustí dál). Zpět se smí vždy. Volbu jde změnit; druhé klepnutí ji zruší a pozdější kapitoly
+    se tím znovu zamknou. Kapitola bez tlačítek (class="kapitola priloha", např. opravy oproti sešitu) se nezamyká
+    a je v časové ose jako štítek vpravo.
+  - Barvy na časové ose: bílá = neotevřená, šedá = otevřená a nerozhodnutá, zelená = všechny sekce Chápu,
+    červená = všechny sekce rozhodnuté a aspoň jedna Nechápu, poloprůhledná = zamčená. Aktuální má silný okraj.
+  - PŘESKOČENÍ (v02, T02): dokud kapitola nemá u všech sekcí volbu, je na jejím konci „Přeskočit bez volby ›“
+    (s potvrzením na místě). Přeskočená kapitola pustí dál, i když v ní volby chybí; na časové ose má značku „›“,
+    pamatuje se v prohlížeči a do výsledků jde událost „preskoceni“ (kapitola, sekce bez volby).
+  - VYZKOUŠEJ SE (v02, T02): u každé sekce vedle Chápu / Nechápu tlačítko „Vyzkoušej se“. Pod ním se plynule
+    rozbalí pole, kam žák napíše, co si zapamatoval; látka sekce (vše kromě nadpisu h3) se přitom zakryje na místě
+    (výška stránky se nemění, nic neposkočí). „Ukázat látku / Skrýt látku“ ji odkryje a zakryje, „Hotovo“ pole
+    sbalí. Text se pamatuje v prohlížeči a do výsledků jde událost „vyzkousej“ (celý text, kolikrát a jak dlouho
+    byla látka odkrytá, kolik znaků bylo napsáno před prvním odkrytím) – při Hotovo, opuštění pole, po 20 s bez
+    psaní a při odchodu ze stránky, jen když se něco změnilo. Psaní neovlivní Chápu / Nechápu ani zamykání.
+    Látka sekce = vše mezi nadpisem a <div data-porozumeni>; za data-porozumeni v sekci nic nepatří.
+    v03 (04.11.2026): místo textového pole PAPÍR jako v testu (okno 320 px, papír 820 × 1200 px se v něm posouvá
+    prstem, na okraji papíru prst posouvá stránku; pero a myš píšou; Zpět, Smazat s potvrzením na místě, 3 barvy,
+    3 tloušťky, Guma). Text z klávesnice jen po „⌨ Psát textem“. Tahy se pamatují v prohlížeči (klíč
+    annschool:papir:<sekce>|<adresa>, při plném úložišti se mažou nejstarší papíry). Do výsledků jde v události
+    „vyzkousej“ i obrázek papíru (JPEG oříznutý na tahy, jen když se papír změnil), počet tahů a tahy před prvním odkrytím.
+  - VOLNÝ PŘECHOD (v04, 09.11.2026): když má stránka v bloku OBSAH <div class="uvod" data-prechod="volny">, Chápu / Nechápu
+    je jen označení – žádná kapitola se nezamyká, „Další kapitola“ jde vždy a „Přeskočit bez volby“ se neukazuje.
+    Bez data-prechod se stránka chová jako dřív (zamykání).
+  - UMÍM / NEUMÍM A BEZ VYZKOUŠEJ SE (v05, 22.11.2026, dějepis): <div class="uvod" data-popisky="umim"> = tlačítka
+    „Umíš to? Umím / Neumím“ místo „Rozumíš tomu? Chápu / Nechápu“ (i v hláškách a souhrnu; uložené hodnoty a události
+    zůstávají chapu / nechapu, přehled výsledků se nemění); data-vyzkousej="ne" = bez tlačítka a pole „Vyzkoušej se“.
+    Atributy jdou kombinovat s data-prechod. Bez nich se stránka chová jako v04.
+  - Nová verze stránky převezme z nejvyšší starší verze volby, přeskočení, texty a otevřené kapitoly.
+  - Souhrn ukazuje stav všech sekcí; klepnutí na sekci skočí na ni.
+  - Sledování: oblast = název kapitoly (čas po kapitolách v přehledu), porozumění posílá sledovani.js.
+    Poslední otevřená kapitola a otevřené kapitoly se pamatují v prohlížeči; adresa #k3 otevře kapitolu 3.
+  - Verze v hlavičce se bere z názvu souboru (nemůže se rozejít), název z <title> (část před „ – “).
+  - Tisk: všechny kapitoly pod sebou, bez ovládání.
+-->
+<link rel="apple-touch-icon" href="../system/img/apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+  :root { --bg:#fafaf7; --paper:#fff; --text:#1d1d1b; --muted:#6b6b66; --line:#dcdcd5; --accent:#2b5cab; --mark:#fff4c2;
+    --prakticky:#eef4fb; --st-zelena:#1f8a3c; --st-cervena:#b3261e; --st-seda:#a9a9a2; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin:0; background:var(--bg); color:var(--text); font:17px/1.55 -apple-system,"Segoe UI",Roboto,sans-serif; }
+  header#panel { position:sticky; top:0; z-index:10; background:rgba(255,255,255,.97); border-bottom:1px solid var(--line);
+    padding:8px 16px; padding-top:calc(8px + env(safe-area-inset-top)); display:flex; gap:12px; align-items:center; }
+  header#panel .t { flex:1; min-width:0; font-weight:600; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header#panel .t .kap { font-weight:400; color:var(--muted); }
+  header#panel a { font-size:14px; padding:4px 10px; border-radius:8px; border:1px solid var(--accent); color:var(--accent); text-decoration:none; background:#fff; white-space:nowrap; }
+  main { max-width:860px; margin:0 auto; padding:16px 16px calc(var(--tl-h, 56px) + 40px); }
+  h1 { font-size:26px; margin:8px 0 4px; }
+  .meta { color:var(--muted); font-size:14px; }
+  section.kapitola { background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:4px 18px 14px; margin:14px 0; }
+  .js section.kapitola { display:none; }
+  .js section.kapitola.vidim { display:block; }
+  .js .uvod { display:none; } .js .uvod.vidim { display:block; }
+  h2 { font-size:21px; margin:14px 0 8px; }
+  h3 { font-size:17px; margin:18px 0 6px; color:var(--accent); }
+  .sekce { padding:2px 0 4px; scroll-margin-top:70px; }
+  .sekce + .sekce { border-top:1px dashed var(--line); margin-top:6px; }
+  .sekce.blik { animation: blik 1.4s ease-out 1; }
+  @keyframes blik { 0% { background:#fff4c2; } 100% { background:transparent; } }
+  .rule { background:var(--mark); border-radius:8px; padding:6px 12px; margin:8px 0; }
+  .prakticky { background:var(--prakticky); border-radius:8px; padding:6px 12px; margin:8px 0; }
+  .prakticky::before { content:"Na konkrétních číslech: "; font-weight:600; color:var(--accent); }
+  .ex { border-left:3px solid var(--line); padding:2px 0 2px 12px; margin:10px 0; }
+  .ex .lab { font-weight:600; }
+  .note { font-size:14px; color:var(--muted); }
+  .katex-display { overflow-x:auto; overflow-y:hidden; padding:2px 0; margin:.5em 0; }
+  .katex { font-size:1.08em; }
+  .siroke { overflow-x:auto; }
+  table.two { border-collapse:collapse; } table.two td { padding:2px 18px 2px 0; vertical-align:top; }
+  table.tab { border-collapse:collapse; margin:8px 0; } table.tab td, table.tab th { border:1px solid var(--line); padding:3px 10px; text-align:left; }
+  details { margin-top:6px; } summary { cursor:pointer; color:var(--accent); }
+  ul.fix li { margin:4px 0; }
+  svg { max-width:100%; height:auto; }
+  /* konec kapitoly: stav a přechod dál (malá tlačítka – Pouceni bod 18) */
+  .konec { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin:14px 0 2px;
+    padding-top:10px; border-top:1px solid var(--line); font-size:14px; color:var(--muted); }
+  .konec button, .sum-tab button.odkaz { font:inherit; font-size:14px; padding:4px 10px; border-radius:8px; border:1px solid var(--accent);
+    background:#fff; color:var(--accent); cursor:pointer; }
+  .konec button.dal:not(.zamceno) { background:var(--accent); color:#fff; }
+  .konec button.zamceno { opacity:.45; }
+  /* souhrn */
+  #souhrn { background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:4px 18px 14px; margin:14px 0; }
+  .js #souhrn { display:none; } .js #souhrn.vidim { display:block; }
+  .sum-kap { margin:12px 0 4px; font-weight:600; }
+  .sum-tab { width:100%; border-collapse:collapse; font-size:15px; }
+  .sum-tab td { padding:3px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .sum-tab td.st { width:7.5em; white-space:nowrap; }
+  .sum-tab button.odkaz { border:0; padding:0; text-align:left; background:none; color:var(--text); }
+  .ok { color:var(--st-zelena); font-weight:600; } .ne { color:var(--st-cervena); font-weight:600; } .nic { color:var(--muted); }
+  /* hláška */
+  #hlaska { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--tl-h, 56px) + 12px); z-index:30; max-width:92vw;
+    background:#1d1d1b; color:#fff; font-size:14px; padding:7px 14px; border-radius:10px; opacity:0; pointer-events:none; transition:opacity .25s; }
+  #hlaska.vidim { opacity:.94; }
+  /* časová osa (jako v testech) */
+  #timeline { position:fixed; left:0; right:0; bottom:0; z-index:20; background:rgba(255,255,255,.97);
+    border-top:1px solid var(--line); padding:6px 8px; padding-bottom:calc(6px + env(safe-area-inset-bottom));
+    display:flex; align-items:center; gap:8px; }
+  #tlItems { flex:1 1 auto; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; }
+  .tl-b { width:28px; height:28px; border-radius:50%; border:1.5px solid var(--line); background:#fff; color:var(--text);
+    font:600 12px/1 -apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; padding:0; flex:0 0 auto; }
+  .tl-b.st-seda { background:var(--st-seda); border-color:var(--st-seda); color:#fff; }
+  .tl-b.st-zelena { background:var(--st-zelena); border-color:var(--st-zelena); color:#fff; }
+  .tl-b.st-cervena { background:var(--st-cervena); border-color:var(--st-cervena); color:#fff; }
+  .tl-b.zamceno { opacity:.35; border-style:dashed; }
+  .tl-b.cur { border:2.5px solid var(--text); opacity:1; }
+  .tl-b.stitek { width:auto; border-radius:14px; padding:0 10px; border-color:var(--accent); color:var(--accent); font-weight:500; }
+  .tl-b.stitek.cur { background:var(--accent); color:#fff; border-color:var(--text); }
+  .tl-nav { flex:0 0 auto; display:flex; gap:6px; }
+  .tl-nav button { width:34px; height:30px; border-radius:7px; border:1px solid var(--accent); background:#fff; color:var(--accent);
+    font:700 18px/1 -apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; padding:0; }
+  .tl-nav button:disabled, .tl-nav button.zamceno { opacity:.35; }
+  .tl-b.presk { position:relative; }
+  .tl-b.presk::after { content:"›"; position:absolute; right:-6px; top:-7px; width:15px; height:15px; border-radius:50%;
+    background:var(--accent); color:#fff; font:700 11px/14px -apple-system,"Segoe UI",Roboto,sans-serif; text-align:center; }
+  .konec .potvrd { color:var(--text); }
+  .konec button.presk { border-color:var(--line); color:var(--muted); }
+  /* Vyzkoušej se (v02): pole pod Chápu / Nechápu, látka sekce se zakryje na místě (výška se nemění) */
+  .sekce .porozumeni { flex-wrap:wrap; }
+  .porozumeni button.vyz { border-color:var(--accent); color:var(--accent); }
+  .porozumeni button.vyz.on { background:var(--accent); color:#fff; }
+  .latka { position:relative; }
+  .latka.skryta > * { visibility:hidden; }
+  .latka.skryta::after { content:"Látka je skrytá – zkus si ji vybavit. Když nevíš, klepni dole na „Ukázat látku“.";
+    position:absolute; inset:0; display:flex; align-items:flex-start; justify-content:center; text-align:center;
+    padding:14px 12px; border:1.5px dashed var(--line); border-radius:8px; background:var(--bg); color:var(--muted); font-size:14px; }
+  main { overflow-anchor:none; }        /* prohlížeč nesmí při rozbalení pole posouvat stránku (scroll anchoring) */
+  .vyz-box { overflow:hidden; height:0; transition:height .4s ease-in-out; }
+  .vyz-box[hidden] { display:none; }
+  .vyz-in { padding:2px 0 8px; }
+  .vyz-papir { border:1px solid var(--line); border-radius:8px; background:#fff; overflow:hidden;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  .vp-bar { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; padding:4px 6px; border-bottom:1px solid #ecece6; font-size:12px; color:#9a9a93; }
+  .vp-bar button { font:inherit; font-size:12px; padding:2px 7px; border-radius:6px; border:1px solid var(--line); background:#fff; color:var(--text); cursor:pointer; }
+  .vp-bar button.on { border-color:var(--text); }
+  .vp-bar .vp-barva { width:20px; height:20px; padding:0; border-radius:50%; border:3px solid transparent; background-clip:padding-box; }
+  .vp-bar .vp-barva.on { border-color:var(--text); }
+  .vp-bar .vp-tl { width:28px; height:22px; padding:0 5px; display:inline-flex; align-items:center; }
+  .vp-bar .vp-tl i { display:block; width:100%; background:var(--text); border-radius:3px; }
+  .vp-bar .vp-guma.on { background:var(--text); color:#fff; }
+  .vp-sep { width:1px; height:18px; background:var(--line); margin:0 2px; }
+  .vp-tip { flex:1 1 12em; margin-left:4px; }
+  .vp-view { height:320px; overflow:auto; overscroll-behavior:contain; touch-action:none; }
+  .vp-view canvas { display:block; background-color:#fff;
+    background-image:linear-gradient(#edf1f6 1px, transparent 1px), linear-gradient(90deg, #edf1f6 1px, transparent 1px);
+    background-size:24px 24px; }
+  .vyz-box textarea[hidden] { display:none; }
+  .vyz-box textarea { display:block; width:100%; margin-top:6px; min-height:4.6em; max-height:60vh; resize:none; overflow-y:auto;
+    font:16px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text); background:#fff;
+    border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  .vyz-box textarea:focus { outline:none; border-color:var(--accent); }
+  .vyz-lista { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px 8px; margin-top:6px; font-size:13px; color:var(--muted); }
+  .vyz-lista .info { margin-right:auto; }
+  @media (max-width:600px) { .vyz-lista .info { flex-basis:100%; min-height:1.6em; } }
+  .vyz-lista button { font:inherit; font-size:13px; line-height:1.2; padding:3px 10px; border-radius:12px; border:1px solid var(--accent);
+    background:#fff; color:var(--accent); cursor:pointer; }
+  .vyz-lista button.hotovo { background:var(--accent); color:#fff; }
+  @media (prefers-reduced-motion: reduce) { .vyz-box { transition:none; } }
+  @media print {
+    .vyz-box, .porozumeni button.vyz { display:none !important; }
+    .latka.skryta > * { visibility:visible; } .latka.skryta::after { display:none; }
+    #timeline, #hlaska, .konec, #souhrn, header#panel a { display:none !important; }
+    .js section.kapitola, .js .uvod { display:block !important; }
+    section.kapitola { break-before:page; border:0; }
+    main { padding-bottom:0; }
+  }
+</style>
+<!-- ===== HLAVIČKA STRÁNKY (měň jen title a data-typ) ===== -->
+<title>Středověká literatura – zápisky</title>
+<script src="../system/lib/zaznam.js"></script>
+<script src="../system/lib/sledovani.js" data-typ="zapisky"></script>
+<!-- ===== KONEC HLAVIČKY ===== -->
+</head>
+<body>
+<script>document.documentElement.classList.add("js");</script>
+<header id="panel"><span class="t" id="nazev">…</span><a href="../">Rozcestník</a></header>
+<main id="obsah">
+<!-- ===== OBSAH STRÁNKY =====
+  Pravidla (Navod_material kap. 3):
+  - nahoře <div class="uvod"> s <h1> a krátkým popisem (ukáže se nad první kapitolou);
+    <div class="uvod" data-prechod="volny"> = kapitoly se nezamykají, Chápu / Nechápu je jen označení (v04),
+  - každá kapitola: <section class="kapitola" data-kapitola="N. Název"> s <h2>N. Název</h2>,
+  - každá sekce: <div class="sekce"> … <div data-porozumeni="N. Název sekce"></div></div>; název začíná číslem kapitoly,
+    je jednoznačný a nemění se mezi verzemi (podle něj přehled spojuje volby),
+  - u každé definice nebo pravidla zapsaného značkami příklad na konkrétních číslech: <div class="prakticky">…</div>,
+  - řešené příklady patří do sekce, ke které se vztahují (bez vlastních tlačítek),
+  - opravy oproti sešitu do poslední kapitoly <section class="kapitola priloha" data-kapitola="Opravy oproti sešitu">,
+  - vzorce: LaTeX $…$ a $$…$$, pak node system/Vzorce_v01.js <soubor> (předem vyrenderuje KaTeX),
+  - vlastní styly stránky smí být v <style> uvnitř tohoto bloku.
+-->
+<style>
+  /* ---------- barevné téma stránky (literatura): deštivé město za soumraku – břidlicově šedá, temně karmínová,
+     fialové soustředné kruhy (kapky na hladině), ocelové tyče. Jen barvy a obecné motivy, žádné postavy ani znaky.
+     Šablona sama se nemění – přebarvují se jen její prvky. ---------- */
+  :root { --bg:#eceef2; --paper:#ffffff; --text:#1c1d22; --muted:#5d6070; --line:#cfd2dc; --accent:#9b1c2c; --mark:#f6e7ea;
+    --prakticky:#eeebf7; --fialova:#5b4b8a; --ocel:#7c8291; --noc:#262833; }
+  body { background:linear-gradient(180deg, #dfe2e9 0, var(--bg) 340px) no-repeat, var(--bg); }
+  main a { color:var(--accent); }
+  header#panel { background:rgba(246,247,250,.97); border-bottom:2px solid var(--accent); }
+  header#panel a { background:var(--paper); }
+  svg.banner { display:block; width:100%; height:auto; margin:0 0 8px; border-radius:12px; }
+  .uvod h1 { color:var(--noc); }
+  section.kapitola, #souhrn { border-top:3px solid var(--noc); box-shadow:0 6px 18px rgba(38,40,51,.10); }
+  section.kapitola > h2, #souhrn > h2 { color:var(--noc); padding-bottom:6px; border-bottom:2px solid var(--accent); }
+  section.kapitola:not(.priloha) > h2 { padding-left:34px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10.5' fill='%23eeebf7' stroke='%235b4b8a' stroke-width='1.3'/%3E%3Ccircle cx='12' cy='12' r='7' fill='none' stroke='%235b4b8a' stroke-width='1.2'/%3E%3Ccircle cx='12' cy='12' r='3.6' fill='none' stroke='%235b4b8a' stroke-width='1.2'/%3E%3Ccircle cx='12' cy='12' r='1.2' fill='%235b4b8a'/%3E%3C/svg%3E") no-repeat 0 4px / 26px 26px; }
+  h3 { color:var(--accent); }
+  .sekce + .sekce { border-top:1px dashed #c3c6d2; }
+  @keyframes blik { 0% { background:#eeebf7; } 100% { background:transparent; } }
+  .klic { background:var(--mark); border-left:4px solid var(--accent); border-radius:8px; padding:6px 12px; margin:8px 0; }
+  .klic::before { content:"Zapamatuj si: "; font-weight:600; color:var(--accent); }
+  .povzbuzeni { margin:10px 0; padding:8px 12px 8px 44px; border-radius:8px; border:1px solid #c9c1e3; color:var(--fialova); font-weight:600;
+    background:#f5f3fb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3C12 3 6 10 6 14a6 6 0 0 0 12 0C18 10 12 3 12 3Z' fill='%235b4b8a'/%3E%3Cpath d='M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5' stroke='%23fff' stroke-width='1.3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 12px 8px / 22px 22px; }
+  .dnes { margin:10px 0; padding:6px 12px 6px 42px; border-radius:8px; border-left:4px solid var(--ocel);
+    background:#f1f2f5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20L20 4' stroke='%237c8291' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M17 3.5L20.5 7' stroke='%23262833' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 12px 8px / 20px 20px; }
+  .dnes::before { content:"Dnes: "; font-weight:600; color:var(--accent); }
+  .dilo { font-style:italic; }
+  table.tab th { background:#e6e3f1; color:var(--noc); }
+  table.tab td, table.tab th { vertical-align:top; border-color:#c3c6d2; }
+  .obr { text-align:center; margin:12px 0 6px; }
+  .obr svg { width:100%; max-width:660px; }
+  .obr svg text { font:13px -apple-system, "Segoe UI", Roboto, sans-serif; fill:#1c1d22; }
+  .obr svg text.m { fill:#5d6070; font-size:12px; }
+  .obr svg text.b { font-weight:600; }
+  #timeline { background:rgba(246,247,250,.97); border-top:2px solid var(--accent); }
+  .tl-b { background:var(--paper); }
+  @media print {
+    body { background:#fff; }
+    section.kapitola, #souhrn { box-shadow:none; border-top:0; }
+  }
+</style>
+<div class="uvod" data-prechod="volny" data-popisky="umim" data-vyzkousej="ne">
+<svg class="banner" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 140" role="img" aria-label="Déšť nad městem a kruhy na hladině">
+<defs><linearGradient id="bn-nebe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262833"/><stop offset="1" stop-color="#4a4d5e"/></linearGradient></defs>
+<rect width="860" height="140" fill="url(#bn-nebe)"/>
+<g stroke="#9aa0b4" stroke-width="1.2" opacity=".55">
+<line x1="40" y1="0" x2="28" y2="40"/><line x1="120" y1="10" x2="108" y2="50"/><line x1="210" y1="0" x2="198" y2="40"/><line x1="300" y1="14" x2="288" y2="54"/>
+<line x1="390" y1="0" x2="378" y2="40"/><line x1="480" y1="8" x2="468" y2="48"/><line x1="570" y1="0" x2="558" y2="40"/><line x1="660" y1="12" x2="648" y2="52"/>
+<line x1="750" y1="0" x2="738" y2="40"/><line x1="830" y1="10" x2="818" y2="50"/></g>
+<path d="M0 110V82h40V64h26v18h30V50h22v32h34V70h28v12h40V58h18V44h20v14h20v24h44V66h30v16h36V54h24v28h40V72h30v10h38V60h22v22h40V48h26v34h30V68h28v14h44V62h20v20h40V56h24v26h36v28Z" fill="#1a1b23"/>
+<rect y="110" width="860" height="30" fill="#30323f"/>
+<g fill="none" stroke="#8f7fc4" stroke-width="1.4">
+<ellipse cx="200" cy="124" rx="40" ry="7"/><ellipse cx="200" cy="124" rx="24" ry="4.2"/><ellipse cx="200" cy="124" rx="9" ry="1.6"/>
+<ellipse cx="560" cy="126" rx="52" ry="8"/><ellipse cx="560" cy="126" rx="32" ry="5"/><ellipse cx="560" cy="126" rx="13" ry="2"/>
+<ellipse cx="760" cy="122" rx="26" ry="4.5"/><ellipse cx="760" cy="122" rx="12" ry="2"/></g>
+<text x="24" y="36" fill="#f1f2f5" font-size="22" font-weight="700" font-family="Georgia, serif">MEDIUM AEVUM</text>
+<text x="24" y="58" fill="#c9c1e3" font-size="13" font-family="-apple-system, Segoe UI, Roboto, sans-serif">středověká evropská a mimoevropská literatura · 5.–15. století</text>
+</svg>
+<h1>Středověká literatura</h1>
+<div class="meta">Výklad podle zápisků a pracovních listů ze školy: středověká kultura, mimoevropská literatura (Korán, Tisíc a jedna noc, Čína), duchovní literatura, hrdinské eposy podle zemí, dvorská literatura a pojmy. Chyby ze sešitu jsou opravené (seznam na konci). Na písemku: umět určit žánr díla, zařadit dílo k zemi a použít pojmy v textu.</div>
+<p class="povzbuzeni">Středověk není jen tma a rytíři – jsou tu draci, ztracené poklady, kouzelné lampy a láska, kvůli které se skládaly písně. Ke každé zemi si zapamatuj jednoho hrdinu a máš polovinu písemky.</p>
+</div>
+
+<section class="kapitola" data-kapitola="1. Středověk a jeho kultura">
+<h2>1. Středověk a jeho kultura</h2>
+<div class="sekce">
+<h3>Kdy byl středověk a co ho určovalo</h3>
+<ul>
+<li><b>Středověk</b> = asi <b>5.–15. století</b> (od pádu západořímské říše roku 476 do konce 15. století).</li>
+<li>Všemu vládne <b>křesťanství</b> a církev. Vzdělanci jsou hlavně kněží a mniši, píše se v klášterech.</li>
+<li>Jazykem vzdělanců a církve je <b>latina</b>. Postupně se prosazují i <b>národní jazyky</b> (francouzština, němčina, čeština…).</li>
+<li><b>Laicizace</b> = zesvětštění: literatura přestává být jen náboženská, vzniká <b>světská</b> literatura pro šlechtu a později i měšťany, psaná v národních jazycích.</li>
+</ul>
+<div class="klic">Středověk = 5.–15. st., církev a latina; laicizace = literatura se stává světskou a píše se v národních jazycích.</div>
+<div class="dnes">Laicizace je jako když si školní kroužek, který dřív vedl jen pan farář, začnou vést i rodiče – témata už nejsou jen o víře, ale i o rytířích a lásce.</div>
+<div data-porozumeni="1. Kdy byl středověk"></div>
+</div>
+<div class="sekce">
+<h3>Umění: románský sloh a gotika</h3>
+<table class="tab">
+<tr><th></th><th>románský sloh</th><th>gotický sloh</th></tr>
+<tr><td>kdy</td><td>asi 10.–13. st.</td><td>asi 12.–15. st.</td></tr>
+<tr><td>poznáš ho podle</td><td>tlusté zdi, malá okna, <b>půlkruhové oblouky</b>, rotundy, baziliky – stavba působí mohutně a těžce</td><td><b>lomené oblouky</b>, vysoká okna s <b>vitrážemi</b>, žebrová klenba, štíhlé věže – stavba míří k nebi</td></tr>
+<tr><td>příklady</td><td>bazilika v Cluny (Francie), klášter v Cruas</td><td>katedrála Notre-Dame v Paříži, katedrála v Chartres</td></tr>
+</table>
+<p>Části kostela (bazilika v Cluny): <b>hlavní loď</b> (velký střední prostor), <b>postranní lodě</b> (nižší po stranách), <b>apsida</b> (půlkruhový výklenek za oltářem), <b>hlavní portál</b> (hlavní vchod).</p>
+<ul>
+<li><b>Fresky</b> = malby do vlhké omítky na zdi (např. fresky v Cappella Scrovegni v Padově).</li>
+<li><b>Deskové obrazy</b> = malby na dřevěných deskách (např. Madona s dítětem).</li>
+<li><b>Gregoriánský chorál</b> = jednohlasý latinský zpěv při bohoslužbě, bez hudebního doprovodu.</li>
+</ul>
+<p class="note">Opatství v Cluny: bazilika budovaná od roku 1088 (opat Hugo) byla největším kostelem středověkého světa.</p>
+<div data-porozumeni="1. Románský sloh a gotika"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="2. Mimoevropská literatura">
+<h2>2. Mimoevropská literatura</h2>
+<p class="povzbuzeni">Tady jsou příběhy, které znáš z pohádek – Aladin, Ali Baba, Sindibád. Pocházejí z jedné slavné sbírky.</p>
+<div class="sekce">
+<h3>Korán</h3>
+<ul>
+<li><b>Korán</b> = posvátná kniha <b>islámu</b> (vyznavači = <b>muslimové</b>), psaná <b>arabsky</b>.</li>
+<li>Vznikl v <b>7. století</b>; obsahuje zjevení proroka <b>Mohameda</b>. Text byl ustálen (kanonizován) kolem roku 650.</li>
+<li>Člení se na <b>114 súr</b> (kapitol).</li>
+<li>Navazuje na <b>Starý zákon</b> (objevují se v něm např. Abrahám, Mojžíš).</li>
+<li>V islámu má podobné postavení jako <b>Bible</b> v křesťanství; ovlivnil i evropskou středověkou literaturu.</li>
+</ul>
+<div class="klic">Korán: islám, arabsky, 7. st., Mohamed, 114 súr.</div>
+<div data-porozumeni="2. Korán"></div>
+</div>
+<div class="sekce">
+<h3>Tisíc a jedna noc</h3>
+<p><span class="dilo">Tisíc a jedna noc</span> = soubor <b>arabských pohádek a příběhů</b>.</p>
+<ul>
+<li>Dochované <b>rukopisy jsou ze 14. století</b>, psané arabsky.</li>
+<li>Inspirovaný starou <b>perskou sbírkou</b> <span class="dilo">Tisíc povídek</span>, kterou v 8. st. přeložili z perštiny do arabštiny; vychází i z indických pramenů a byl doplněn o příběhy z Iráku a Egypta.</li>
+<li>Má formu <b>rámcového vyprávění</b>: moudrá <b>Šahrazád</b> vypráví králi každou noc příběh a ráno ho přeruší v nejnapínavějším místě, aby ji nedal popravit.</li>
+<li>Známé příběhy: Sindibád námořník; Aladin a Ali Baba se do sbírky dostaly až v evropských vydáních (18. st.).</li>
+</ul>
+<div class="rule"><b>Rámcové vyprávění</b> = do jednoho příběhu (rámce) se vkládají další příběhy.</div>
+<div class="prakticky">Rámec: Šahrazád vypráví králi. Uvnitř: příběh o Sindibádovi a desítky dalších… Stejně je postavený i Dekameron nebo Canterburské povídky.</div>
+<div data-porozumeni="2. Tisíc a jedna noc"></div>
+</div>
+<div class="sekce">
+<h3>Čínská literatura</h3>
+<ul>
+<li>Nejslavnější čínští básníci: <b>Li Po</b> a <b>Tu Fu</b> (8. st., zlatá doba čínské poezie).</li>
+<li>Básník <b>Čang Ťi</b>: lyrická báseň <span class="dilo">Dopis ženy</span>.</li>
+<li>Do češtiny je volně přebásnil <b>Bohumil Mathesius</b> ve sbírce <span class="dilo">Zpěvy staré Číny</span>.</li>
+</ul>
+<div class="klic">Čína: Li Po, Tu Fu, Čang Ťi → česky Mathesius: Zpěvy staré Číny.</div>
+<div data-porozumeni="2. Čínská literatura"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="3. Duchovní literatura">
+<h2>3. Duchovní literatura</h2>
+<div class="sekce">
+<h3>Legenda</h3>
+<p><b>Legenda</b> (z lat. <i>legere</i> = číst, „co má být čteno“) = vyprávění o životě <b>světce</b> – často mučedníka, který zemřel pro víru a byl prohlášen za svatého. Obsahuje <b>zázraky</b> a nadpřirozené prvky.</p>
+<p>Části legendy:</p>
+<ul><li><b>vita</b> = život světce,</li><li><b>passio</b> = jeho umučení (smrt pro víru),</li><li><b>zázraky</b> (i po smrti, u hrobu).</li></ul>
+<p>Příklady: staroslověnské <span class="dilo">Život Konstantinův</span> a <span class="dilo">Život Metodějův</span>, latinská <span class="dilo">Kristiánova legenda</span> (o sv. Václavovi), <span class="dilo">Legenda o sv. Kateřině</span>.</p>
+<div class="dnes">Sv. Václav, o kterém vyprávějí legendy, zemřel 28. září – proto je ten den státní svátek.</div>
+<div data-porozumeni="3. Legenda"></div>
+</div>
+<div class="sekce">
+<h3>Legenda aurea a Pasionál</h3>
+<ul>
+<li><b>Jacobus de Voragine</b> (dominikán, Itálie, <b>13. st.</b>): <span class="dilo">Legenda aurea</span> (Zlatá legenda).</li>
+<li>Psaná <b>latinsky</b>; soubor vyprávění o svatých seřazený <b>podle liturgického (církevního) kalendáře</b>.</li>
+<li>Byla jednou z nejoblíbenějších sbírek legend, hojně se překládala → česky <b>staročeský Pasionál</b> (2. pol. 14. st.).</li>
+</ul>
+<div data-porozumeni="3. Legenda aurea"></div>
+</div>
+<div class="sekce">
+<h3>Sv. František z Assisi a sv. Tomáš Akvinský</h3>
+<ul>
+<li><b>Sv. František z Assisi</b> – duchovní poezie; založil tradici <b>stavět o Vánocích jesle</b> (betlém).</li>
+<li><b>Sv. Tomáš Akvinský</b> (dominikán, filozof a teolog, 13. st., latinsky): <span class="dilo">Suma teologická</span> a <span class="dilo">Suma proti pohanům</span>.</li>
+<li>Jeho učení = <b>scholastika</b> – snaží se rozumem (logikou) vysvětlit a obhájit víru; inspirací je <b>Aristotelés</b>.</li>
+</ul>
+<div data-porozumeni="3. František z Assisi a Tomáš Akvinský"></div>
+</div>
+<div class="sekce">
+<h3>Další duchovní žánry</h3>
+<ul>
+<li><b>Officium</b> = zpívaný dialog při bohoslužbě o velkých svátcích (narození, umučení a zmrtvýchvstání Krista). Z officií se vyvinuly samostatné hry → začátky středověkého <b>dramatu</b>.</li>
+<li><b>Hymnus</b> = oslavná náboženská píseň; <b>žalm</b> = náboženská píseň z Bible (150 žalmů ve Starém zákoně).</li>
+<li><b>Traktát</b> = důkladné pojednání na náboženské téma (u nás např. Hus, Štítný).</li>
+<li><b>Kancionál</b> = zpěvník duchovních písní.</li>
+</ul>
+<div data-porozumeni="3. Další duchovní žánry"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="4. Hrdinská epika podle zemí">
+<h2>4. Hrdinská epika podle zemí</h2>
+<p class="povzbuzeni">Tohle je jádro písemky: k dílu země a hrdina. Udělej si z toho mapu v hlavě – Francie Roland, Španělsko Cid, Německo Nibelungové, Anglie Beowulf, Rusko Igor.</p>
+<div class="sekce">
+<h3>Hrdinský epos</h3>
+<p><b>Epos</b> = rozsáhlá <b>veršovaná epická</b> skladba s bohatým dějem a mnoha odbočkami. Hrdinský epos oslavuje statečného hrdinu, jeho boje a věrnost pánovi.</p>
+<p>Typické prostředky: ustálená slovní spojení, přívlastky, opakování, <b>aliterace</b> (opakování stejné hlásky na začátku slov), oslava zbraně a síly.</p>
+<div class="prakticky">Aliterace v Beowulfovi: „<b>s</b>tatečný válečník vztekle <b>s</b>mýkl <b>s</b>mrtelnou <b>s</b>okyni“; v češtině „<b>P</b>otkal <b>p</b>otkan <b>p</b>otkana“.</div>
+<div data-porozumeni="4. Hrdinský epos"></div>
+</div>
+<div class="sekce">
+<h3>Francie: chansons de geste – Píseň o Rolandovi</h3>
+<p><b>Chansons de geste</b> [šanson d žest] = „písně o hrdinských činech“ – starofrancouzské veršované hrdinské skladby; tvoří <b>cykly příběhů soustředěné okolo určitých postav</b> (hlavně Karla Velikého a jeho družiny).</p>
+<p>Nejznámější: <span class="dilo">Píseň o Rolandovi</span> (11.–12. st.)</p>
+<ul>
+<li><b>Roland</b> – synovec císaře <b>Karla Velikého</b>, statečný rytíř věrný svému pánovi; jeho přítel je Olivier.</li>
+<li>Bojuje proti <b>pohanům</b> (Saracénům) a hrdinsky umírá v bitvě v průsmyku Roncevaux.</li>
+<li>„Vše musí strpět muž pro svého pána… a má-li zemřít, nechať nezaváhá.“ – hlavní hodnota je <b>věrnost a čest</b>.</li>
+</ul>
+<p class="note">Volně ji zpracoval Ludovico Ariosto v renesančním eposu Zuřivý Roland.</p>
+<div data-porozumeni="4. Píseň o Rolandovi"></div>
+</div>
+<div class="sekce">
+<h3>Španělsko: Píseň o Cidovi</h3>
+<p><span class="dilo">Píseň o Cidovi</span> (12. st.) – španělský protějšek chansons de geste.</p>
+<ul><li>Hrdina <b>Cid</b> (skutečný rytíř Rodrigo Díaz de Vivar) bojuje proti <b>Maurům</b> (Arabům, kteří ovládali část Španělska).</li></ul>
+<div data-porozumeni="4. Píseň o Cidovi"></div>
+</div>
+<div class="sekce">
+<h3>Německo: Píseň o Nibelunzích</h3>
+<p><span class="dilo">Píseň o Nibelunzích</span> (kolem r. 1200) – německý hrdinský epos.</p>
+<ul><li>Hrdina <b>Siegfried</b> (přemohl draka a získal poklad Nibelungů) je zrádně zavražděn; jeho žena <b>Kriemhilda</b> se krutě mstí. Kriemhilda je hlavní postavou eposu.</li></ul>
+<div data-porozumeni="4. Píseň o Nibelunzích"></div>
+</div>
+<div class="sekce">
+<h3>Anglie: Beowulf</h3>
+<p><span class="dilo">Beowulf</span> – <b>staroanglický</b> hrdinský epos; vznikl asi v <b>8. st.</b>, zachoval se v rukopisu z <b>10. st.</b></p>
+<ul><li>Hrdina <b>Beowulf</b> přemůže netvora <b>Grendela</b>, pak jeho matku a nakonec draka.</li>
+<li>Typická je <b>aliterace</b> a oslava zbraně.</li></ul>
+<div data-porozumeni="4. Beowulf"></div>
+</div>
+<div class="sekce">
+<h3>Island: Edda</h3>
+<p><b>Edda</b> = dvě díla staré <b>islandské</b> literatury:</p>
+<ul><li><b>Starší Edda</b> – sbírka bájeslovných (o bozích) a hrdinských písní, zapsaná v rukopise z roku <b>1270</b>; začíná stvořením a zánikem světa, líčí činy Sigurda (= Siegfrieda).</li>
+<li><b>Mladší Edda</b> – sestavil ji Snorri Sturluson (1220), příručka mytologie a básnického umění skaldů.</li></ul>
+<div class="rule">Písně Eddy <b>vznikaly už dřív</b>, ve 13. století byly jen <b>zapsány</b>. Doba vzniku ≠ doba zápisu.</div>
+<div class="prakticky">Písně se staletí předávaly ústně (jako dnes písničky u táboráku), rukopis z r. 1270 je jen zachytil.</div>
+<div data-porozumeni="4. Edda"></div>
+</div>
+<div class="sekce">
+<h3>Rusko: byliny a Slovo o pluku Igorově</h3>
+<ul>
+<li><b>Byliny</b> = ruské lidové <b>epické písně</b> o událostech staré Rusi (10.–16. st.); hrdinové (<b>bohatýři</b>) mají nadlidskou sílu a slouží panovníkovi a vlasti. Česky je napodobil F. L. Čelakovský (Ohlas písní ruských).</li>
+<li><span class="dilo">Slovo o pluku Igorově</span> (12. st.) – ruský hrdinský epos o tažení knížete <b>Igora</b> proti kočovným Polovcům.</li>
+</ul>
+<div data-porozumeni="4. Byliny a Slovo o pluku Igorově"></div>
+</div>
+<div class="sekce">
+<h3>Jižní Slované: junácké zpěvy</h3>
+<p><b>Junácké zpěvy</b> = <b>hrdinské lidové písně jižních Slovanů</b> (hlavně Srbů) o bojích proti Turkům, např. o bitvě na Kosově poli (1389) a o hrdinovi Markovi Kraljevićovi. <b>Žánr: hrdinská (epická) píseň</b>, podobně jako ruské byliny.</p>
+<p class="note">[Doplněno – v zápiscích je jen v poznámce k písemce.]</p>
+<div data-porozumeni="4. Junácké zpěvy"></div>
+</div>
+<div class="sekce">
+<h3>Alexandreida</h3>
+<p><span class="dilo">Alexandreida</span> = veršovaný <b>rytířský (hrdinský) epos</b> o <b>Alexandru Velikém</b>. Česká Alexandreida vznikla na přelomu <b>13. a 14. století</b> a patří mezi nejstarší česky psané eposy.</p>
+<div class="klic">Alexandreida → žánr epos (rytířský); hrdina Alexandr Veliký.</div>
+<div data-porozumeni="4. Alexandreida"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="5. Dvorská (rytířská) literatura">
+<h2>5. Dvorská (rytířská) literatura</h2>
+<div class="sekce">
+<h3>Kurtoazie a dvorská lyrika</h3>
+<p><b>Kurtoazní (dvorská) literatura</b> (z franc. <i>courtois</i> = zdvořilý, dvorný) = středověká <b>světská</b> literatura pro šlechtu.</p>
+<ul>
+<li><b>Kurtoazie</b> = dvornost: zdvořilost a <b>úcta k ženě</b>.</li>
+<li>Vztah muže a ženy je pojatý jako <b>služba</b>: rytíř se staví do role vazala, dáma je vyšší bytost (obvykle vdaná a výše postavená) a její přízeň si musí zasloužit oddaností a statečností. Láska je <b>platonická</b> (nenaplněná).</li>
+</ul>
+<div data-porozumeni="5. Kurtoazie"></div>
+</div>
+<div class="sekce">
+<h3>Trubadúři, truvéři, minnesängři</h3>
+<table class="tab">
+<tr><th>jak se jmenovali</th><th>kde</th></tr>
+<tr><td><b>trubadúři</b></td><td>jih Francie, od <b>12. st.</b> (kolem r. 1100; prvním byl Guillaume de Poitiers)</td></tr>
+<tr><td><b>truvéři</b></td><td>sever Francie</td></tr>
+<tr><td><b>minnesängři</b></td><td>Německo; ve 13. st. (za Přemyslovců) se dvorská poezie dostala i do českých zemí</td></tr>
+</table>
+<p><b>Trubadúrská poezie</b> = milostné básně, které básník skládal a <b>recitoval nebo zpíval za doprovodu strunného nástroje</b> – verše byly spojené s melodií.</p>
+<p>Dvorská epika: <span class="dilo">Tristan a Isolda</span> (u nás <span class="dilo">Tristram a Izalda</span>, 2. pol. 14. st.).</p>
+<div data-porozumeni="5. Trubadúři, truvéři, minnesängři"></div>
+</div>
+<div class="sekce">
+<h3>Žákovská (vagantská) poezie</h3>
+<p><b>Žákovská (vagantská) poezie</b> – psali a zpívali ji <b>univerzitní studenti</b>. Témata: láska, mládí, hry, víno, ale i vážné sociální problémy; blízko k <b>satiře</b>.</p>
+<ul><li>Psala se latinsky nebo v národních jazycích, případně se oba míchaly = <b>makarónská poezie</b> (u nás v Mastičkáři).</li>
+<li>Česky: <span class="dilo">Podkoní a žák</span> (žánr <b>spor</b> – dvě postavy se přou, kdo se má lépe).</li></ul>
+<div data-porozumeni="5. Žákovská poezie"></div>
+</div>
+</section>
+
+<section class="kapitola" data-kapitola="6. Žánry a pojmy – použij je v textu">
+<h2>6. Žánry a pojmy – použij je v textu</h2>
+<p class="povzbuzeni">Na písemce budeš pojmy vybírat k tématu a dosazovat do textu. Když si k pojmu pamatuješ jeden příklad, dosadíš ho bez váhání.</p>
+<div class="sekce">
+<h3>Přehled: dílo → žánr → země</h3>
+<div class="siroke"><table class="tab">
+<tr><th>dílo</th><th>žánr</th><th>země</th></tr>
+<tr><td>Píseň o Rolandovi</td><td>hrdinský epos (chanson de geste)</td><td>Francie</td></tr>
+<tr><td>Píseň o Cidovi</td><td>hrdinský epos</td><td>Španělsko</td></tr>
+<tr><td>Píseň o Nibelunzích</td><td>hrdinský epos</td><td>Německo</td></tr>
+<tr><td>Beowulf</td><td>hrdinský epos (staroanglický)</td><td>Anglie</td></tr>
+<tr><td>Edda</td><td>sbírka bájeslovných a hrdinských písní</td><td>Island</td></tr>
+<tr><td>byliny, Slovo o pluku Igorově</td><td>epické písně / hrdinský epos</td><td>Rusko</td></tr>
+<tr><td>junácké zpěvy</td><td>hrdinské lidové písně</td><td>jižní Slované (Srbsko)</td></tr>
+<tr><td>Alexandreida</td><td>rytířský epos</td><td>Čechy (česká verze)</td></tr>
+<tr><td>Legenda aurea</td><td>sbírka legend</td><td>Itálie</td></tr>
+<tr><td>Tristan a Isolda</td><td>dvorský (rytířský) příběh</td><td>Francie → celá Evropa</td></tr>
+<tr><td>Tisíc a jedna noc</td><td>pohádky, rámcové vyprávění</td><td>arabský svět (perský základ)</td></tr>
+<tr><td>Korán</td><td>posvátná kniha islámu</td><td>Arábie</td></tr>
+<tr><td>Zpěvy staré Číny (Li Po, Tu Fu)</td><td>lyrika</td><td>Čína</td></tr>
+</table></div>
+<div data-porozumeni="6. Dílo, žánr a země"></div>
+</div>
+<div class="sekce">
+<h3>Pojmy v textu</h3>
+<ul>
+<li><b>Laicizace</b>: „Ve vrcholném středověku dochází k <i>laicizaci</i> literatury – vedle náboženských textů vznikají světská díla v národních jazycích.“</li>
+<li><b>Legenda</b>: „Život sv. Václava je zachycen v <i>legendě</i>, která líčí jeho život, mučednickou smrt a zázraky.“</li>
+<li><b>Chanson de geste</b>: „Píseň o Rolandovi je nejznámější <i>chanson de geste</i>.“</li>
+<li><b>Byliny</b>: „Ruští bohatýři jsou hrdiny <i>bylin</i>.“</li>
+<li><b>Epos</b>: „Beowulf je staroanglický hrdinský <i>epos</i>.“</li>
+<li><b>Officium</b>: „Ze zpívaných <i>officií</i> při velikonoční bohoslužbě se vyvinulo středověké drama.“</li>
+<li><b>Kurtoazie</b>: „Trubadúři opěvovali dámu v duchu <i>kurtoazie</i> – s úctou a oddaností.“</li>
+<li><b>Rámcové vyprávění</b>: „Tisíc a jedna noc je postavena jako <i>rámcové vyprávění</i>.“</li>
+</ul>
+<div class="klic">Pojmy k tématům: duchovní lit. – legenda, officium, hymnus, traktát; hrdinská epika – epos, chanson de geste, byliny, aliterace; dvorská lit. – kurtoazie, trubadúr, minnesängr; obecně – laicizace.</div>
+<div data-porozumeni="6. Pojmy v textu"></div>
+</div>
+</section>
+
+<section class="kapitola priloha" data-kapitola="Opravy oproti sešitu">
+<h2>Opravy oproti sešitu</h2>
+<p>Tady jsou místa, kde bylo v sešitu nebo pracovním listu něco špatně, nepřesně nebo nedopsané. Ve výkladu výše je to už správně.</p>
+<ul class="fix">
+<li>„trubéži“ → správně <b>truvéři</b> (básníci severní Francie).</li>
+<li>Edda: písně <b>nevznikaly ve 13. století</b> – vznikaly dřív a ve 13. st. (rukopis z r. 1270) byly jen zapsány. Doba vzniku není totožná s dobou zápisu.</li>
+<li>„sv. Abrož“, „sv. Jeronýmn“ → správně <b>sv. Ambrož</b>, <b>sv. Jeroným</b> (patří do římské literatury, úpadkové období).</li>
+<li>„Pohádky Tisíc a jedna noc“ – kromě pohádek obsahuje i dobrodružné a milostné příběhy; dochované rukopisy jsou ze 14. st., ale sbírka je mnohem starší.</li>
+<li>Do zápisků doplněno: <b>junácké zpěvy</b> a <b>Alexandreida</b> (zmíněné jen v poznámce k písemce), země u eposů (tabulka v pracovním listu byla nevyplněná) a pojmy z cvičení 01 a 06 (románský sloh, gotika, fresky, deskové obrazy, gregoriánský chorál, officia, laicizace, byliny).</li>
+</ul>
+</section>
+<!-- ===== KONEC OBSAHU ===== -->
+<div id="souhrn"></div>
+</main>
+<div id="hlaska" role="status" aria-live="polite"></div>
+<nav id="timeline"><div id="tlItems"></div><div class="tl-nav"><button type="button" id="tlPrev" aria-label="Předchozí">‹</button><button type="button" id="tlNext" aria-label="Další">›</button></div></nav>
+<script>
+/* ---------- stránka s teorií: kapitoly, zamykání, přeskočení, Vyzkoušej se, časová osa (Sablona_material_v05) ---------- */
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const cesta = location.pathname.replace(/^.*\/annschool\//, "").replace(/^\//, "");
+  const verze = (location.pathname.match(/_(v\d\d)\.html$/) || [])[1] || "";
+  const typText = { zapisky: "zápisky", material: "materiál", tahak: "tahák", "pracovni-list": "pracovní list" };
+  const typ = (location.pathname.match(/_([a-z-]+)_v\d\d\.html$/) || [])[1] || "";
+  const KEY = "annschool:kapitoly:" + cesta;
+  const POR_KEY = "annschool:porozumeni:" + cesta;
+  const PRESK_KEY = "annschool:preskoceno:" + cesta;
+  const VYZ_KEY = "annschool:vyzkousej:" + cesta;
+  const VOLNY = !!document.querySelector('.uvod[data-prechod="volny"]');   // v04: Chápu / Nechápu jen označení
+  const UMIM = !!document.querySelector('.uvod[data-popisky="umim"]');     // v05: Umím / Neumím místo Chápu / Nechápu
+  const BEZ_VYZ = !!document.querySelector('.uvod[data-vyzkousej="ne"]');  // v05: bez Vyzkoušej se
+  const L = UMIM ? { A: "Umím", N: "Neumím", a: "umím", n: "neumím" } : { A: "Chápu", N: "Nechápu", a: "chápu", n: "nechápu" };
+  const nazevTema = (document.title.split(" – ")[0] || document.title).trim();
+
+  // načte uložená data; nová verze stránky bez dat je převezme z nejvyšší starší verze (sledovani.js)
+  function nacti(klic, prefix, vychozi) {
+    try {
+      let s = localStorage.getItem(klic);
+      if (s === null && window.Sledovani && Sledovani.zPredchoziVerze) {
+        const st = Sledovani.zPredchoziVerze(prefix);
+        if (st && st.data) { s = st.data; localStorage.setItem(klic, s); }
+      }
+      return s === null ? vychozi : (JSON.parse(s) || vychozi);
+    } catch (e) { return vychozi; }
+  }
+  function uloz(klic, v) { try { localStorage.setItem(klic, JSON.stringify(v)); } catch (e) { /* plné úložiště, soukromé okno */ } }
+  function zapis(udalost, sekce, detail) {
+    try { if (window.Sledovani && Sledovani.udalost) Sledovani.udalost(udalost, sekce, detail); } catch (e) { /* bez záznamu */ }
+  }
+
+  const kapitoly = [...document.querySelectorAll("section.kapitola")].map((el, i) => ({
+    el, i, nazev: el.dataset.kapitola || ("Kapitola " + (i + 1)), priloha: el.classList.contains("priloha"),
+    casti: [...el.querySelectorAll("[data-porozumeni]")].map(x => x.getAttribute("data-porozumeni"))
+  }));
+  const hlavni = kapitoly.filter(k => !k.priloha);
+  const SOUHRN = -1;
+  const ulozene = nacti(KEY, "annschool:kapitoly:", {});
+  // otevřené kapitoly podle názvu (v01 ukládala čísla – převezmou se podle pořadí)
+  const otevrene = new Set((ulozene.otevrene || []).map(x => typeof x === "number" ? (kapitoly[x] || {}).nazev : x).filter(Boolean));
+  const presk = new Set(nacti(PRESK_KEY, "annschool:preskoceno:", []));
+  let cur = 0, potvrzuji = -2;
+
+  function stav() {
+    if (window.Sledovani && Sledovani.porozumeniStav) return Sledovani.porozumeniStav();
+    try { return JSON.parse(localStorage.getItem(POR_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function ulozit() {
+    const posl = cur === SOUHRN ? "souhrn" : (kapitoly[cur] || {}).nazev;
+    uloz(KEY, { otevrene: [...otevrene], posledni: posl });
+  }
+  function info(k, P) {
+    const zbyva = k.casti.filter(c => !P[c]);
+    return { hotovo: zbyva.length === 0, zbyva, ne: k.casti.filter(c => P[c] === "nechapu").length,
+      ano: k.casti.filter(c => P[c] === "chapu").length, presk: presk.has(k.nazev) && zbyva.length > 0 };
+  }
+  // kapitola pustí dál, když je celá rozhodnutá, nebo byla přeskočena
+  function prosla(k, P) { return info(k, P).hotovo || presk.has(k.nazev); }
+  function odemcena(i, P) {
+    if (VOLNY || i === SOUHRN || kapitoly[i].priloha) return true;
+    for (const k of hlavni) { if (k.i >= i) break; if (!prosla(k, P)) return false; }
+    return true;
+  }
+  function prvniNedokoncena(P) { const k = hlavni.find(k => !prosla(k, P)); return k ? k.i : (hlavni.length ? hlavni[hlavni.length - 1].i : 0); }
+  let hlaskaT = 0;
+  function hlaska(t) { const h = $("hlaska"); h.textContent = t; h.classList.add("vidim"); clearTimeout(hlaskaT); hlaskaT = setTimeout(() => h.classList.remove("vidim"), 3600); }
+  function ukazNedorozhodnutou(k, P) {
+    const c = info(k, P).zbyva[0];
+    const el = c && [...k.el.querySelectorAll("[data-porozumeni]")].find(x => x.getAttribute("data-porozumeni") === c);
+    const cil = el && (el.closest(".sekce") || el);
+    if (cil) { cil.scrollIntoView({ behavior: "smooth", block: "center" }); cil.classList.remove("blik"); void cil.offsetWidth; cil.classList.add("blik"); }
+  }
+
+  function jdi(i, opts) {
+    opts = opts || {};
+    const P = stav();
+    if (i !== SOUHRN && (i < 0 || i >= kapitoly.length)) return;
+    if (!odemcena(i, P)) {
+      const blok = hlavni.find(k => k.i < i && !prosla(k, P));
+      hlaska(`Nejdřív u každé části kapitoly ${blok ? blok.nazev.split(".")[0] : ""} vyber ${L.A}, nebo ${L.N} (nebo ji na konci přeskoč).`);
+      if (blok && blok.i === cur) ukazNedorozhodnutou(blok, P);
+      return;
+    }
+    if (i !== cur) zavriVsechnaPole("kapitola");
+    $("obsah").style.minHeight = "";
+    cur = i; potvrzuji = -2;
+    if (i !== SOUHRN) otevrene.add(kapitoly[i].nazev);
+    kapitoly.forEach(k => k.el.classList.toggle("vidim", k.i === i));
+    document.querySelectorAll(".uvod").forEach(u => u.classList.toggle("vidim", i === (kapitoly[0] ? 0 : SOUHRN)));
+    $("souhrn").classList.toggle("vidim", i === SOUHRN);
+    if (i === SOUHRN) vykresliSouhrn();
+    const nazev = i === SOUHRN ? "Souhrn" : kapitoly[i].nazev;
+    $("nazev").innerHTML = `${esc(nazevTema)} · ${esc(typText[typ] || typ)} ${esc(verze)} <span class="kap">· ${esc(nazev)}</span>`;
+    try { history.replaceState(null, "", i === SOUHRN ? "#souhrn" : "#k" + (i + 1)); } catch (e) { /* file:// */ }
+    if (window.Sledovani) { Sledovani.oblast(i === SOUHRN ? "Σ Souhrn" : nazev); }
+    ulozit(); prekresli();
+    if (opts.cast) {
+      const el = [...document.querySelectorAll("[data-porozumeni]")].find(x => x.getAttribute("data-porozumeni") === opts.cast);
+      const cil = el && (el.closest(".sekce") || el);
+      if (cil) setTimeout(() => { cil.scrollIntoView({ block: "center" }); cil.classList.add("blik"); }, 30);
+    } else if (!opts.bezPosunu) window.scrollTo(0, 0);
+  }
+  function dalsi(i) { return i === SOUHRN ? SOUHRN : (i + 1 < kapitoly.length ? i + 1 : SOUHRN); }
+  function predchozi(i) { return i === SOUHRN ? kapitoly.length - 1 : Math.max(0, i - 1); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+  function barva(k, P) {
+    if (k.priloha) return "";
+    const n = info(k, P);
+    if (n.hotovo && k.casti.length) return n.ne ? "st-cervena" : "st-zelena";
+    if (n.hotovo) return "st-zelena";
+    return otevrene.has(k.nazev) || n.presk ? "st-seda" : "";
+  }
+  function preskoc(k) {
+    const P = stav(), bez = info(k, P).zbyva;
+    presk.add(k.nazev); uloz(PRESK_KEY, [...presk]);
+    zapis("preskoceni", k.nazev, { kapitola: k.nazev, bez_volby: bez, pocet: bez.length });
+    potvrzuji = -2;
+    jdi(dalsi(k.i));
+  }
+  function prekresli() {
+    const P = stav();
+    // časová osa
+    const box = $("tlItems"); box.innerHTML = "";
+    kapitoly.forEach(k => {
+      const b = document.createElement("button"); b.type = "button";
+      const zam = !odemcena(k.i, P), pr = !k.priloha && info(k, P).presk;
+      b.className = "tl-b " + (k.priloha ? "stitek " : barva(k, P)) + (pr ? " presk" : "") + (zam ? " zamceno" : "") + (k.i === cur ? " cur" : "");
+      b.textContent = k.priloha ? k.nazev.replace(/^\d+\.\s*/, "").split(" ")[0] : String(hlavni.indexOf(k) + 1);
+      b.title = k.nazev + (zam ? " (zamčeno)" : pr ? " (přeskočeno bez volby)" : "");
+      b.setAttribute("aria-label", b.title);
+      b.addEventListener("click", () => jdi(k.i));
+      box.appendChild(b);
+    });
+    const s = document.createElement("button"); s.type = "button"; s.className = "tl-b stitek" + (cur === SOUHRN ? " cur" : "");
+    s.textContent = "Σ Souhrn"; s.addEventListener("click", () => jdi(SOUHRN)); box.appendChild(s);
+    $("tlPrev").disabled = cur === 0;
+    $("tlNext").disabled = cur === SOUHRN;
+    $("tlNext").classList.toggle("zamceno", cur !== SOUHRN && !odemcena(dalsi(cur), P));
+    // konec každé kapitoly
+    kapitoly.forEach(k => {
+      let kon = k.el.querySelector(":scope > .konec");
+      if (!kon) { kon = document.createElement("div"); kon.className = "konec"; k.el.appendChild(kon); }
+      const n = info(k, P), d = dalsi(k.i), dNazev = d === SOUHRN ? "Souhrn" : "Další kapitola";
+      const lzePreskocit = !VOLNY && !k.priloha && k.casti.length && !n.hotovo && !presk.has(k.nazev);
+      const txt = k.priloha || !k.casti.length ? "" :
+        n.hotovo ? `Rozhodnuto ${k.casti.length} z ${k.casti.length} · ${L.a} ${n.ano}, ${L.n} ${n.ne}`
+          : n.presk ? `Rozhodnuto ${k.casti.length - n.zbyva.length} z ${k.casti.length} · přeskočeno bez volby`
+          : VOLNY ? `Označeno ${k.casti.length - n.zbyva.length} z ${k.casti.length}`
+          : `Rozhodnuto ${k.casti.length - n.zbyva.length} z ${k.casti.length} – u každé části vyber ${L.A}, nebo ${L.N}`;
+      let prava = (k.i > 0 ? '<button type="button" class="zpet">‹ Zpět</button> ' : "");
+      if (lzePreskocit && potvrzuji === k.i) {
+        prava += `<span class="potvrd">Opravdu? ${n.zbyva.length === 1 ? "1 část nemá" : n.zbyva.length + (n.zbyva.length < 5 ? " části nemají" : " částí nemá")} volbu. ` +
+          `<button type="button" class="ano">Ano, přeskočit</button> <button type="button" class="ne">Ne</button></span>`;
+      } else {
+        if (lzePreskocit) prava += '<button type="button" class="presk">Přeskočit bez volby ›</button> ';
+        prava += `<button type="button" class="dal${odemcena(d, P) ? "" : " zamceno"}">${dNazev} ›</button>`;
+      }
+      kon.innerHTML = `<span>${esc(txt)}</span><span>${prava}</span>`;
+      const z = kon.querySelector(".zpet"); if (z) z.onclick = () => jdi(predchozi(k.i));
+      const dl = kon.querySelector(".dal"); if (dl) dl.onclick = () => jdi(d);
+      const p = kon.querySelector(".presk"); if (p) p.onclick = () => { potvrzuji = k.i; prekresli(); };
+      const a = kon.querySelector(".ano"); if (a) a.onclick = () => preskoc(k);
+      const ne = kon.querySelector(".ne"); if (ne) ne.onclick = () => { potvrzuji = -2; prekresli(); };
+    });
+    document.documentElement.style.setProperty("--tl-h", $("timeline").offsetHeight + "px");
+  }
+  function vykresliSouhrn() {
+    const P = stav();
+    const vse = hlavni.reduce((a, k) => a + k.casti.length, 0);
+    const ano = hlavni.reduce((a, k) => a + info(k, P).ano, 0), ne = hlavni.reduce((a, k) => a + info(k, P).ne, 0);
+    const naps = Object.values(VYZ).filter(z => z && ((z.text && z.text.trim()) || z.tahu)).length;
+    let h = `<h2>Souhrn</h2><p class="meta">${L.A} ${ano} · ${L.n} ${ne} · nerozhodnuto ${vse - ano - ne} (celkem ${vse} částí)` +
+      `${naps ? ` · ✎ Vyzkoušej se napsáno u ${naps}` : ""}. Klepnutím na část na ni skočíš.</p>`;
+    kapitoly.forEach(k => {
+      if (k.priloha) { h += `<div class="sum-kap"><button type="button" class="odkaz" data-k="${k.i}">${esc(k.nazev)}</button></div>`; return; }
+      const pr = info(k, P).presk;
+      h += `<div class="sum-kap">${esc(k.nazev)}${pr ? ' <span class="nic">(přeskočeno)</span>' : ""}</div><table class="sum-tab">`;
+      k.casti.forEach(c => {
+        const s = P[c] === "chapu" ? `<span class="ok">✓ ${L.a}</span>` : P[c] === "nechapu" ? `<span class="ne">✗ ${L.n}</span>`
+          : pr ? '<span class="nic">– přeskočeno</span>' : '<span class="nic">– nerozhodnuto</span>';
+        const z = VYZ[c] && ((VYZ[c].text && VYZ[c].text.trim()) || VYZ[c].tahu) ? ' <span class="nic" title="Vyzkoušej se – napsáno">✎</span>' : "";
+        h += `<tr><td><button type="button" class="odkaz" data-k="${k.i}" data-c="${esc(c)}">${esc(c)}</button>${z}</td><td class="st">${s}</td></tr>`;
+      });
+      h += "</table>";
+    });
+    $("souhrn").innerHTML = h;
+    $("souhrn").querySelectorAll("button.odkaz").forEach(b => b.addEventListener("click", () => jdi(+b.dataset.k, { cast: b.dataset.c })));
+  }
+
+  /* ---------- Vyzkoušej se: papír na psaní perem (jako v testu) pod Chápu / Nechápu, látka sekce zakrytá na místě ---------- */
+  const VYZ = nacti(VYZ_KEY, "annschool:vyzkousej:", {});
+  const POLE = {};                 // cast → { box, ta, latka, tl, odkryt, info, otevreno, odkrytoOd, pauza, cv, view, tahy }
+  const MAX = 4000, PAUZA_MS = 20000, ANIM_MS = 430;
+  const PW = 820, PH = 1200;       // papír v CSS px (okno 320 px vysoké, papír se v něm posouvá prstem)
+  const PAP = cast => "annschool:papir:" + cast + "|";          // + adresa stránky (převzetí ze starší verze)
+  const draw = { color: "#1d1d1b", width: 1.1, eraser: false };
+  function z(cast) {
+    return VYZ[cast] || (VYZ[cast] = { text: "", odkryto: 0, odkryto_ms: 0, pred_odkrytim: null, pred_odkrytim_tahu: null, pv: 0, tahu: 0, cas: "", odeslano: "", odeslano_pv: 0 });
+  }
+  function ulozVyz() { uloz(VYZ_KEY, VYZ); }
+  function pricistOdkryti(p, cast) {
+    if (p.odkrytoOd) { z(cast).odkryto_ms += Date.now() - p.odkrytoOd; p.odkrytoOd = 0; }
+  }
+  // tahy papíru: vlastní klíč pro každou sekci; při plném úložišti se mažou nejstarší papíry (do výsledků už odešly)
+  function nactiTahy(cast) {
+    try {
+      let s = localStorage.getItem(PAP(cast) + cesta);
+      if (s === null && window.Sledovani && Sledovani.zPredchoziVerze) {
+        const st = Sledovani.zPredchoziVerze(PAP(cast));
+        if (st && st.data) { s = st.data; try { localStorage.setItem(PAP(cast) + cesta, s); } catch (e) { /* plné */ } }
+      }
+      const o = s ? JSON.parse(s) : null;
+      return o && Array.isArray(o.s) ? o.s : [];
+    } catch (e) { return []; }
+  }
+  function ulozTahy(cast, tahy) {
+    const k = PAP(cast) + cesta;
+    const v = JSON.stringify({ cas: Date.now(), s: tahy.map(t => ({ c: t.c, w: t.w, e: t.e ? 1 : 0,
+      p: t.p.map(q => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10, Math.round(q[2] * 100) / 100]) })) });
+    for (let i = 0; i < 60; i++) {
+      try { if (tahy.length) localStorage.setItem(k, v); else localStorage.removeItem(k); return true; }
+      catch (e) {
+        let nej = null, cas = Infinity;
+        try {
+          for (let j = 0; j < localStorage.length; j++) {
+            const kk = localStorage.key(j);
+            if (!kk || kk.indexOf("annschool:papir:") !== 0 || kk === k) continue;
+            let c = 0; try { c = JSON.parse(localStorage.getItem(kk)).cas || 0; } catch (x) { c = 0; }
+            if (c < cas) { cas = c; nej = kk; }
+          }
+        } catch (x) { return false; }
+        if (!nej) return false;
+        try { localStorage.removeItem(nej); } catch (x) { return false; }
+      }
+    }
+    return false;
+  }
+  function pocetTahu(tahy) { return tahy.filter(t => !t.e).length; }
+  // kreslení jako v šabloně testu: vyhlazené křivky přes středy úseků, tloušťka podle tlaku pera
+  const sirka = (t, p) => t.e ? 22 : t.w * (0.55 + p * 0.9);
+  function usek(c, t, od) {
+    const P = t.p;
+    c.save(); c.lineCap = "round"; c.lineJoin = "round";
+    c.globalCompositeOperation = t.e ? "destination-out" : "source-over";
+    c.strokeStyle = c.fillStyle = t.c;
+    if (P.length === 1 && od <= 1) { c.beginPath(); c.arc(P[0][0], P[0][1], sirka(t, P[0][2]) / 2, 0, 7); c.fill(); }
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    for (let i = Math.max(1, od); i < P.length; i++) {
+      const p0 = i === 1 ? P[0] : mid(P[i - 2], P[i - 1]), p1 = mid(P[i - 1], P[i]);
+      c.lineWidth = sirka(t, P[i - 1][2]);
+      c.beginPath(); c.moveTo(p0[0], p0[1]); c.quadraticCurveTo(P[i - 1][0], P[i - 1][1], p1[0], p1[1]); c.stroke();
+    }
+    c.restore();
+  }
+  function prekresliPapir(p) {
+    if (!p.cv) return;
+    const c = p.ctx;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, p.cv.width, p.cv.height);
+    c.setTransform(p.dpr, 0, 0, p.dpr, 0, 0);
+    p.tahy.forEach(t => usek(c, t, 1));
+  }
+  // obrázek popsané části papíru (jako v testu): JPEG s mřížkou, oříznutý na tahy
+  function snimek(tahy) {
+    if (!tahy.some(t => !t.e)) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    tahy.forEach(t => t.p.forEach(q => { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }));
+    const m = 16, sc = 1.5; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(PW, x1 + m); y1 = Math.min(PH, y1 + m);
+    const W = Math.max(1, Math.round((x1 - x0) * sc)), H = Math.max(1, Math.round((y1 - y0) * sc));
+    const ink = document.createElement("canvas"); ink.width = W; ink.height = H;
+    const ic = ink.getContext("2d"); ic.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
+    tahy.forEach(t => usek(ic, t, 1));
+    const out = document.createElement("canvas"); out.width = W; out.height = H;
+    const oc = out.getContext("2d"); oc.fillStyle = "#fff"; oc.fillRect(0, 0, W, H);
+    oc.strokeStyle = "#edf1f6"; oc.lineWidth = 1; oc.beginPath();
+    for (let x = Math.ceil(x0 / 24) * 24; x < x1; x += 24) { const X = Math.round((x - x0) * sc) + .5; oc.moveTo(X, 0); oc.lineTo(X, H); }
+    for (let y = Math.ceil(y0 / 24) * 24; y < y1; y += 24) { const Y = Math.round((y - y0) * sc) + .5; oc.moveTo(0, Y); oc.lineTo(W, Y); }
+    oc.stroke(); oc.drawImage(ink, 0, 0);
+    try { return out.toDataURL("image/jpeg", 0.75); } catch (e) { return null; }
+  }
+  function posli(cast, duvod) {
+    const p = POLE[cast], st = z(cast);
+    if (p) { pricistOdkryti(p, cast); if (p.otevreno && !p.latka.classList.contains("skryta")) p.odkrytoOd = Date.now(); clearTimeout(p.pauza); }
+    const podpis = JSON.stringify([st.text, st.odkryto, st.pv]);
+    if (podpis === st.odeslano || (!st.text && !st.odkryto && !st.pv && !st.odeslano)) { ulozVyz(); return; }
+    let papir = "";
+    if (st.pv !== st.odeslano_pv) {
+      const tahy = p && p.tahy ? p.tahy : nactiTahy(cast);
+      papir = snimek(tahy) || "";
+    }
+    st.odeslano = podpis; st.odeslano_pv = st.pv; ulozVyz();
+    const u = { cast, text: st.text, znaku: st.text.length, tahu: st.tahu, papir_zmena: st.pv !== 0 && !!papir,
+      papir_prazdny: !st.tahu, odkryto: st.odkryto, odkryto_s: Math.round(st.odkryto_ms / 1000),
+      pred_odkrytim: st.pred_odkrytim, pred_odkrytim_tahu: st.pred_odkrytim_tahu, duvod,
+      poradi: kapitoly.reduce((a, k) => a.concat(k.casti), []).indexOf(cast) + 1 };
+    try {
+      if (window.Sledovani && Sledovani.udalost) {
+        if (papir && window.Zaznam) Zaznam.zapis({ udalost: "vyzkousej", typ: typ, sekce: cast.slice(0, 120), detail: u, papir });
+        else Sledovani.udalost("vyzkousej", cast, u);
+      }
+    } catch (e) { /* bez záznamu */ }
+  }
+  function napsano(st) { return !!(st.text.trim() || st.tahu); }
+  function popisPole(p, cast) {
+    const st = z(cast);
+    p.info.textContent = st.odkryto ? `látku jsi odkryla ${st.odkryto}×` : "";
+    p.odkryt.textContent = p.latka.classList.contains("skryta") ? "Ukázat látku" : "Skrýt látku";
+    p.kl.textContent = p.ta.hidden ? "⌨ Psát textem" : "⌨ Skrýt text";
+    p.tl.classList.toggle("on", p.otevreno);
+    p.tl.textContent = "Vyzkoušej se" + (napsano(st) ? " ✓" : "");
+  }
+  function vyska(ta) { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, innerHeight * 0.6) + "px"; }
+  function nastroje(p) {
+    p.box.querySelectorAll(".vp-barva").forEach(b => b.classList.toggle("on", !draw.eraser && b.dataset.c === draw.color));
+    p.box.querySelectorAll(".vp-tl").forEach(b => b.classList.toggle("on", !draw.eraser && +b.dataset.w === draw.width));
+    p.box.querySelector(".vp-guma").classList.toggle("on", draw.eraser);
+  }
+  // papír: pero a myš píšou, prst posouvá (na okraji papíru posouvá stránku); Scribble se potlačí jako v testu
+  function vytvorPapir(cast) {
+    const p = POLE[cast];
+    if (p.cv) return;
+    const cv = p.cv = document.createElement("canvas");
+    p.dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.style.width = PW + "px"; cv.style.height = PH + "px";
+    cv.width = Math.round(PW * p.dpr); cv.height = Math.round(PH * p.dpr);
+    p.ctx = cv.getContext("2d");
+    p.view.appendChild(cv);
+    prekresliPapir(p);
+  }
+  function uvolniPapir(p) { if (p.cv) { p.cv.width = 0; p.cv.height = 0; p.cv.remove(); p.cv = null; p.ctx = null; } }
+  function zmenaPapiru(cast) {
+    const p = POLE[cast], st = z(cast);
+    st.pv++; st.tahu = pocetTahu(p.tahy); st.cas = new Date().toISOString();
+    ulozTahy(cast, p.tahy); ulozVyz(); popisPole(p, cast);
+    clearTimeout(p.pauza); p.pauza = setTimeout(() => posli(cast, "pauza"), PAUZA_MS);
+  }
+  function navazPapir(cast) {
+    const p = POLE[cast], view = p.view;
+    const jePero = e => Array.prototype.some.call(e.changedTouches || [], t => t.touchType === "stylus");
+    ["touchstart", "touchmove", "touchend"].forEach(t => view.addEventListener(t, e => { if (jePero(e) && e.cancelable) e.preventDefault(); }, { passive: false }));
+    let rect = null, drawn = 1, raf = 0, pr = 0.5, cur = null, pan = null;
+    const pos = e => {
+      const raw = e.pointerType === "pen" ? (e.pressure || .5) : .5;
+      pr = pr * 0.6 + raw * 0.4;
+      return [e.clientX - rect.left, e.clientY - rect.top, pr];
+    };
+    const flush = () => { raf = 0; if (!cur || !p.ctx) return; usek(p.ctx, cur, drawn); drawn = cur.p.length; };
+    view.addEventListener("pointerdown", e => {
+      if (e.pointerType === "touch") {
+        if (cur || pan) return;
+        pan = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        try { view.setPointerCapture(e.pointerId); } catch (x) { /* nic */ }
+        return;
+      }
+      if (!p.cv || e.target !== p.cv || (e.pointerType !== "pen" && e.pointerType !== "mouse")) return;
+      if (pan) pan = null;
+      e.preventDefault(); try { p.cv.setPointerCapture(e.pointerId); } catch (x) { /* nic */ }
+      rect = p.cv.getBoundingClientRect(); pr = e.pointerType === "pen" ? (e.pressure || .5) : .5;
+      cur = { c: draw.color, w: draw.width, e: draw.eraser, p: [pos(e)] };
+      p.tahy.push(cur); drawn = 0; flush(); drawn = 1;
+      clearTimeout(p.pauza);
+    });
+    view.addEventListener("pointermove", e => {
+      if (pan && e.pointerId === pan.id) {
+        const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+        const st0 = view.scrollTop;
+        view.scrollLeft -= dx; view.scrollTop -= dy;
+        const zbyva = -dy - (view.scrollTop - st0);                  // papír už dál nejde – posune se stránka
+        if (Math.abs(zbyva) > 0.5) window.scrollBy(0, zbyva);
+        pan.x = e.clientX; pan.y = e.clientY;
+        return;
+      }
+      if (!cur || e.pointerType === "touch") return;
+      e.preventDefault();
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      (evs.length ? evs : [e]).forEach(ev => {
+        const q = pos(ev), last = cur.p[cur.p.length - 1];
+        if (Math.abs(q[0] - last[0]) + Math.abs(q[1] - last[1]) >= 0.4) cur.p.push(q);
+      });
+      if (!raf) raf = requestAnimationFrame(flush);
+    });
+    ["pointerup", "pointercancel"].forEach(t => view.addEventListener(t, e => {
+      if (pan && e.pointerId === pan.id) { pan = null; return; }
+      if (!cur || e.pointerType === "touch") return;
+      if (cur.p.length > 1) cur.p.push(cur.p[cur.p.length - 1].slice());
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      flush(); cur = null;
+      zmenaPapiru(cast);
+    }));
+    const lista = p.box.querySelector(".vp-bar");
+    lista.querySelector(".vp-zpet").onclick = () => { if (p.tahy.length) { p.tahy.pop(); prekresliPapir(p); zmenaPapiru(cast); } };
+    lista.querySelector(".vp-smaz").onclick = () => {
+      if (!p.tahy.length) return;
+      const b = lista.querySelector(".vp-smaz");
+      if (b.dataset.potvrd) { delete b.dataset.potvrd; b.textContent = "Smazat"; p.tahy = []; prekresliPapir(p); zmenaPapiru(cast); return; }
+      b.dataset.potvrd = "1"; b.textContent = "Opravdu smazat?";                       // potvrzení na místě, bez okna prohlížeče
+      setTimeout(() => { if (b.dataset.potvrd) { delete b.dataset.potvrd; b.textContent = "Smazat"; } }, 3000);
+    };
+    lista.querySelectorAll(".vp-barva").forEach(b => b.onclick = () => { draw.color = b.dataset.c; draw.eraser = false; Object.values(POLE).forEach(nastroje); });
+    lista.querySelectorAll(".vp-tl").forEach(b => b.onclick = () => { draw.width = +b.dataset.w; draw.eraser = false; Object.values(POLE).forEach(nastroje); });
+    lista.querySelector(".vp-guma").onclick = () => { draw.eraser = !draw.eraser; Object.values(POLE).forEach(nastroje); };
+  }
+  function otevri(cast) {
+    const p = POLE[cast]; if (!p || p.otevreno) return;
+    p.otevreno = true;
+    p.latka.classList.add("skryta");                      // zakrytí na místě – výška sekce se nemění
+    if (!p.tahy) p.tahy = nactiTahy(cast).map(t => ({ c: t.c, w: t.w, e: !!t.e, p: t.p }));
+    const st = z(cast);
+    st.tahu = pocetTahu(p.tahy);
+    p.ta.value = st.text;
+    p.ta.hidden = !st.text;                               // text jen když už nějaký je, nebo po „⌨ Psát textem“
+    vytvorPapir(cast); nastroje(p);
+    const box = p.box; box.hidden = false; box.style.height = "0px";
+    if (!p.ta.hidden) vyska(p.ta);
+    const h = box.scrollHeight; void box.offsetHeight;
+    box.style.height = h + "px";                           // plynulé rozbalení, obsah pod polem se posune plynule
+    clearTimeout(p.anim); p.anim = setTimeout(() => { if (p.otevreno) box.style.height = "auto"; }, ANIM_MS);
+    popisPole(p, cast);
+  }
+  function zavri(cast, duvod, hned) {
+    const p = POLE[cast]; if (!p || !p.otevreno) return;
+    posli(cast, duvod);
+    pricistOdkryti(p, cast); ulozVyz();
+    p.otevreno = false;
+    p.latka.classList.remove("skryta");
+    const box = p.box;
+    if (hned) { box.style.height = "0px"; box.hidden = true; uvolniPapir(p); }
+    else {
+      // stránka se nezkrátí – jinak by ji prohlížeč u konce stránky posunul skokem
+      const m = $("obsah"); m.style.minHeight = m.offsetHeight + "px";
+      box.style.height = box.scrollHeight + "px"; void box.offsetHeight; box.style.height = "0px";
+      clearTimeout(p.anim); p.anim = setTimeout(() => { if (!p.otevreno) { box.hidden = true; uvolniPapir(p); } }, ANIM_MS);
+    }
+    if (document.activeElement === p.ta) p.ta.blur();
+    popisPole(p, cast);
+  }
+  function zavriVsechnaPole(duvod) { Object.keys(POLE).forEach(c => zavri(c, duvod, true)); }
+  const BARVY = [["#1d1d1b", "černá"], ["#2b5cab", "modrá"], ["#b3261e", "červená"]];
+  const TLOUSTKY = [[1.1, "tenké pero", 1.5], [2, "střední pero", 3], [3.4, "silné pero", 5]];
+  function vlozVyzkousej() {
+    document.querySelectorAll(".sekce [data-porozumeni]").forEach(el => {
+      const cast = el.getAttribute("data-porozumeni"), sekce = el.closest(".sekce");
+      if (!sekce || POLE[cast]) return;
+      // látka = vše v sekci před tlačítky kromě úvodního nadpisu
+      const latka = document.createElement("div"); latka.className = "latka";
+      const deti = [...sekce.childNodes];
+      const zac = deti.findIndex(n => n.nodeType === 1);
+      const prvni = zac >= 0 && deti[zac].tagName === "H3" ? zac + 1 : 0;
+      deti.slice(prvni, deti.indexOf(el)).forEach(n => latka.appendChild(n));
+      sekce.insertBefore(latka, el);
+      const tl = document.createElement("button"); tl.type = "button"; tl.className = "vyz";
+      el.appendChild(tl);
+      const box = document.createElement("div"); box.className = "vyz-box"; box.hidden = true;
+      box.innerHTML = `<div class="vyz-in">${prvni === 0 ? `<div class="meta">${esc(cast.replace(/^\d+\.\s*/, ""))}</div>` : ""}` +
+        `<div class="vyz-papir"><div class="vp-bar"><button type="button" class="vp-zpet">Zpět</button><button type="button" class="vp-smaz">Smazat</button><i class="vp-sep"></i>` +
+        BARVY.map(([c, n]) => `<button type="button" class="vp-barva" data-c="${c}" style="background:${c}" aria-label="${n}"></button>`).join("") + `<i class="vp-sep"></i>` +
+        TLOUSTKY.map(([w, n, h]) => `<button type="button" class="vp-tl" data-w="${w}" aria-label="${n}"><i style="height:${h}px"></i></button>`).join("") +
+        `<button type="button" class="vp-guma">Guma</button><span class="vp-tip">Napiš, co sis zapamatovala – pero píše, prst posouvá</span></div>` +
+        `<div class="vp-view"></div></div>` +
+        `<textarea maxlength="${MAX}" rows="3" hidden placeholder="Napiš vlastními slovy, co sis z této části zapamatovala." aria-label="Vyzkoušej se – ${esc(cast)}"></textarea>` +
+        `<div class="vyz-lista"><span class="info"></span><button type="button" class="kl">⌨ Psát textem</button><button type="button" class="odkryt">Ukázat látku</button><button type="button" class="hotovo">Hotovo</button></div></div>`;
+      el.after(box);
+      const p = POLE[cast] = { box, ta: box.querySelector("textarea"), latka, tl, odkryt: box.querySelector(".odkryt"), kl: box.querySelector(".kl"),
+        info: box.querySelector(".info"), view: box.querySelector(".vp-view"), otevreno: false, odkrytoOd: 0, pauza: 0, anim: 0, tahy: null, cv: null };
+      navazPapir(cast);
+      tl.addEventListener("click", () => p.otevreno ? zavri(cast, "hotovo") : otevri(cast));
+      box.querySelector(".hotovo").addEventListener("click", () => zavri(cast, "hotovo"));
+      p.kl.addEventListener("click", () => {
+        p.ta.hidden = !p.ta.hidden;
+        if (!p.ta.hidden) { vyska(p.ta); try { p.ta.focus({ preventScroll: true }); } catch (e) { /* nic */ } }
+        popisPole(p, cast);
+      });
+      p.odkryt.addEventListener("click", () => {
+        const st = z(cast);
+        if (p.latka.classList.contains("skryta")) {
+          p.latka.classList.remove("skryta"); st.odkryto++; p.odkrytoOd = Date.now();
+          if (st.pred_odkrytim === null) { st.pred_odkrytim = st.text.length; st.pred_odkrytim_tahu = st.tahu; }
+        } else { p.latka.classList.add("skryta"); pricistOdkryti(p, cast); }
+        ulozVyz(); popisPole(p, cast);
+      });
+      p.ta.addEventListener("input", () => {
+        const st = z(cast); st.text = p.ta.value.slice(0, MAX); st.cas = new Date().toISOString();
+        vyska(p.ta); ulozVyz(); popisPole(p, cast);
+        clearTimeout(p.pauza); p.pauza = setTimeout(() => posli(cast, "pauza"), PAUZA_MS);
+      });
+      p.ta.addEventListener("blur", () => { if (p.otevreno) posli(cast, "opusteni"); });
+      popisPole(p, cast);
+    });
+  }
+  // na papíře a liště se nic neoznačuje dlouhým stiskem (dlaň, pero) – jako v testu
+  const vPapiru = e => { const t = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement; return !!(t && t.closest(".vyz-papir")); };
+  document.addEventListener("selectstart", e => { if (vPapiru(e)) e.preventDefault(); });
+  document.addEventListener("contextmenu", e => { if (vPapiru(e)) e.preventDefault(); });
+  function odchod() { Object.keys(POLE).forEach(c => posli(c, "odchod")); try { if (window.Zaznam) Zaznam.beacon(); } catch (e) { /* nic */ } }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") odchod(); });
+  window.addEventListener("pagehide", odchod);
+
+  function start() {
+    if (!kapitoly.length) return;
+    if (!BEZ_VYZ) vlozVyzkousej();
+    if (window.Sledovani && Sledovani.pocetOblasti) Sledovani.pocetOblasti(kapitoly.length + 1);
+    const P = stav();
+    const m = location.hash.match(/^#k(\d+)$/);
+    const posl = ulozene.posledni;
+    const ix = typeof posl === "number" ? posl : posl === "souhrn" ? SOUHRN : Math.max(0, kapitoly.findIndex(k => k.nazev === posl));
+    let cil = location.hash === "#souhrn" ? SOUHRN : m ? +m[1] - 1 : ix;
+    if (cil !== SOUHRN && (cil < 0 || cil >= kapitoly.length)) cil = 0;
+    if (!odemcena(cil, P)) cil = prvniNedokoncena(P);
+    jdi(cil);
+    document.addEventListener("porozumeni", () => {
+      prekresli();
+      const k = kapitoly[cur], P2 = stav();
+      if (k && !k.priloha && k.casti.length && info(k, P2).hotovo) {
+        const d = dalsi(cur);
+        hlaska(d === SOUHRN ? "Kapitola je hotová – pokračuj na souhrn." : "Kapitola je hotová – můžeš pokračovat na další.");
+      }
+    });
+    $("tlPrev").addEventListener("click", () => jdi(predchozi(cur)));
+    $("tlNext").addEventListener("click", () => jdi(dalsi(cur)));
+    window.addEventListener("hashchange", () => {
+      const mm = location.hash.match(/^#k(\d+)$/);
+      if (mm && +mm[1] - 1 !== cur) jdi(+mm[1] - 1); else if (location.hash === "#souhrn" && cur !== SOUHRN) jdi(SOUHRN);
+    });
+    if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--tl-h", $("timeline").offsetHeight + "px")).observe($("timeline"));
+  }
+  // až za sledovani.js (ten vkládá tlačítka Chápu / Nechápu při DOMContentLoaded)
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  window.Kapitoly = { jdi, stav, get aktualni() { return cur; }, kapitoly: kapitoly.map(k => ({ nazev: k.nazev, priloha: k.priloha, casti: k.casti })),
+    preskoceno: () => [...presk], vyzkousej: () => JSON.parse(JSON.stringify(VYZ)), otevri, zavri };
+})();
+</script>
+</body>
+</html>
