@@ -1,6 +1,6 @@
 {
   "popis": "Parametry plánovače učení na stránce pisemky.html (Martin 12.12.2026). Bez známek – jen hodiny doučení slabých témat.",
-  "aktualizovano": "2026-12-12T20:55:00+01:00",
+  "aktualizovano": "2026-12-12T21:00:00+01:00",
   "parametry": {
     "malaHodin": 3,
     "velkaHodin": 8,
@@ -13,28 +13,132 @@
     "vstavaniPredSkolouMin": 105,
     "spanekMin": 480,
     "poSkolePauzaMin": 180,
-    "technicke": ["matematika", "fyzika", "chemie"]
+    "technicke": [
+      "matematika",
+      "fyzika",
+      "chemie"
+    ]
   },
   "rozvrh": {
-    "1": { "od": "07:15", "odLichyTyden": "09:00", "do": "14:20" },
-    "2": { "od": "08:05", "do": "14:20" },
-    "3": { "od": "07:15", "do": "15:15" },
-    "4": { "od": "08:05", "do": "14:20" },
-    "5": { "od": "07:15", "do": "15:15" }
+    "1": {
+      "od": "07:15",
+      "odLichyTyden": "09:00",
+      "do": "14:20"
+    },
+    "2": {
+      "od": "08:05",
+      "do": "14:20"
+    },
+    "3": {
+      "od": "07:15",
+      "do": "15:15"
+    },
+    "4": {
+      "od": "08:05",
+      "do": "14:20"
+    },
+    "5": {
+      "od": "07:15",
+      "do": "15:15"
+    }
   },
   "bezUceni": [
-    { "od": "2026-12-24", "do": "2026-12-25", "duvod": "Vánoce" },
-    { "od": "2026-12-31", "do": "2027-01-01", "duvod": "Silvestr a Nový rok" },
-    { "od": "2027-01-09", "do": "2027-01-15", "duvod": "Lyžařský kurz" }
+    {
+      "od": "2026-12-24",
+      "do": "2026-12-25",
+      "duvod": "Vánoce"
+    },
+    {
+      "od": "2026-12-31",
+      "do": "2027-01-01",
+      "duvod": "Silvestr a Nový rok"
+    },
+    {
+      "od": "2027-01-09",
+      "do": "2027-01-15",
+      "duvod": "Lyžařský kurz"
+    }
   ],
   "douceni": [
-    { "id": "m-abs-troj", "predmet": "matematika", "nazev": "Doučit: absolutní hodnota a pravoúhlý trojúhelník", "temata": ["absolutni-hodnota", "pravouhly-trojuhelnik"], "hodiny": 2, "pro": "2027-01-08/matematika" },
-    { "id": "m-mocniny", "predmet": "matematika", "nazev": "Doučit: Q, R, mocniny a odmocniny", "temata": ["ciselne-obory", "mocniny-a-odmocniny"], "hodiny": 2, "pro": "2027-01-08/matematika" },
-    { "id": "f-kinematika", "predmet": "fyzika", "nazev": "Doučit: kinematika (základ pro pohyb po kružnici)", "temata": ["kinematika"], "hodiny": 6, "do": "2027-01-03" },
-    { "id": "ch-nazvoslovi", "predmet": "chemie", "nazev": "Doučit: názvosloví (základ pro další chemii)", "temata": ["nazvoslovi"], "hodiny": 4, "do": "2027-01-03" }
+    {
+      "id": "m-abs-troj",
+      "predmet": "matematika",
+      "nazev": "Doučit: absolutní hodnota a pravoúhlý trojúhelník",
+      "temata": [
+        "absolutni-hodnota",
+        "pravouhly-trojuhelnik"
+      ],
+      "hodiny": 2,
+      "pro": "2027-01-08/matematika"
+    },
+    {
+      "id": "m-mocniny",
+      "predmet": "matematika",
+      "nazev": "Doučit: Q, R, mocniny a odmocniny",
+      "temata": [
+        "ciselne-obory",
+        "mocniny-a-odmocniny"
+      ],
+      "hodiny": 2,
+      "pro": "2027-01-08/matematika"
+    },
+    {
+      "id": "f-kinematika",
+      "predmet": "fyzika",
+      "nazev": "Doučit: kinematika (základ pro pohyb po kružnici)",
+      "temata": [
+        "kinematika"
+      ],
+      "hodiny": 6,
+      "do": "2027-01-03"
+    },
+    {
+      "id": "ch-nazvoslovi",
+      "predmet": "chemie",
+      "nazev": "Doučit: názvosloví (základ pro další chemii)",
+      "temata": [
+        "nazvoslovi"
+      ],
+      "hodiny": 4,
+      "do": "2027-01-03"
+    }
   ],
-  "pisemkyHodiny": {},
-  "kapacita": { "2026-12-12": 60 },
-  "posledniDen": { "2026-12-14/literatura": "2026-12-13", "2026-12-14/anglictina": "2026-12-13", "2026-12-15/zsv": "2026-12-14" },
-  "vyjimkyPoznamka": "12.12.2026 (Martin): dnes se ještě neučila, zvládne nejvýš 1 h, zbytek přesunout na zítra (i když je to poslední večer před písemkou)."
+  "pisemkyHodiny": {
+    "2026-12-14/literatura": 4
+  },
+  "kapacita": {
+    "2026-12-12": 60,
+    "2026-12-13": 420
+  },
+  "posledniDen": {
+    "2026-12-14/literatura": "2026-12-13",
+    "2026-12-14/anglictina": "2026-12-13",
+    "2026-12-15/zsv": "2026-12-14"
+  },
+  "vyjimkyPoznamka": "12.12.2026 (Martin): angličtina o třetinu kratší (2 h); čeština 14. 12. celkem 4 h (1 h v sobotu, 3 h v neděli); v neděli 13. 12. navíc 2 h chemie s tátou (celkem 7 h).",
+  "hodinyPredmet": {
+    "anglictina": 2
+  },
+  "pevne": [
+    {
+      "den": "2026-12-12",
+      "ukol": "p:2026-12-14:literatura",
+      "min": 60
+    },
+    {
+      "den": "2026-12-13",
+      "ukol": "p:2026-12-14:literatura",
+      "min": 180
+    },
+    {
+      "den": "2026-12-13",
+      "ukol": "p:2026-12-14:anglictina",
+      "min": 120
+    },
+    {
+      "den": "2026-12-13",
+      "ukol": "d:ch-nazvoslovi",
+      "min": 120
+    }
+  ]
 }

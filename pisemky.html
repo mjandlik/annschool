@@ -463,7 +463,7 @@ function ukolyPlanu(dnes) {
   D.pisemky.forEach(p => {
     const i = dIdx(p.datum); if (i < dnes) return;
     const id = "p:" + p.datum + ":" + p.predmet;
-    const hod = P.pisemkyHodiny[p.datum + "/" + p.predmet] ?? (p.velka ? par.velkaHodin : par.malaHodin);
+    const hod = P.pisemkyHodiny[p.datum + "/" + p.predmet] ?? (p.velka ? par.velkaHodin : (P.hodinyPredmet || {})[p.predmet] ?? par.malaHodin);
     U.push({ id, typ: "pisemka", p, predmet: p.predmet, nazev: p.nazev, temata: p.temata, celkem: hod * 60,
       zbyva: hod * 60, posledni: (P.posledniDen || {})[p.datum + "/" + p.predmet] ? dIdx(P.posledniDen[p.datum + "/" + p.predmet]) : i - 2, datum: i, velka: !!p.velka });
   });
@@ -504,15 +504,20 @@ function naplanuj() {
   const tech = new Set(par.technicke), BLOK = par.blokMin || 120;
   const naDni = {};   // den → { id: min }
   const pridej = (i, u, m) => { den(i).volno -= m; ((naDni[i] ??= {})[u.id] ??= 0); naDni[i][u.id] += m; };
+  // pevně dané bloky od Martina (plan.json → pevne): den, úkol, minuty; zbytek úkolu se rozplánuje běžně
+  const pevneMin = {};
+  (P.pevne || []).forEach(x => { const i = dIdx(x.den), u = U.find(q => q.id === x.ukol); if (!u || i < dnes || !den(i)) return; pridej(i, u, x.min); pevneMin[u.id] = (pevneMin[u.id] || 0) + x.min; });
   [...U].filter(u => u.zbyva > 0).sort((a, b) => a.posledni - b.posledni || b.zbyva - a.zbyva).forEach(u => {
     const konecU = Math.min(u.posledni, konec);
     if (konecU < dnes) return;
+    const kRozplanovani = u.zbyva - (pevneMin[u.id] || 0);
+    if (kRozplanovani <= 0) return;
     // 12.12.2026 (Martin): největší motivace je před písemkou → malá písemka nejvýš 4 dny předem, velká 9 dní předem
     // (vždy aspoň 2 dny před nejzazším začátkem); doučení k písemce těsně před učením na ni, doučení bez písemky hned
     const ref = u.typ === "douceni" ? P.douceni.find(q => "d:" + q.id === u.id) : null;
     const zac = ref && !ref.pro ? dnes : Math.max(dnes, Math.min(u.zacatek - 2, u.posledni - (u.velka || ref ? 9 : 4)));
-    const n = Math.max(1, Math.round(u.zbyva / BLOK));
-    const velikosti = []; let zbyva = u.zbyva;
+    const n = Math.max(1, Math.round(kRozplanovani / BLOK));
+    const velikosti = []; let zbyva = kRozplanovani;
     for (let k = n; k >= 1; k--) { const m = k === 1 ? zbyva : Math.round(zbyva / k / K) * K; velikosti.push(m); zbyva -= m; }
     const L = konecU - zac;
     velikosti.forEach((m, k) => {
