@@ -301,7 +301,7 @@ function kresli(naDnes) {
     let r = radky.findIndex(k => k <= vlevo - 4); if (r < 0) { r = radky.length; radky.push(0); }
     radky[r] = x + KW; max = Math.max(max, r);
     const c = D.predmety[p.predmet].barva;
-    const top = y + r * (KH + 6);
+    const top = y + r * (KH + 20);
     const zn = document.createElement("div"); zn.className = "znacka";
     // 12.12.2026 (Martin): víc písemek v jeden den = víc čar vedle sebe (každá písemka má svou čáru k datu)
     const nDen = pocetVDen[p.datum], kDen = (poradiVDen[p.datum] = (poradiVDen[p.datum] ?? -1) + 1);
@@ -342,7 +342,7 @@ function kresli(naDnes) {
       });
     }
   });
-  const vyska = y + (radky.length ? (max + 1) * (KH + 6) : 30) + 10;
+  const vyska = y + (radky.length ? (max + 1) * (KH + 20) : 30) + 10;
   pl.style.height = vyska + "px";
   if (dnes >= 0 && dnes < D.dni) {
     const l = document.createElement("div"); l.className = "dnes"; l.style.left = (dnes * W + W / 2) + "px";
