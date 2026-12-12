@@ -17,8 +17,8 @@
   - Osa: posouvá se prstem / kolečkem doprava a doleva, šipky ◀ ▶, „Dnes“ skočí na dnešek (červená čára).
   - Filtr předmětů (čipy nahoře) a akcí; volba se pamatuje v prohlížeči.
   - Klepnutí na písemku ukáže detail a odkazy na materiály k tématu (nejvyšší verze ze složky předmětu, jako rozcestník).
-  - PLÁN UČENÍ (12.12.2026, Martin): tlačítko „Učení“ (výchozí zapnuto) ukáže před každou písemkou kolečka s hodinami učení
-    v doporučených dnech (vč. doučení navázaného na písemku), spojená čarou do karty; z akcí zůstanou jen prázdniny a volno.
+  - PLÁN UČENÍ (12.12.2026, Martin): tlačítko „Učení“ (výchozí zapnuto) ukáže před každou písemkou světlý pruh v barvě předmětu
+    (od prvního dne učení ke kartě) a v doporučených dnech v něm štítek s hodinami (vč. doučení navázaného na písemku); z akcí zůstanou jen prázdniny a volno.
     Klepnutí na kolečko otevře detail písemky. Parametry v system/data/plan.json, výpočet u funkcí kapacita() a naplanuj():
     bloky asi 2 h (nejméně 1 h), v pátek se neučí, neděle až 6 h a má přednost před sobotou, poslední večer před písemkou volný, učení blízko písemky (motivace).
 -->
@@ -92,10 +92,11 @@
   .karta.probehla { opacity: .55; }
   .karta.probehla .dt::after { content: " ✓"; }
   .karta.vybrana { outline: 3px solid var(--text); outline-offset: 1px; opacity: 1; }
-  .retez { position: absolute; z-index: 2; height: 2px; background: var(--c); opacity: .7; }
-  .kolecko { position: absolute; z-index: 5; padding: 0; border-radius: 50%; border: 2px solid var(--c); background: #fff; color: var(--c);
-    font: 700 10px/1 -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -.3px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-  .kolecko.male { border-width: 2px; background: var(--c); }
+  .retez { position: absolute; z-index: 3; border-radius: 8px 0 0 8px; cursor: pointer;
+    background: color-mix(in srgb, var(--c) 16%, #fff); border: 1px solid color-mix(in srgb, var(--c) 35%, #fff); border-right: 0; }
+  .kolecko { position: absolute; z-index: 5; padding: 0; border-radius: 7px; border: 0; background: var(--c); color: #fff; cursor: pointer;
+    font: 700 15px/1.05 -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .kolecko span { font-size: 10px; font-weight: 600; opacity: .9; }
   .znacka { position: absolute; z-index: 2; width: 2px; background: var(--c); opacity: .8; pointer-events: none; }
   .legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
   .legenda i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; border: 1px solid; vertical-align: -1px; margin-right: 4px; }
@@ -293,7 +294,7 @@ function kresli(naDnes) {
     const plan = RET["p:" + p.datum + ":" + p.predmet] || {};
     const dnyPlanu = Object.keys(plan).map(Number).sort((a, b) => a - b);
     const R = W >= 30 ? 15 : 7;
-    const vlevo = dnyPlanu.length ? Math.min(x, dnyPlanu[0] * W + W / 2 - R) : x;
+    const vlevo = dnyPlanu.length ? Math.min(x, dnyPlanu[0] * W + 2) : x;
     let r = radky.findIndex(k => k <= vlevo - 4); if (r < 0) { r = radky.length; radky.push(0); }
     radky[r] = x + KW; max = Math.max(max, r);
     const c = D.predmety[p.predmet].barva;
@@ -314,14 +315,18 @@ function kresli(naDnes) {
     k.onclick = () => vyber(p, true);
     pl.appendChild(k);
     if (dnyPlanu.length) {
-      const cy = top + KH / 2, x0 = dnyPlanu[0] * W + W / 2;
-      const ln = document.createElement("div"); ln.className = "retez";
-      ln.style.cssText = `left:${x0}px;top:${cy - 1}px;width:${Math.max(0, x - x0)}px;--c:${c}`;
-      pl.appendChild(ln);
+      // 12.12.2026 (Martin): místo koleček a čar světlý pruh v barvě předmětu od prvního dne učení až ke kartě písemky;
+      // ve dnech, kdy se má učit, je v pruhu plný štítek s počtem hodin
+      const x0 = dnyPlanu[0] * W + 2;
+      const pr = document.createElement("div"); pr.className = "retez";
+      pr.style.cssText = `left:${x0}px;top:${top}px;width:${Math.max(0, x - x0 + 8)}px;height:${KH}px;--c:${c}`;
+      pr.onclick = () => vyber(p, true);
+      pl.appendChild(pr);
       dnyPlanu.forEach(di => {
-        const m = plan[di], kl = document.createElement("button"); kl.type = "button"; kl.className = "kolecko" + (W >= 30 ? "" : " male");
-        kl.style.cssText = `left:${di * W + W / 2 - R}px;top:${cy - R}px;width:${2 * R}px;height:${2 * R}px;--c:${c}`;
-        if (W >= 30) kl.textContent = String(Math.round(m / 60 * 100) / 100).replace(".", ",");   // hodiny (15 min = 0,25)
+        const m = plan[di], kl = document.createElement("button"); kl.type = "button"; kl.className = "kolecko";
+        kl.style.cssText = `left:${di * W + 4}px;top:${top + 6}px;width:${W - 6}px;height:${KH - 12}px;--c:${c}`;
+        const h = String(Math.round(m / 60 * 100) / 100).replace(".", ",");
+        kl.innerHTML = `<b>${h}</b><span>hod</span>`;
         kl.title = `${fmt(idxDatum(di).toISOString().slice(0, 10))}: učit se ${fmtMin(m)} na ${D.predmety[p.predmet].zkratka} – ${p.nazev}`;
         kl.onclick = e => { e.stopPropagation(); vyber(p, true); };
         pl.appendChild(kl);
