@@ -238,9 +238,9 @@ function kresli(naDnes) {
   document.documentElement.style.setProperty("--den", W + "px");
   const sirka = D.dni * W; pl.style.width = sirka + "px";
   const dnes = dnesIdx();
-  // 12.12.2026 (Martin): se zapnutými kolečky učení jsou na ose jen prázdniny a volno, ostatní akce se skryjí
+  // 12.12.2026 (Martin): se zapnutým Učením jsou na ose jen prázdniny, volno a akce s vlivem na docházku (lyžák, výlety, exkurze)
   const akceNaOse = stav.akce || stav.uceni;
-  const akceOsy = D.akce.filter(a => !stav.uceni || a.druh === "volno");
+  const akceOsy = D.akce.filter(a => !stav.uceni || a.druh === "volno" || a.druh === "vylet");   // i akce s vlivem na docházku (lyžák, výlety, exkurze)
   const volnoDny = new Set();
   D.akce.filter(a => a.druh === "volno").forEach(a => { for (let i = dIdx(a.od); i <= dIdx(a.do); i++) volnoDny.add(i); });
   // dny, týdny, měsíce
