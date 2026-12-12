@@ -10,17 +10,9 @@
 <script src="system/lib/zaznam.js"></script>
 <script src="system/lib/sledovani.js" data-typ="pisemky"></script>
 <!--
-  PÍSEMKY A AKCE – časová osa (pisemky.html, stálá adresa, proto bez _vXX; historie je v gitu). Vznik 12.12.2026 (Martin).
-  Data: system/data/pisemky.json (písemky a školní akce z Edookitu, prázdniny podle MŠMT). Bez známek, jmen učitelů a spolužáků –
-  repozitář je veřejný. Pole „aktualizovano“ v JSON je registr poslední aktualizace (kdy a za jakých podmínek se
-  aktualizuje, říkají pravidla projektu). Stránka sama nic nestahuje z Edookitu.
-  - Osa: posouvá se prstem / kolečkem doprava a doleva, šipky ◀ ▶, „Dnes“ skočí na dnešek (červená čára).
-  - Filtr předmětů (čipy nahoře) a akcí; volba se pamatuje v prohlížeči.
-  - Klepnutí na písemku ukáže detail a odkazy na materiály k tématu (nejvyšší verze ze složky předmětu, jako rozcestník).
-  - PLÁN UČENÍ (12.12.2026, Martin): tlačítko „Učení“ (výchozí zapnuto) ukáže před každou písemkou světlý pruh v barvě předmětu
-    (od prvního dne učení ke kartě) a v doporučených dnech v něm štítek s hodinami (vč. doučení navázaného na písemku); z akcí zůstanou jen prázdniny a volno.
-    Klepnutí na kolečko otevře detail písemky. Parametry v system/data/plan.json, výpočet u funkcí kapacita() a naplanuj():
-    bloky asi 2 h (nejméně 1 h), v pátek se neučí, neděle až 6 h a má přednost před sobotou, poslední večer před písemkou volný, učení blízko písemky (motivace).
+  PÍSEMKY A AKCE – časová osa s plánem učení (pisemky.html, stálá adresa, proto bez _vXX; historie je v gitu). Vznik 12.12.2026 (Martin).
+  Popis stránky, dat (system/data/pisemky.json, system/data/plan.json) a pravidel plánu: system/Navod_pisemky_vXX.md.
+  Bez známek, jmen učitelů a spolužáků – repozitář je veřejný. Stránka sama nic nestahuje z Edookitu.
 -->
 <style>
   :root { --bg: #fafaf7; --paper: #fff; --text: #1d1d1b; --muted: #6b6b66; --line: #dcdcd5; --accent: #2b5cab;
@@ -481,9 +473,10 @@ function ukolyPlanu(dnes) {
   D.pisemky.forEach(p => {
     const i = dIdx(p.datum); if (i < dnes) return;
     const id = "p:" + p.datum + ":" + p.predmet;
-    const hod = P.pisemkyHodiny[p.datum + "/" + p.predmet] ?? (p.velka ? par.velkaHodin : (P.hodinyPredmet || {})[p.predmet] ?? par.malaHodin);
+    const odhad = (P.pisemkyPlan || {})[p.datum + "/" + p.predmet] || {};   // odhad rozsahu konkrétní písemky: hodiny, bloku, predemDni
+    const hod = odhad.hodiny ?? P.pisemkyHodiny[p.datum + "/" + p.predmet] ?? (p.velka ? par.velkaHodin : (P.hodinyPredmet || {})[p.predmet] ?? par.malaHodin);
     U.push({ id, typ: "pisemka", p, predmet: p.predmet, nazev: p.nazev, temata: p.temata, celkem: hod * 60,
-      zbyva: hod * 60, posledni: (P.posledniDen || {})[p.datum + "/" + p.predmet] ? dIdx(P.posledniDen[p.datum + "/" + p.predmet]) : (idxDatum(i).getUTCDay() === 1 ? i - 1 : i - 2), datum: i, velka: !!p.velka });   // před pondělní písemkou se smí učit i v neděli (neděle má přednost před sobotou)
+      zbyva: hod * 60, posledni: (P.posledniDen || {})[p.datum + "/" + p.predmet] ? dIdx(P.posledniDen[p.datum + "/" + p.predmet]) : (idxDatum(i).getUTCDay() === 1 ? i - 1 : i - 2), datum: i, velka: !!p.velka, bloku: odhad.bloku, predem: odhad.predemDni });   // před pondělní písemkou se smí učit i v neděli (neděle má přednost před sobotou)
   });
   P.douceni.forEach(x => {
     let posledni;
@@ -533,8 +526,8 @@ function naplanuj() {
     // 12.12.2026 (Martin): největší motivace je před písemkou → malá písemka nejvýš 4 dny předem, velká 9 dní předem
     // (vždy aspoň 2 dny před nejzazším začátkem); doučení k písemce těsně před učením na ni, doučení bez písemky hned
     const ref = u.typ === "douceni" ? P.douceni.find(q => "d:" + q.id === u.id) : null;
-    const zac = ref && !ref.pro ? dnes : Math.max(dnes, Math.min(u.zacatek - 2, u.posledni - (u.velka || ref ? 9 : 4)));
-    const n = Math.max(1, Math.round(kRozplanovani / BLOK));
+    const zac = ref && !ref.pro ? dnes : Math.max(dnes, Math.min(u.zacatek - 2, u.posledni - (u.predem ?? (u.velka || ref ? 9 : 4))));
+    const n = u.bloku && !pevneMin[u.id] ? u.bloku : Math.max(1, Math.round(kRozplanovani / BLOK));
     const velikosti = []; let zbyva = kRozplanovani;
     for (let k = n; k >= 1; k--) { const m = k === 1 ? zbyva : Math.round(zbyva / k / K) * K; velikosti.push(m); zbyva -= m; }
     const L = konecU - zac;

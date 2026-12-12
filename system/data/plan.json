@@ -1,6 +1,6 @@
 {
   "popis": "Parametry plánovače učení na stránce pisemky.html (Martin 12.12.2026). Bez známek – jen hodiny doučení slabých témat.",
-  "aktualizovano": "2026-12-12T22:00:00+01:00",
+  "aktualizovano": "2026-12-12T22:30:00+01:00",
   "parametry": {
     "malaHodin": 3,
     "velkaHodin": 8,
@@ -140,5 +140,29 @@
       "ukol": "d:ch-nazvoslovi",
       "min": 120
     }
-  ]
+  ],
+  "pisemkyPlan": {
+    "2027-01-04/anglictina": {
+      "hodiny": 1.5,
+      "bloku": 1,
+      "duvod": "čtení, poslech a Use of English z U1 a U2 – dovednosti, učit se dá jen gramatika a slovíčka"
+    },
+    "2027-01-06/dejepis": {
+      "hodiny": 4,
+      "bloku": 3,
+      "predemDni": 8,
+      "duvod": "asi 6 týdnů látky od minulé písemky (26. 11.), hodně jmen, pojmů a letopočtů – učit se na víckrát"
+    },
+    "2027-01-18/geografie": {
+      "hodiny": 4.5,
+      "bloku": 3,
+      "predemDni": 13,
+      "duvod": "asi 2 měsíce od minulé písemky (20. 11.), tři okruhy s mnoha pojmy (kartografie, GIS, DPZ) – učit se na víckrát, část už před lyžákem"
+    },
+    "2027-01-21/literatura": {
+      "hodiny": 3,
+      "bloku": 2,
+      "duvod": "nový okruh po písemce 14. 12., asi 3 týdny výuky (prázdniny, lyžák)"
+    }
+  }
 }
