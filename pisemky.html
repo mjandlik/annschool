@@ -178,7 +178,6 @@
   <div class="wrap">
     <h1>Písemky a školní akce</h1>
     <div class="meta" id="meta">Načítám…</div>
-    <div id="nejblizsi"></div>
   </div>
   <div class="osa-obal" id="osaObal">
     <div id="osa"><div id="platno"></div></div>
@@ -187,6 +186,8 @@
     <button class="sipka p" id="vpravo" type="button" aria-label="Posunout doprava">▶</button>
   </div>
   <div class="wrap">
+    <div id="nejblizsi"></div>   <!-- 12.12.2026 (Martin): pod osou nejdřív Nejbližší, pak Dnes se uč -->
+    <div id="dnes"></div>   <!-- 12.12.2026 (Martin): „Dnes se uč“ až pod osou -->
     <div class="legenda" id="legenda">
       <span><i style="background:#fff8e1;border-color:#d97706"></i>velká písemka ★</span>
       <span><i style="background:#cfeac2;border-color:#7fb069"></i>prázdniny a volno</span>
@@ -195,7 +196,6 @@
       <span><i style="background:#f3e5ff;border-color:#b28be0"></i>akce třídy</span>
       <span>✓ = už proběhla</span>
     </div>
-    <div id="dnes"></div>   <!-- 12.12.2026 (Martin): „Dnes se uč“ až pod osou -->
     <div id="detail" hidden></div>
     <div id="seznam" hidden></div>
     <div id="plan" hidden></div>
