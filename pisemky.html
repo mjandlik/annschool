@@ -74,9 +74,6 @@
   .dnes span { position: absolute; top: 2px; left: 5px; background: var(--dnes); color: #fff; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 8px; white-space: nowrap; }
   .akce { position: absolute; height: 24px; padding: 2px 5px; border-radius: 6px; font-size: 12px; line-height: 20px; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; border: 1px solid; z-index: 2; }
-  .akce-text { position: absolute; z-index: 2; height: 24px; line-height: 24px; font-size: 12px; white-space: nowrap; overflow: hidden;
-    text-overflow: ellipsis; font-weight: 600; }
-  .akce-text.volno { color: #24561a; } .akce-text.vylet { color: #1d3f7a; } .akce-text.skola { color: #6b4b00; } .akce-text.trida { color: #53287f; }
   .znacka-akce { position: absolute; z-index: 1; width: 2px; opacity: .6; }
   .znacka-akce.volno { background: #7fb069; } .znacka-akce.vylet { background: #7aa2e3; } .znacka-akce.skola { background: #d9a400; } .znacka-akce.trida { background: #b28be0; }
   .akce.volno { background: #cfeac2; border-color: #7fb069; color: #24561a; }
@@ -272,25 +269,19 @@ function kresli(naDnes) {
   if (stav.akce) {
     const radky = [];
     D.akce.forEach(a => {
-      // pruh je přesně tak dlouhý, jak akce trvá; název, který se do pruhu nevejde, je hned za ním (12.12.2026, Martin)
+      // název je celý v rámečku; svislá čárka vede od data začátku akce k rámečku (12.12.2026, Martin)
       const x = dIdx(a.od) * W, sp = (dIdx(a.do) - dIdx(a.od) + 1) * W;
-      const tw = Math.min(260, a.nazev.length * 6.6 + 16), uvnitr = tw <= sp;
-      const w = uvnitr ? sp : sp + 4 + tw;
+      const w = Math.max(sp, Math.min(260, a.nazev.length * 6.6 + 16));
       let r = radky.findIndex(k => k <= x - 3); if (r < 0) { r = radky.length; radky.push(0); }
       radky[r] = x + w;
-      const top = y + r * 28, popis = `${a.nazev} – ${fmt(a.od)}${a.do !== a.od ? " až " + fmt(a.do) : ""}`;
+      const top = y + r * 28;
       const zn = document.createElement("div"); zn.className = "znacka-akce " + a.druh;
-      zn.style.cssText = `left:${x + Math.min(sp, W) / 2 - 1}px;top:60px;height:${top - 60}px`;
+      zn.style.cssText = `left:${x + W / 2 - 1}px;top:60px;height:${top - 60}px`;
       pl.appendChild(zn);
       const el = document.createElement("div"); el.className = "akce " + a.druh;
-      el.style.cssText = `left:${x}px;width:${sp}px;top:${top}px`;
-      el.title = popis; if (uvnitr) el.textContent = a.nazev;
+      el.style.cssText = `left:${x}px;width:${w}px;top:${top}px`;
+      el.textContent = a.nazev; el.title = `${a.nazev} – ${fmt(a.od)}${a.do !== a.od ? " až " + fmt(a.do) : ""}`;
       pl.appendChild(el);
-      if (!uvnitr) {
-        const tx = document.createElement("div"); tx.className = "akce-text " + a.druh;
-        tx.style.cssText = `left:${x + sp + 4}px;top:${top}px;max-width:${tw}px`;
-        tx.textContent = a.nazev; tx.title = popis; pl.appendChild(tx);
-      }
     });
     y += Math.max(1, radky.length) * 28 + 8;
   }
