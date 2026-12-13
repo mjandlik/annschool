@@ -100,6 +100,7 @@
   /* ----- detail ----- */
   #detail { margin: 12px 0; padding: 10px 14px 12px; background: var(--paper); border: 2px solid var(--c, var(--line)); border-radius: 10px; }
   #detail[hidden] { display: none; }
+  #detail { cursor: pointer; }
   #detail h2 { font-size: 18px; margin: 0 0 2px; color: var(--c, var(--text)); }
   #detail .kdy { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
   #detail .tema { font-weight: 700; font-size: 15px; margin: 8px 0 4px; }
@@ -375,6 +376,8 @@ function vyber(p, posun) {
   det.querySelector(".kdy").textContent = p.douceni ? "Doučení · hotovo nejpozději " + fmt(p.datum, true) : (p.velka ? "Velká písemka · " : "Písemka · ") + fmt(p.datum, true) + (p.cas ? " v " + p.cas.replace(/^0/, "") : "") + " · " + zaKolik(p.datum);
   det.querySelector(".zavrit").onclick = () => { det.hidden = true; stav.vybrana = null; document.querySelectorAll(".karta.vybrana").forEach(k => k.classList.remove("vybrana")); };
   materialyDo(det.querySelector(".mat"), p);
+  // 13.12.2026 (Martin): klepnutí do rámečku mimo odkazy na témata otevře rozcestník na daném předmětu
+  det.onclick = e => { if (e.target.closest("a, button")) return; location.href = "index.html#p-" + p.predmet; };
   if (window.Sledovani && Sledovani.klik) Sledovani.klik("pisemka:" + p.datum + ":" + p.predmet, "Písemka " + p.nazev);
   [...document.querySelectorAll(".karta")].filter(k => k.title === p.nazev && k.querySelector(".dt").textContent === fmt(p.datum)).forEach(k => k.classList.add("vybrana"));
   if (posun) det.scrollIntoView({ behavior: "smooth", block: "nearest" });

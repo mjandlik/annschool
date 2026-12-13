@@ -2,7 +2,7 @@
 
 Rozcestník pro Ann: https://mjandlik.github.io/annschool/
 
-- `index.html` – rozcestník (seznam se načítá automaticky, tlačítka „Výsledky“ a „Stáhnout ZIP“, v horním panelu přepínač předmětů, nadpis každého předmětu v barevném pruhu přes celou šířku stránky (barvy v `BARVY`), volitelný rámeček „Příprava na test“ – nahoře, nebo s `predmet` uvnitř sekce předmětu).
+- `index.html` – rozcestník (seznam se načítá automaticky, tlačítka „Výsledky“ a „Stáhnout ZIP“, v horním panelu přepínač předmětů, nadpis každého předmětu v barevném pruhu přes celou šířku stránky (barvy v `BARVY`), volitelný rámeček „Příprava na test“ – nahoře, nebo s `predmet` uvnitř sekce předmětu). Návrat na místo (13.12.2026): `index.html#p-<předmět>` skočí na předmět; po návratu ze stránky nebo testu tlačítkem „Rozcestník“ skočí na téma, ze kterého se přišlo (krátce ho orámuje).
 - `vysledky.html` – přehled výsledků testů a čtení teorie – jeden seznam podle času se štítkem typu, tlačítka se jmény, filtr předmětu a typu (Chápu / Nechápu, papír a texty „Vyzkoušej se“, u testů „📋 Pro Clauda“ = obrázek zadání a papíru pro rozbor chyby; data z Google tabulky, viz `system/Navod_test_vXX.md`, kap. 9).
 - `pisemky.html` – časová osa písemek a školních akcí s plánem učení (tlačítko „Učení“: pruh se štítky hodin před každou písemkou). Popis, data (`system/data/pisemky.json`, `system/data/plan.json`), pravidla plánu a odhad rozsahu písemek: `system/Navod_pisemky_vXX.md`.
 - `zarizeni.html` – označení zařízení přezdívkou (`zarizeni.html?u=<přezdívka>`).

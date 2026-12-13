@@ -54,6 +54,8 @@
   #prepinac a.akt { border-color: var(--accent); background: var(--accent); color: #fff; }
   main { max-width: 860px; margin: 0 auto; padding: calc(var(--panel-h) + 14px) 16px 60px; }
   .subj { scroll-margin-top: calc(var(--panel-h) + 6px); }
+  .topic { scroll-margin-top: calc(var(--panel-h) + 10px); }
+  .topic.odkud { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
   h1 { font-size: 22px; margin: 0 0 2px; }
   .meta { color: var(--muted); font-size: 13px; }
   .subj { margin-top: 34px; }
@@ -257,7 +259,7 @@ async function load() {
     const topics = Object.keys(data[subj]).sort((a, b) => pos(a) - pos(b) ||
       (NAZVY.temata[a] || nice(a)).localeCompare(NAZVY.temata[b] || nice(b), "cs"));
     topics.forEach(topic => {
-      const row = document.createElement("div"); row.className = "topic";
+      const row = document.createElement("div"); row.className = "topic"; row.dataset.tema = subj + "/" + topic;
       const nm = document.createElement("span"); nm.className = "name"; nm.textContent = NAZVY.temata[topic] || nice(topic);
       row.appendChild(nm);
       const stitek = DULEZITE[subj + "/" + topic];
@@ -284,7 +286,7 @@ async function load() {
           const text = NAZVY.typy[typ] || (opr ? "Opravný test " + opr[1] : pre ? (NAZVY.typy[pre[1]] || nice(pre[1])) + (sub ? " – " + nice(sub) : "") : nice(typ));
           a.textContent = text;
           const v = document.createElement("span"); v.className = "v"; v.textContent = "v" + it.ver; a.appendChild(v);
-          a.onclick = () => { if (window.Sledovani) Sledovani.klik(it.path, text + " v" + it.ver); };
+          a.onclick = () => { try { sessionStorage.setItem("annschool:rozcestnik:odkud", subj + "/" + topic); } catch (e) {} if (window.Sledovani) Sledovani.klik(it.path, text + " v" + it.ver); };
           g.querySelector(".items").appendChild(a); count++;
         });
         row.appendChild(g);
@@ -296,6 +298,27 @@ async function load() {
   $("meta").textContent = count ? `Aktuální verze · ${new Date().toLocaleDateString("cs-CZ")}` : "";
   if (!count) $("list").innerHTML = '<p class="empty">Zatím tu nic není.</p>';
   vyskaPanelu(); zvyrazni();
+  if (!load.poprve) { load.poprve = true; naMisto(); }
+}
+// NÁVRAT NA MÍSTO (13.12.2026, Martin): po načtení rozcestník skočí
+//  1) na předmět z adresy (index.html#p-chemie – tak sem vede detail písemky z pisemky.html), předmět začíná nahoře;
+//  2) jinak na téma, ze kterého se přišlo (tlačítko „Rozcestník“ ve stránce nebo testu – pozná se z adresy předchozí stránky);
+//  3) při návratu tlačítkem Zpět na téma, na které se naposledy klepnulo.
+function naMisto() {
+  const skok = (el, dulezite) => { if (!el) return false; el.scrollIntoView({ block: "start" }); if (dulezite) { el.classList.add("odkud"); setTimeout(() => el.classList.remove("odkud"), 2500); } zvyrazni(); return true; };
+  const tema = k => k && [...document.querySelectorAll(".topic")].find(r => r.dataset.tema === k);
+  if (/^#p-[a-z0-9-]+$/.test(location.hash) && skok(document.getElementById(location.hash.slice(1)))) return;
+  let odkud = null;
+  try {
+    const r = document.referrer && new URL(document.referrer);
+    if (r && r.origin === location.origin) {
+      const m = decodeURIComponent(r.pathname).match(/\/(?:archiv\/)?([a-z0-9]+)[\/-]([a-z0-9-]+)_[a-z0-9-]+_v\d\d\.(?:html|pdf)$/);
+      if (m) odkud = m[1] + "/" + m[2];
+    }
+    const nav = (performance.getEntriesByType("navigation")[0] || {}).type;
+    if (!odkud && nav === "back_forward") odkud = sessionStorage.getItem("annschool:rozcestnik:odkud");
+  } catch (e) {}
+  skok(tema(odkud), true);
 }
 // Výška panelu (dva řádky) → odsazení obsahu a cíle scrollování
 function vyskaPanelu() { document.documentElement.style.setProperty("--panel-h", $("panel").offsetHeight + "px"); }

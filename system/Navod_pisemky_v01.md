@@ -16,6 +16,7 @@ Data: `system/data/pisemky.json` (písemky a akce) a `system/data/plan.json` (pl
 - Jednodenní akce má zaoblený rámeček, čáru od data a tečku na rámečku (jako písemka). Vícedenní akce (prázdniny, lyžák) je hranatý pruh
   přes své dny, bez čáry a tečky (13.12.2026).
 - Klepnutí na písemku, pruh nebo štítek otevře pod osou detail písemky s odkazy na materiály k tématu (`temata`).
+  Klepnutí do detailu mimo odkazy otevře rozcestník na předmětu písemky (`index.html#p-<předmět>`, předmět začíná nahoře; 13.12.2026).
 
 ## 2. pisemky.json
 - `aktualizovano` – registr poslední aktualizace z Edookitu (ISO čas s pásmem). Kdy se aktualizuje, říkají pravidla projektu (kap. 10).
