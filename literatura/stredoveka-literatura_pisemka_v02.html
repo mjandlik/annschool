@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Písemka</title>
+<!--
+  ŠABLONA PÍSEMKY NANEČISTO – Ann School (system/Sablona_pisemka_vXX.html)
+  Nová písemka = kopie této šablony do složky předmětu: <předmět>/<tema>_pisemka_vXX.html.
+  Měň JEN blok „KONFIGURACE TESTU (písemka)“ níže. Postup: system/Navod_test_vXX.md, kap. 10.
+  Knihovna: ../system/lib/zaznam.js (stránka musí ležet o jednu složku pod rootem).
+  v01 (13.12.2026, Martin): písemka jako ve škole – žák odpovědi píše sám, nic se nevyhodnocuje.
+       Jedna otázka na stránku: zadání → pole na odpověď (pero přes Scribble nebo klávesnice) → papír na poznámky.
+       Žádné možnosti, nápovědy ani správné odpovědi (v konfiguraci nejsou – opravu dělá Claude zvlášť).
+       Odpověď se sama ukládá a posílá (událost „odpoved“, po 3 s bez psaní a při přechodu na jinou otázku),
+       v souhrnu „Odevzdat písemku“ (událost „odevzdani“ se všemi odpověďmi) – pak se odpovědi a papír zamknou.
+       Dál jako test v33: časová osa, ⌂ Rozcestník, pokračování po zavření, náhled papíru, poloha, odchody.
+  Horní panel: nová systémová tlačítka přidávej do <div class="panel-actions">.
+-->
+<script src="../system/lib/zaznam.js"></script>
+<style>
+  :root {
+    --bg: #fafaf7; --paper: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #dcdcd5;
+    --ok: #1f7a3a; --ok-bg: #e6f4ea; --bad: #b3261e;
+    --accent: #2b5cab; --panel-h: 48px; --tl-h: 56px; --st-hotovo: #2b5cab; --st-seda: #a9a9a2;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  html, body { height: 100%; overflow: hidden; }
+  /* dlouhý stisk (dlaň, prst, pero) nic neoznačuje ani neotevře nabídku; psát a označovat jde jen v poli odpovědi */
+  html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+  /* ---------- horní panel ---------- */
+  #panel { position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    min-height: var(--panel-h); padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top));
+    background: rgba(255,255,255,.97); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 12px; }
+  .panel-title { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .panel-title .ver { color: var(--muted); font-weight: 400; }
+  .panel-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; }
+  .panel-actions .sep { width: 1px; height: 24px; background: var(--line); margin: 0 4px; }
+  .panel-actions button { font: inherit; font-size: 13px; padding: 3px 8px; border-radius: 7px;
+    border: 2px solid var(--accent); background: var(--paper); color: var(--accent); cursor: pointer; white-space: nowrap; }
+  .panel-actions button.on { background: var(--accent); color: #fff; }
+  .panel-actions .swatch { width: 22px; height: 22px; border-radius: 50%; padding: 0; border: 3px solid transparent; }
+  .panel-actions .swatch.on { border-color: var(--text); background-clip: padding-box; }
+  .panel-actions button.width { width: 30px; height: 26px; padding: 0 6px; display: inline-flex; align-items: center; }
+  .panel-actions button.width i { display: block; width: 100%; background: currentColor; border-radius: 3px; }
+  .draw-tools { display: flex; align-items: center; gap: 6px; }
+  .panel-home { flex: 0 0 auto; }
+  .panel-home button { font: inherit; font-size: 13px; padding: 3px 8px; border-radius: 7px; white-space: nowrap;
+    border: 2px solid var(--accent); background: var(--paper); color: var(--accent); cursor: pointer; }
+  #toast { position: fixed; left: 50%; top: calc(var(--panel-h) + 8px); transform: translateX(-50%); z-index: 30;
+    background: #1d1d1b; color: #fff; font-size: 14px; padding: 6px 14px; border-radius: 8px; opacity: .92;
+    transition: opacity .6s; pointer-events: none; max-width: 90vw; text-align: center; }
+  #toast.pryc { opacity: 0; }
+  @media (max-width: 700px) {
+    .panel-actions .swatch { width: 20px; height: 20px; }
+    .panel-actions button { padding: 3px 6px; font-size: 12px; }
+    .panel-actions button.width { width: 24px; }
+    .panel-actions .sep { margin: 0 1px; }
+    .panel-home button { padding: 3px 6px; font-size: 12px; }
+  }
+  @media (max-width: 900px) and (orientation: portrait) { .panel-home .lbl { display: none; } }
+
+  /* ---------- plocha mezi panelem a časovou osou ---------- */
+  #stage { position: fixed; left: 0; right: 0; top: var(--panel-h); bottom: var(--tl-h);
+    overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 16px 12px; }
+  .qpage { max-width: 1160px; margin: 0 auto; }
+  .qpage[hidden] { display: none; }
+  .q-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .q-head .q-num { font-weight: 600; color: var(--text); font-size: 14px; }
+  .q-head .q-state { margin-left: auto; font-weight: 600; }
+  .q-head .q-state.st-hotovo { color: var(--st-hotovo); }
+  .intro { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+  .q-text { font-size: 19px; margin-top: 6px; }
+  textarea.ans-t { display: block; width: 100%; max-width: 1160px; margin-top: 8px; font: inherit; font-size: 19px; line-height: 1.45;
+    padding: 8px 10px; border: 2px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--text); resize: vertical; }
+  textarea.ans-t:focus { outline: none; border-color: var(--accent); }
+  textarea.ans-t:disabled { color: var(--text); -webkit-text-fill-color: var(--text); opacity: 1; background: #f4f4f0; }
+  .q-tip { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .q-ulozeno { font-size: 13px; color: var(--muted); margin-top: 2px; min-height: 1.2em; }
+
+  /* ---------- papír (jeden, sdílený; tahy má každá otázka vlastní) ---------- */
+  #paperBox { max-width: 1160px; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); overflow: hidden; }
+  #paperBox[hidden] { display: none; }
+  .paper-bar { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border-bottom: 1px solid #ecece6; font-size: 12px; color: #9a9a93; }
+  .paper-bar span { flex: 1 1 auto; margin-left: 6px; }
+  .paper-bar button { font-size: 12px; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); background: #fff; color: var(--text); cursor: pointer; }
+  #paperView { overflow: auto; overscroll-behavior: contain; height: 300px; touch-action: none; }   /* posun prstem řeší skript */
+  #paper { display: block; background-color: #fff;
+    background-image: linear-gradient(#edf1f6 1px, transparent 1px), linear-gradient(90deg, #edf1f6 1px, transparent 1px);
+    background-size: 24px 24px; }
+
+  /* ---------- souhrn ---------- */
+  .sum h1 { font-size: 22px; margin: 4px 0 2px; }
+  .sum .meta { color: var(--muted); font-size: 13px; }
+  .sum .big { font-size: 22px; font-weight: 700; margin: 10px 0 2px; }
+  .sum table { border-collapse: collapse; margin-top: 10px; font-size: 15px; }
+  .sum td, .sum th { padding: 4px 10px; border-bottom: 1px solid #ecece6; text-align: left; vertical-align: top; }
+  .sum td.odp { max-width: 640px; white-space: pre-wrap; }
+  .sum td.prazdna { color: var(--bad); }
+  .sum .send { font-size: 13px; color: var(--muted); margin-top: 14px; }
+  .sum .hotovo { margin-top: 12px; padding: 8px 12px; border-left: 4px solid var(--ok); background: var(--ok-bg); font-size: 16px; }
+  button.btn { font: inherit; font-size: 15px; padding: 5px 14px; border-radius: 7px;
+    border: 2px solid var(--accent); background: var(--paper); color: var(--accent); cursor: pointer; }
+  button.btn.primary { background: var(--accent); color: #fff; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 12px; }
+
+  /* ---------- časová osa ---------- */
+  #timeline { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(255,255,255,.97);
+    border-top: 1px solid var(--line); padding: 6px 8px; padding-bottom: calc(6px + env(safe-area-inset-bottom));
+    display: flex; align-items: center; gap: 8px; }
+  #tlItems { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+  .tl-sec { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tl-sec .tl-lbl { font-size: 11px; color: var(--muted); max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tl-b { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: var(--text);
+    font: 600 12px/1 -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; padding: 0; flex: 0 0 auto; }
+  .tl-b.st-hotovo { background: var(--st-hotovo); border-color: var(--st-hotovo); color: #fff; }
+  .tl-b.cur { border: 2.5px solid var(--text); }
+  .tl-b.sum-b { width: auto; border-radius: 14px; padding: 0 10px; border-color: var(--accent); color: var(--accent); }
+  .tl-b.sum-b.cur { background: var(--accent); color: #fff; border-color: var(--text); }
+  .tl-nav { flex: 0 0 auto; display: flex; gap: 6px; align-self: flex-end; }
+  .tl-nav button { width: 34px; height: 30px; border-radius: 7px; border: 2px solid var(--accent); background: #fff; color: var(--accent);
+    font: 700 18px/1 -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; padding: 0; }
+  .tl-nav button:disabled { opacity: .35; cursor: default; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <div class="panel-home"><button type="button" id="btnHome" aria-label="zpět na rozcestník">⌂ <span class="lbl">Rozcestník</span></button></div>
+  <div class="panel-title"><span id="pTitle"></span> <span class="ver" id="pVer"></span></div>
+  <div class="panel-actions">
+    <div class="draw-tools" id="drawTools">
+      <button class="swatch on" data-color="#1d1d1b" style="background:#1d1d1b" aria-label="černá"></button>
+      <button class="swatch" data-color="#2b5cab" style="background:#2b5cab" aria-label="modrá"></button>
+      <button class="swatch" data-color="#b3261e" style="background:#b3261e" aria-label="červená"></button>
+      <span class="sep"></span>
+      <button class="width on" data-w="1.1" aria-label="tenké pero"><i style="height:1.5px"></i></button>
+      <button class="width" data-w="2" aria-label="střední pero"><i style="height:3px"></i></button>
+      <span class="sep"></span>
+      <button id="toolPen" class="on">Pero</button>
+      <button id="toolEraser">Guma</button>
+    </div>
+    <!-- systémová tlačítka – další přidávej sem -->
+  </div>
+</div>
+
+<div id="stage">
+  <div id="pages"></div>
+  <div id="paperBox">
+    <div class="paper-bar"><button type="button" id="pUndo">Zpět</button><button type="button" id="pClear">Smazat</button>
+      <span>Papír na poznámky – pero píše, prst posouvá (neodevzdává se jako odpověď)</span></div>
+    <div id="paperView"><canvas id="paper"></canvas></div>
+  </div>
+</div>
+
+<nav id="timeline"><div id="tlItems"></div>
+  <div class="tl-nav"><button type="button" id="navPrev" aria-label="předchozí otázka">‹</button><button type="button" id="navNext" aria-label="další otázka">›</button></div></nav>
+
+<script>
+/* =====================================================================
+   KONFIGURACE TESTU (písemka) – měň jen tuto část
+   ---------------------------------------------------------------------
+   title, version     … název a verze (zobrazí se v panelu)
+   intro              … pokyny (zobrazí se u 1. otázky a v souhrnu)
+   topic              … téma (stejné jako v názvu souboru)
+   questions          … { section: "…" } začíná novou sekci (skupina na časové ose);
+                        otázka: { type: "napis", text: "…", radky: 3 }   (radky = výška pole, nepovinné, výchozí 3)
+   Do konfigurace NIKDY nepiš správné odpovědi, možnosti ani nápovědy – písemka je nemá ukazovat a stránka
+   je veřejná. Správné řešení a hodnocení je samostatná stránka <tema>_pisemka-oprava_vXX.html (Navod_test kap. 10).
+   V textech: [[3/4]] = zlomek s vodorovnou čarou, a^(2) = exponent nahoře (jako v testu).
+   ===================================================================== */
+const TEST = {
+  title: "Středověká literatura – písemka nanečisto",
+  version: "v02",
+  intro: "Tohle je zkouška nanečisto – jako ve škole, jen doma. Odpovídej vlastními slovy, celými větami nebo heslovitě. Piš perem rovnou do pole (iPad to převede na text), nebo na klávesnici. Odpověď se ukládá sama. Když něco nevíš, napiš, co si pamatuješ – i kousek se počítá. Na konci v Souhrnu klepni na „Odevzdat písemku“. Zvládneš to!",
+  topic: "stredoveka-literatura",
+  questions: [
+    { section: "Středověk a jeho kultura" },
+    { type: "napis", text: "Kdy přibližně začal a kdy skončil středověk? Jakou událostí začal?", radky: 2 },
+    { type: "napis", text: "Co znamená laicizace literatury?", radky: 3 },
+    { type: "napis", text: "Kdo byli ve středověku hlavní vzdělanci a jakým jazykem psali?", radky: 2 },
+    { type: "napis", text: "Vyjmenuj aspoň 4 hlavní žánry středověké literatury.", radky: 3 },
+    { type: "napis", text: "Podle čeho poznáš románskou a podle čeho gotickou stavbu? Uveď u každé aspoň dva znaky a jeden příklad.", radky: 4 },
+    { type: "napis", text: "Co jsou fresky, deskové obrazy a gregoriánský chorál?", radky: 3 },
+    { section: "Mimoevropská literatura" },
+    { type: "napis", text: "Co je Korán? Napiš: jakého náboženství, jakým jazykem, kdy vznikl, čí zjevení obsahuje a na co se člení.", radky: 3 },
+    { type: "napis", text: "Co je Tisíc a jedna noc a jak je ta kniha postavená (kdo komu vypráví a proč)?", radky: 3 },
+    { type: "napis", text: "Kdo jsou Li Po a Tu Fu? Kdo a v jaké sbírce přebásnil čínskou poezii do češtiny?", radky: 2 },
+    { section: "Duchovní literatura" },
+    { type: "napis", text: "Co je legenda? Z jakých tří částí se skládá?", radky: 3 },
+    { type: "napis", text: "Uveď příklad legendy o českém světci (název nebo o kom je).", radky: 2 },
+    { type: "napis", text: "Co je Legenda aurea? Kdo ji napsal, jak je uspořádaná a jak se jmenuje její staročeský překlad?", radky: 3 },
+    { type: "napis", text: "Co napsal sv. Tomáš Akvinský a co je scholastika?", radky: 3 },
+    { type: "napis", text: "Co je officium a co se z něj později vyvinulo?", radky: 2 },
+    { type: "napis", text: "Co víš o sv. Františkovi z Assisi?", radky: 2 },
+    { type: "napis", text: "Vysvětli pojmy hymnus, žalm, traktát a kancionál.", radky: 4 },
+    { section: "Hrdinská epika" },
+    { type: "napis", text: "Co je hrdinský epos?", radky: 3 },
+    { type: "napis", text: "Ke každému dílu napiš zemi, odkud pochází, a hlavního hrdinu: Píseň o Rolandovi, Píseň o Cidovi, Píseň o Nibelunzích, Beowulf, Slovo o pluku Igorově, Edda (u Eddy stačí země).", radky: 6 },
+    { type: "napis", text: "O čem je Píseň o Rolandovi (kdo je Roland, proti komu bojuje, jak skončí) a jaká hodnota je v ní nejdůležitější?", radky: 3 },
+    { type: "napis", text: "Co jsou chansons de geste?", radky: 2 },
+    { type: "napis", text: "Co jsou byliny a co jsou junácké zpěvy (odkud jsou a o čem zpívají)?", radky: 3 },
+    { type: "napis", text: "Co je aliterace a ve kterém eposu je typická?", radky: 2 },
+    { type: "napis", text: "Co je Edda? Jaký je rozdíl mezi Starší a Mladší Eddou a proč se liší doba vzniku od doby zápisu?", radky: 4 },
+    { type: "napis", text: "Co je Alexandreida (žánr, hrdina, kdy vznikla česká)?", radky: 2 },
+    { section: "Dvorská literatura" },
+    { type: "napis", text: "Co je kurtoazie? Jak se ve dvorské literatuře rytíř chová k dámě?", radky: 3 },
+    { type: "napis", text: "Kdo byli trubadúři, truvéři a minnesängři? U každých napiš zemi.", radky: 3 },
+    { type: "napis", text: "Kdo psal žákovskou (vagantskou) poezii a o čem byla?", radky: 2 },
+    { type: "napis", text: "Co je Tristan a Isolda a jak se jmenuje česká verze?", radky: 2 },
+    { section: "Pojmy ve větě" },
+    { type: "napis", text: "Napiš dvě věty. V každé správně použij jeden z pojmů: laicizace, legenda, epos, kurtoazie, rámcové vyprávění.", radky: 4 }
+  ]
+};
+/* ===================== KONEC KONFIGURACE ===================== */
+
+/* ---------- dlouhý stisk nic neoznačuje (jen pole odpovědi) ---------- */
+const jePole = e => { const el = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
+  return !!(el && el.closest && el.closest("input, textarea")); };
+document.addEventListener("selectstart", e => { if (!jePole(e)) e.preventDefault(); });
+document.addEventListener("contextmenu", e => { if (!jePole(e)) e.preventDefault(); });
+
+/* ---------- pomocné funkce ---------- */
+const $ = id => document.getElementById(id);
+const SABLONA = "pisemka-v01", NAHLED_S = 20, POZICE_S = 20, ODESLAT_PO_MS = 3000;
+const ZLOMEK = /\[\[([^\[\]\/]+)\/([^\[\]]+?)\]\]/g;
+function rich(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(ZLOMEK, (m, c, j) => '<span style="display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.9em;line-height:1.12"><span style="border-bottom:1.5px solid currentColor;padding:0 .18em 1px">' + c.trim() + '</span><span style="padding:1px .18em 0">' + j.trim() + '</span></span>')
+    .replace(/\^\(([^()]+)\)/g, '<sup>$1</sup>');
+}
+function plain(s) { return String(s == null ? "" : s).replace(ZLOMEK, (m, c, j) => c.trim() + "/" + j.trim()).replace(/\^\(([^()]+)\)/g, "^($1)"); }
+
+/* ---------- papír: jedno plátno, tahy má každá otázka (q._strokes) – jako šablona testu v33 ---------- */
+const draw = { color: "#1d1d1b", eraser: false, width: 1.1 };
+const PAPER_W = 1150, PAPER_H = 1600;
+const Paper = {
+  q: null,
+  init() {
+    const cv = this.cv = $("paper"), view = this.view = $("paperView");
+    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.style.width = PAPER_W + "px"; cv.style.height = PAPER_H + "px";
+    cv.width = Math.round(PAPER_W * this.dpr); cv.height = Math.round(PAPER_H * this.dpr);
+    this.ctx = cv.getContext("2d");
+    $("pUndo").onclick = () => { if (this.q && !odevzdano && this.q._strokes.length) { this.q._strokes.pop(); this.q._paperVer++; this.redraw(); uloz(); } };
+    $("pClear").onclick = () => { if (this.q && !odevzdano && this.q._strokes.length && confirm("Smazat celý papír u této otázky?")) { this.q._strokes = []; this.q._paperVer++; this.redraw(); uloz(); } };
+    this.bind();
+  },
+  attach(q) { this.q = q; this.redraw(); this.view.scrollLeft = q._scroll ? q._scroll[0] : 0; this.view.scrollTop = q._scroll ? q._scroll[1] : 0; },
+  detach() { if (this.q) this.q._scroll = [this.view.scrollLeft, this.view.scrollTop]; },
+  redraw() {
+    const c = this.ctx;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height);
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    if (this.q) this.q._strokes.forEach(s => Paper.segments(c, s, 1));
+  },
+  static_width(s, p) { return s.eraser ? 22 : s.width * (0.55 + p * 0.9); },
+  segments(c, s, from) {
+    const P = s.pts;
+    c.save(); c.lineCap = "round"; c.lineJoin = "round";
+    c.globalCompositeOperation = s.eraser ? "destination-out" : "source-over";
+    c.strokeStyle = c.fillStyle = s.color;
+    if (P.length === 1 && from <= 1) { c.beginPath(); c.arc(P[0][0], P[0][1], Paper.static_width(s, P[0][2]) / 2, 0, 7); c.fill(); }
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    for (let i = Math.max(1, from); i < P.length; i++) {
+      const p0 = i === 1 ? P[0] : mid(P[i - 2], P[i - 1]);
+      const p1 = mid(P[i - 1], P[i]);
+      c.lineWidth = Paper.static_width(s, P[i - 1][2]);
+      c.beginPath(); c.moveTo(p0[0], p0[1]); c.quadraticCurveTo(P[i - 1][0], P[i - 1][1], p1[0], p1[1]); c.stroke();
+    }
+    c.restore();
+  },
+  bind() {
+    const cv = this.cv, view = this.view;
+    // kreslí jen pero (Pencil, stylus) a myš; prst papír posouvá
+    const can = e => e.pointerType === "pen" || e.pointerType === "mouse";
+    let rect = null, drawn = 1, raf = 0, pr = 0.5, cur = null, pan = null;
+    // dotyky pera si papír bere sám – jinak je Safari u rychlých tahů po sobě bere pro Scribble (Poučení bod 20)
+    const jePero = e => Array.prototype.some.call(e.changedTouches || [], t => t.touchType === "stylus");
+    ["touchstart", "touchmove", "touchend"].forEach(t => view.addEventListener(t, e => { if (jePero(e) && e.cancelable) e.preventDefault(); }, { passive: false }));
+    const pos = e => {
+      const raw = e.pointerType === "pen" ? (e.pressure || .5) : .5;
+      pr = pr * 0.6 + raw * 0.4;
+      return [e.clientX - rect.left, e.clientY - rect.top, pr];
+    };
+    const flush = () => { raf = 0; if (!cur) return; Paper.segments(this.ctx, cur, drawn); drawn = cur.pts.length; };
+    view.addEventListener("pointerdown", e => {
+      if (e.pointerType === "touch") {
+        if (cur || pan) return;
+        pan = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        try { view.setPointerCapture(e.pointerId); } catch (_) { /* nic */ }
+        return;
+      }
+      if (!this.q || odevzdano || !can(e) || e.target !== cv) return;
+      if (pan) pan = null;
+      e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) { /* nic */ }
+      rect = cv.getBoundingClientRect(); pr = e.pointerType === "pen" ? (e.pressure || .5) : .5;
+      cur = { color: draw.color, width: draw.width, eraser: draw.eraser, pts: [pos(e)] };
+      this.q._strokes.push(cur); drawn = 0; flush(); drawn = 1;
+    });
+    view.addEventListener("pointermove", e => {
+      if (pan && e.pointerId === pan.id) {
+        view.scrollLeft -= e.clientX - pan.x; view.scrollTop -= e.clientY - pan.y;
+        pan.x = e.clientX; pan.y = e.clientY;
+        return;
+      }
+      if (!cur || e.pointerType === "touch") return;
+      e.preventDefault();
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      (evs.length ? evs : [e]).forEach(ev => {
+        const p = pos(ev), last = cur.pts[cur.pts.length - 1];
+        if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) >= 0.4) cur.pts.push(p);
+      });
+      if (!raf) raf = requestAnimationFrame(flush);
+    });
+    ["pointerup", "pointercancel"].forEach(t => view.addEventListener(t, e => {
+      if (pan && e.pointerId === pan.id) { pan = null; return; }
+      if (!cur || e.pointerType === "touch") return;
+      const P = cur.pts;
+      if (P.length > 1) P.push(P[P.length - 1].slice());
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      flush(); cur = null; this.q._paperVer++; uloz();
+    }));
+  },
+  snapshot(q, scale) {
+    const S = q._strokes || [];
+    if (!S.some(s => !s.eraser)) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    S.forEach(s => s.pts.forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }));
+    const m = 16; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(PAPER_W, x1 + m); y1 = Math.min(PAPER_H, y1 + m);
+    const w = x1 - x0, h = y1 - y0, W = Math.max(1, Math.round(w * scale)), H = Math.max(1, Math.round(h * scale));
+    const ink = document.createElement("canvas"); ink.width = W; ink.height = H;
+    const ic = ink.getContext("2d"); ic.setTransform(scale, 0, 0, scale, -x0 * scale, -y0 * scale);
+    S.forEach(s => Paper.segments(ic, s, 1));
+    const out = document.createElement("canvas"); out.width = W; out.height = H;
+    const oc = out.getContext("2d"); oc.fillStyle = "#fff"; oc.fillRect(0, 0, W, H);
+    oc.drawImage(ink, 0, 0);
+    return { url: out.toDataURL("image/jpeg", 0.75), w, h };
+  }
+};
+
+/* ---------- vykreslení ---------- */
+let QS = [], SECTIONS = [], cur = 0, relace = "", odevzdano = false, odevzdanoKdy = "";
+function build(x) {
+  QS = []; SECTIONS = [];
+  const box = $("pages"); box.innerHTML = "";
+  let sec = null;
+  TEST.questions.forEach(q => {
+    if (q.section !== undefined) { sec = { name: q.section || "Otázky", qs: [] }; SECTIONS.push(sec); return; }
+    if (!sec) { sec = { name: "Otázky", qs: [] }; SECTIONS.push(sec); }
+    q._n = QS.length + 1; q._sec = sec;
+    q._st = { cas: 0, navstiveno: false, odchody: 0, odchodCas: 0, odeslano: "", zmen: 0, papirOdeslan: 0, nahledOdeslan: 0 };
+    q._strokes = []; q._paperVer = 0;
+    sec.qs.push(q); QS.push(q);
+  });
+  QS.forEach(q => {
+    const p = document.createElement("div"); p.className = "qpage"; p.hidden = true;
+    const head = document.createElement("div"); head.className = "q-head";
+    head.innerHTML = `<span class="q-num">Otázka ${q._n} / ${QS.length}</span><span class="q-sec"></span><span class="q-state"></span>`;
+    head.querySelector(".q-sec").innerHTML = rich(q._sec.name);
+    p.appendChild(head);
+    if (q._n === 1 && TEST.intro) { const i = document.createElement("p"); i.className = "intro"; i.textContent = TEST.intro; p.appendChild(i); }
+    const t = document.createElement("div"); t.className = "q-text"; t.innerHTML = rich(q.text); p.appendChild(t);
+    const ta = document.createElement("textarea"); ta.className = "ans-t"; ta.rows = q.radky || 3;
+    ta.setAttribute("autocorrect", "off"); ta.setAttribute("autocapitalize", "off"); ta.spellcheck = false; ta.autocomplete = "off";
+    ta.setAttribute("aria-label", "odpověď na otázku " + q._n); ta.placeholder = "Sem napiš odpověď (perem nebo klávesnicí)";
+    ta.addEventListener("input", () => { q._st.zmen++; ulozeno(q, "píšeš…"); naplanujOdeslani(q); updateTimeline(); uloz(); });
+    ta.addEventListener("blur", () => odesliOdpoved(q));
+    p.appendChild(ta);
+    const u = document.createElement("div"); u.className = "q-ulozeno"; p.appendChild(u);
+    q._page = p; q._ta = ta; q._ul = u;
+    box.appendChild(p);
+  });
+  const s = document.createElement("div"); s.className = "qpage sum"; s.hidden = true; s.id = "summary";
+  box.appendChild(s);
+  buildTimeline();
+  relace = x ? x.relace : Zaznam.noveId(8);
+  Zaznam.nastavKontext({ relace, test: location.pathname.replace(/^.*\/annschool\//, "").replace(/^\//, ""), nazev: TEST.title, verze: TEST.version });
+  if (x) {
+    obnov(x);
+    Zaznam.zapis({ udalost: "pokracovani", detail: { ulozeno: new Date(x.ulozeno).toISOString(), priklad: x.cur + 1, odevzdano } });
+    show(Math.max(0, Math.min(x.cur, QS.length)));
+  } else {
+    Zaznam.zapis({ udalost: "start", detail: { pocet: QS.length, sekce: SECTIONS.map(x => x.name), orientace: orient(),
+      sirka: innerWidth, vyska: innerHeight, sablona: SABLONA, pisemka: true,
+      priklady: QS.map(q => ({ n: q._n, sekce: plain(q._sec.name), typ: "napis", zadani: plain(q.text) })) } });
+    show(0);
+  }
+}
+function ulozeno(q, t) { q._ul.textContent = t; }
+function orient() { return innerWidth > innerHeight ? "na šířku" : "na výšku"; }
+function toast(t) {
+  const el = document.createElement("div"); el.id = "toast"; el.textContent = t;
+  document.body.appendChild(el);
+  setTimeout(() => el.classList.add("pryc"), 3500); setTimeout(() => el.remove(), 4300);
+}
+
+/* ---------- odeslání odpovědi (událost „odpoved“) ---------- */
+function naplanujOdeslani(q) { clearTimeout(q._odT); q._odT = setTimeout(() => odesliOdpoved(q), ODESLAT_PO_MS); }
+function papirProZaznam(q) {
+  if (!q._paperVer || q._paperVer === q._st.papirOdeslan) return "";
+  q._st.papirOdeslan = q._st.nahledOdeslan = q._paperVer;
+  const s = Paper.snapshot(q, 0.6);
+  return s ? s.url : "";
+}
+function odesliOdpoved(q) {
+  clearTimeout(q._odT);
+  if (odevzdano && q._st.odeslano === q._ta.value.trim()) return;   // po odevzdání se nic nemění
+  const txt = q._ta.value.trim();
+  if (txt === q._st.odeslano) { if (txt) ulozeno(q, "Uloženo ✓"); return; }
+  q._st.odeslano = txt;
+  Zaznam.zapis({ udalost: "odpoved", priklad: q._n, sekce: plain(q._sec.name), typ: "napis", zadani: plain(q.text),
+    odpoved: txt, doba_s: Math.round(casQ(q) / 1000), odchody: q._st.odchody, odchody_s: Math.round(q._st.odchodCas / 1000),
+    papir: papirProZaznam(q), detail: { znaku: txt.length, zmen: q._st.zmen } });
+  ulozeno(q, txt ? "Uloženo ✓" : "");
+  uloz();
+}
+
+/* ---------- uložení rozpracované písemky (localStorage) ---------- */
+const ULOZ_KEY = "annschool:pisemka:" + location.pathname;
+let ulozT = 0;
+function nactiUlozeny() {
+  try { const x = JSON.parse(localStorage.getItem(ULOZ_KEY) || "null"); return x && x.verze === TEST.version && x.qs ? x : null; }
+  catch (e) { return null; }
+}
+function stavPisemky() {
+  const r1 = v => Math.round(v * 10) / 10;
+  return { verze: TEST.version, ulozeno: Date.now(), relace, cur, odevzdano, odevzdanoKdy,
+    qs: QS.map(q => ({ st: Object.assign({}, q._st, { cas: casQ(q) }), t: q._ta.value,
+      s: q._strokes.map(t => ({ c: t.color, w: t.width, e: t.eraser ? 1 : 0, p: t.pts.map(p => [r1(p[0]), r1(p[1]), Math.round(p[2] * 100) / 100]) })) })) };
+}
+function uloz(hned) {
+  if (!QS.length) return;
+  clearTimeout(ulozT);
+  const f = () => { try { localStorage.setItem(ULOZ_KEY, JSON.stringify(stavPisemky())); } catch (e) { /* plné úložiště */ } };
+  if (hned) f(); else ulozT = setTimeout(f, 400);
+}
+function obnov(x) {
+  odevzdano = !!x.odevzdano; odevzdanoKdy = x.odevzdanoKdy || "";
+  QS.forEach((q, i) => {
+    const d = x.qs[i]; if (!d) return;
+    Object.assign(q._st, d.st);
+    q._ta.value = d.t || "";
+    if (q._ta.value.trim()) ulozeno(q, q._ta.value.trim() === q._st.odeslano ? "Uloženo ✓" : "");
+    q._strokes = (d.s || []).map(t => ({ color: t.c, width: t.w, eraser: !!t.e, pts: t.p }));
+    q._paperVer = Math.max(q._st.papirOdeslan || 0, q._st.nahledOdeslan || 0) + (q._strokes.length ? 1 : 0);
+  });
+  if (odevzdano) zamkni();
+}
+function zamkni() { QS.forEach(q => { q._ta.disabled = true; ulozeno(q, "Odevzdáno"); }); }
+
+/* ---------- časová osa ---------- */
+function vyplneno(q) { return !!q._ta.value.trim(); }
+function buildTimeline() {
+  const tl = $("tlItems"); tl.innerHTML = "";
+  SECTIONS.forEach(sec => {
+    const g = document.createElement("span"); g.className = "tl-sec";
+    if (SECTIONS.length > 1) { const l = document.createElement("span"); l.className = "tl-lbl"; l.innerHTML = rich(sec.name); g.appendChild(l); }
+    sec.qs.forEach(q => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "tl-b"; b.textContent = q._n;
+      b.onclick = () => show(q._n - 1); q._tl = b; g.appendChild(b);
+    });
+    tl.appendChild(g);
+  });
+  const sb = document.createElement("button"); sb.type = "button"; sb.className = "tl-b sum-b"; sb.textContent = "Σ Souhrn";
+  sb.onclick = () => show(QS.length); tl.appendChild(sb); tl._sum = sb;
+  $("navPrev").onclick = () => show(cur - 1);
+  $("navNext").onclick = () => show(cur + 1);
+}
+function updateTimeline() {
+  QS.forEach((q, i) => {
+    const v = vyplneno(q);
+    q._tl.className = "tl-b" + (v ? " st-hotovo" : "") + (i === cur ? " cur" : "");
+    q._tl.title = v ? "napsáno" : "bez odpovědi";
+    const el = q._page.querySelector(".q-state");
+    el.className = "q-state" + (v ? " st-hotovo" : "");
+    el.textContent = v ? "napsáno" : "";
+  });
+  $("tlItems")._sum.classList.toggle("cur", cur === QS.length);
+  $("navPrev").disabled = cur <= 0; $("navNext").disabled = cur >= QS.length;
+  fitLayout();
+}
+
+/* ---------- čas na otázce ---------- */
+let aktivniOd = 0, prichodCas = 0;
+function casStop() { if (aktivniOd && QS[cur]) QS[cur]._st.cas += Date.now() - aktivniOd; aktivniOd = 0; }
+function casStart() { aktivniOd = (document.visibilityState === "visible" && QS[cur]) ? Date.now() : 0; }
+function casQ(q) { return q._st.cas + (QS[cur] === q && aktivniOd ? Date.now() - aktivniOd : 0); }
+
+/* ---------- přechod mezi otázkami ---------- */
+function show(i) {
+  i = Math.max(0, Math.min(QS.length, i));
+  const z = cur, zmena = i !== cur;
+  if (QS[cur]) odesliOdpoved(QS[cur]);
+  casStop();
+  if (QS[cur]) Paper.detach();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  cur = i;
+  QS.forEach((q, k) => q._page.hidden = k !== i);
+  $("summary").hidden = i !== QS.length;
+  $("paperBox").hidden = i === QS.length;
+  if (i < QS.length) { QS[i]._st.navstiveno = true; Paper.attach(QS[i]); }
+  else { renderSummary(); zapisStav("souhrn"); }
+  if (zmena) {
+    prichodCas = QS[i] ? casQ(QS[i]) : 0;
+    Zaznam.zapis({ udalost: "presun", priklad: QS[i] ? QS[i]._n : 0, sekce: QS[i] ? plain(QS[i]._sec.name) : "souhrn",
+      doba_s: QS[i] ? Math.round(prichodCas / 1000) : 0, detail: { z: QS[z] ? QS[z]._n : "souhrn" } });
+  }
+  casStart();
+  if (zmena) posliPozici(true);
+  updateTimeline(); uloz();
+  $("stage").scrollTop = 0;
+}
+function fitLayout() {
+  const panel = $("panel"), tl = $("timeline"), stage = $("stage");
+  document.documentElement.style.setProperty("--panel-h", panel.offsetHeight + "px");
+  document.documentElement.style.setProperty("--tl-h", tl.offsetHeight + "px");
+  if (cur < 0 || cur >= QS.length) return;
+  const page = QS[cur]._page, cs = getComputedStyle(stage);
+  const free = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - page.offsetHeight - 10 - 26 - 2;
+  $("paperView").style.height = Math.max(260, Math.floor(free)) + "px";
+}
+
+/* ---------- náhled papíru a poloha (jako test v21 / v23) ---------- */
+function posliNahled(q) {
+  if (!q || !Zaznam.zapnuto || Zaznam.fronta) return false;
+  const v = q._paperVer || 0;
+  if (!v || v === q._st.nahledOdeslan) return false;
+  q._st.nahledOdeslan = v;
+  const s = Paper.snapshot(q, 0.6);
+  Zaznam.zapis({ udalost: "nahled", priklad: q._n, sekce: plain(q._sec.name), papir: s ? s.url : "prazdne" });
+  uloz();
+  return true;
+}
+setInterval(() => { if (document.visibilityState !== "visible" || !QS.length) return; if (!posliNahled(QS[cur])) QS.some(q => posliNahled(q)); }, NAHLED_S * 1000);
+function posliPozici(aktivni) {
+  if (!Zaznam.zapnuto || !QS.length || Zaznam.fronta > 5) return false;
+  const q = QS[cur];
+  Zaznam.zapis({ udalost: "pozice", priklad: q ? q._n : 0, sekce: q ? plain(q._sec.name) : "souhrn",
+    doba_s: q ? Math.max(0, Math.round((casQ(q) - prichodCas) / 1000)) : 0,
+    detail: { aktivni: !!aktivni, celkem_s: q ? Math.round(casQ(q) / 1000) : 0, pocet: QS.length } });
+  return true;
+}
+setInterval(() => { if (document.visibilityState === "visible") posliPozici(true); }, POZICE_S * 1000);
+
+/* ---------- souhrn a odevzdání ---------- */
+function stavDetail() {
+  return { pisemka: true, odevzdano, vyplneno: QS.filter(vyplneno).length, pocet: QS.length,
+    celkem_s: Math.round(QS.reduce((a, q) => a + casQ(q), 0) / 1000),
+    priklady: QS.map(q => ({ n: q._n, sekce: plain(q._sec.name), typ: "napis", zadani: plain(q.text), odpoved: q._ta.value.trim(),
+      doba_s: Math.round(casQ(q) / 1000), odchody: q._st.odchody, odchody_s: Math.round(q._st.odchodCas / 1000), navstiveno: !!q._st.navstiveno })) };
+}
+function zapisStav(udalost) {
+  const podpis = JSON.stringify(QS.map(q => [q._ta.value.trim(), Math.round(casQ(q) / 5000)]).concat(odevzdano));
+  const posl = zapisStav.posledni = zapisStav.posledni || {};
+  if (podpis === posl[udalost]) return;
+  posl[udalost] = podpis;
+  Zaznam.zapis({ udalost, detail: stavDetail() });
+}
+function renderSummary() {
+  const s = $("summary"), n = QS.filter(vyplneno).length;
+  let h = `<h1>${rich(TEST.title)}</h1><div class="meta">Datum: ${new Date().toLocaleDateString("cs-CZ")} · verze ${TEST.version}</div>`;
+  h += `<div class="big">Napsáno ${n} z ${QS.length} odpovědí</div>`;
+  h += `<table><tr><th>#</th><th>Otázka</th><th>Tvoje odpověď</th></tr>`;
+  QS.forEach(q => {
+    const t = q._ta.value.trim();
+    h += `<tr><td>${q._n}</td><td>${rich(q.text)}</td><td class="odp${t ? "" : " prazdna"}">${t ? t.replace(/&/g, "&amp;").replace(/</g, "&lt;") : "bez odpovědi"}</td></tr>`;
+  });
+  h += `</table>`;
+  if (odevzdano) h += `<div class="hotovo">Písemka je odevzdaná (${odevzdanoKdy}). Opravu a hodnocení dostaneš zvlášť.</div>`;
+  else h += `<p><button class="btn primary" id="btnOdevzdat" type="button">Odevzdat písemku</button></p>
+    <p class="note">Než odevzdáš, můžeš se vrátit k otázkám přes čísla dole. Po odevzdání už odpovědi nejde měnit.</p>`;
+  h += `<div class="send" id="sendState"></div><div class="send">Zařízení ${Zaznam.zarizeni}${Zaznam.prezdivka ? " · " + Zaznam.prezdivka : ""}</div>`;
+  s.innerHTML = h;
+  const b = $("btnOdevzdat"); if (b) b.onclick = odevzdat;
+  zobrazStavOdeslani();
+}
+function odevzdat() {
+  const prazdne = QS.filter(q => !vyplneno(q)).map(q => q._n);
+  if (!confirm(prazdne.length ? `Bez odpovědi jsou otázky ${prazdne.join(", ")}. Opravdu odevzdat?` : "Odevzdat písemku? Pak už odpovědi nejde měnit.")) return;
+  QS.forEach(odesliOdpoved);
+  casStop();
+  odevzdano = true; odevzdanoKdy = new Date().toLocaleString("cs-CZ");
+  zamkni();
+  Zaznam.zapis({ udalost: "odevzdani", detail: stavDetail() });
+  Zaznam.beacon(); uloz(true); casStart(); renderSummary(); updateTimeline();
+}
+let stavOdeslani = ["", 0];
+function zobrazStavOdeslani() {
+  const el = $("sendState"); if (!el) return;
+  const [st, n] = stavOdeslani;
+  el.textContent = st === "vypnuto" ? "Odpovědi se neodesílají (není nastavená adresa)." :
+    st === "odesláno" ? "Odpovědi jsou odeslané." : `Odpovědi se odesílají… (čeká ${n})` + (st.includes("offline") ? " – zkusím znovu, až bude internet." : "");
+}
+
+/* ---------- odchody (jiná aplikace, zamčení) ---------- */
+let odchodOd = 0, odchodQ = null;
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    if (QS[cur]) odesliOdpoved(QS[cur]);
+    casStop(); odchodOd = Date.now(); odchodQ = cur;
+    zapisStav("stav"); posliPozici(false); Zaznam.beacon(); uloz(true);
+  } else if (odchodOd) {
+    const d = Date.now() - odchodOd, q = QS[odchodQ];
+    if (q) { q._st.odchody++; q._st.odchodCas += d; }
+    Zaznam.zapis({ udalost: "odchod", priklad: q ? q._n : 0, sekce: q ? plain(q._sec.name) : "souhrn", doba_s: Math.round(d / 1000) });
+    odchodOd = 0; casStart(); posliPozici(true);
+  }
+});
+function naRozcestnik() {
+  if (QS[cur]) odesliOdpoved(QS[cur]);
+  casStop(); zapisStav("stav"); posliPozici(false); Zaznam.beacon(); uloz(true);
+  location.href = "../index.html";
+}
+
+/* ---------- start ---------- */
+document.title = `${TEST.title} (${TEST.version})`;
+$("pTitle").textContent = TEST.title;
+$("pVer").textContent = "· " + TEST.version;
+$("btnHome").onclick = naRozcestnik;
+document.querySelectorAll(".panel-actions .swatch").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".panel-actions .swatch").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); draw.color = b.dataset.color; setEraser(false);
+});
+function setEraser(on) { draw.eraser = on; $("toolEraser").classList.toggle("on", on); $("toolPen").classList.toggle("on", !on); }
+$("toolPen").onclick = () => setEraser(false);
+$("toolEraser").onclick = () => setEraser(true);
+document.querySelectorAll(".panel-actions .width").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".panel-actions .width").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); draw.width = parseFloat(b.dataset.w); setEraser(false);
+});
+let rT;
+window.addEventListener("resize", () => { clearTimeout(rT); rT = setTimeout(fitLayout, 120); });
+if (window.ResizeObserver) { new ResizeObserver(() => fitLayout()).observe($("timeline")); new ResizeObserver(() => fitLayout()).observe($("panel"));
+  new ResizeObserver(() => fitLayout()).observe($("pages")); }
+Zaznam.naStav((st, n) => { stavOdeslani = [st, n]; zobrazStavOdeslani(); });
+window.addEventListener("pagehide", () => { if (QS[cur]) odesliOdpoved(QS[cur]); casStop(); zapisStav("stav"); posliPozici(false); Zaznam.beacon(); uloz(true); });
+Paper.init();
+{
+  const ul = nactiUlozeny();
+  build(ul);
+  if (ul) toast(ul.odevzdano ? "Písemka je už odevzdaná – odpovědi jsou jen ke čtení." : "Pokračuješ v rozepsané písemce.");
+}
+</script>
+</body>
+</html>

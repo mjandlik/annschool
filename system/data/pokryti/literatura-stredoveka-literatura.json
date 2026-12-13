@@ -1,0 +1,575 @@
+{
+ "tema": "literatura/stredoveka-literatura",
+ "zdroj": "zápisky a pracovní listy ze školy (PDF Čeština_Literatura, 12.12.2026) – podle přepisu v poznámce projektu",
+ "vytvoreno": "13.12.2026",
+ "polozky": [
+  {
+   "pojem": "5.–15 / 5. do 15",
+   "hledej": "5.–15|5. do 15"
+  },
+  {
+   "pojem": "476",
+   "hledej": "476"
+  },
+  {
+   "pojem": "křesťan",
+   "hledej": "křesťan"
+  },
+  {
+   "pojem": "kněž / mniš / mnich",
+   "hledej": "kněž|mniš|mnich"
+  },
+  {
+   "pojem": "klášter",
+   "hledej": "klášter"
+  },
+  {
+   "pojem": "latin",
+   "hledej": "latin"
+  },
+  {
+   "pojem": "národních jazyc / národní jazyk",
+   "hledej": "národních jazyc|národní jazyk"
+  },
+  {
+   "pojem": "laicizac",
+   "hledej": "laicizac"
+  },
+  {
+   "pojem": "zesvětšt",
+   "hledej": "zesvětšt"
+  },
+  {
+   "pojem": "románsk",
+   "hledej": "románsk"
+  },
+  {
+   "pojem": "gotik / gotick",
+   "hledej": "gotik|gotick"
+  },
+  {
+   "pojem": "půlkruh",
+   "hledej": "půlkruh"
+  },
+  {
+   "pojem": "lomen",
+   "hledej": "lomen"
+  },
+  {
+   "pojem": "vitráž",
+   "hledej": "vitráž"
+  },
+  {
+   "pojem": "rotund",
+   "hledej": "rotund"
+  },
+  {
+   "pojem": "bazilik",
+   "hledej": "bazilik"
+  },
+  {
+   "pojem": "cluny",
+   "hledej": "cluny"
+  },
+  {
+   "pojem": "notre",
+   "hledej": "notre"
+  },
+  {
+   "pojem": "chartres",
+   "hledej": "chartres"
+  },
+  {
+   "pojem": "apsid",
+   "hledej": "apsid"
+  },
+  {
+   "pojem": "loď / lodě",
+   "hledej": "loď|lodě"
+  },
+  {
+   "pojem": "portál",
+   "hledej": "portál"
+  },
+  {
+   "pojem": "fresk",
+   "hledej": "fresk"
+  },
+  {
+   "pojem": "deskov",
+   "hledej": "deskov"
+  },
+  {
+   "pojem": "gregoriánsk",
+   "hledej": "gregoriánsk"
+  },
+  {
+   "pojem": "jednohlas",
+   "hledej": "jednohlas"
+  },
+  {
+   "pojem": "korán",
+   "hledej": "korán"
+  },
+  {
+   "pojem": "islám",
+   "hledej": "islám"
+  },
+  {
+   "pojem": "muslim",
+   "hledej": "muslim"
+  },
+  {
+   "pojem": "arabsk",
+   "hledej": "arabsk"
+  },
+  {
+   "pojem": "mohamed",
+   "hledej": "mohamed"
+  },
+  {
+   "pojem": "7. st",
+   "hledej": "7. st"
+  },
+  {
+   "pojem": "650",
+   "hledej": "650"
+  },
+  {
+   "pojem": "114",
+   "hledej": "114"
+  },
+  {
+   "pojem": "súr",
+   "hledej": "súr"
+  },
+  {
+   "pojem": "starý zákon / starému zákonu / starém zákoně",
+   "hledej": "starý zákon|starému zákonu|starém zákoně"
+  },
+  {
+   "pojem": "abrahám / mojžíš",
+   "hledej": "abrahám|mojžíš"
+  },
+  {
+   "pojem": "tisíc a jedna noc",
+   "hledej": "tisíc a jedna noc"
+  },
+  {
+   "pojem": "14. st",
+   "hledej": "14. st"
+  },
+  {
+   "pojem": "persk",
+   "hledej": "persk"
+  },
+  {
+   "pojem": "tisíc povídek",
+   "hledej": "tisíc povídek"
+  },
+  {
+   "pojem": "rámcov",
+   "hledej": "rámcov"
+  },
+  {
+   "pojem": "šahrazád",
+   "hledej": "šahrazád"
+  },
+  {
+   "pojem": "sindibád",
+   "hledej": "sindibád"
+  },
+  {
+   "pojem": "aladin / ali baba",
+   "hledej": "aladin|ali baba"
+  },
+  {
+   "pojem": "li po",
+   "hledej": "li po"
+  },
+  {
+   "pojem": "tu fu",
+   "hledej": "tu fu"
+  },
+  {
+   "pojem": "čang ťi",
+   "hledej": "čang ťi"
+  },
+  {
+   "pojem": "dopis ženy",
+   "hledej": "dopis ženy"
+  },
+  {
+   "pojem": "mathesius",
+   "hledej": "mathesius"
+  },
+  {
+   "pojem": "zpěvy staré číny",
+   "hledej": "zpěvy staré číny"
+  },
+  {
+   "pojem": "legend",
+   "hledej": "legend"
+  },
+  {
+   "pojem": "legere",
+   "hledej": "legere"
+  },
+  {
+   "pojem": "světc",
+   "hledej": "světc"
+  },
+  {
+   "pojem": "mučedník",
+   "hledej": "mučedník"
+  },
+  {
+   "pojem": "vita",
+   "hledej": "vita"
+  },
+  {
+   "pojem": "passio",
+   "hledej": "passio"
+  },
+  {
+   "pojem": "zázrak",
+   "hledej": "zázrak"
+  },
+  {
+   "pojem": "život konstantin",
+   "hledej": "život konstantin"
+  },
+  {
+   "pojem": "život metoděj",
+   "hledej": "život metoděj"
+  },
+  {
+   "pojem": "kristiánov",
+   "hledej": "kristiánov"
+  },
+  {
+   "pojem": "václav",
+   "hledej": "václav"
+  },
+  {
+   "pojem": "kateřin",
+   "hledej": "kateřin"
+  },
+  {
+   "pojem": "28. září",
+   "hledej": "28. září"
+  },
+  {
+   "pojem": "legenda aurea / legendy aurey / legendu aureu",
+   "hledej": "legenda aurea|legendy aurey|legendu aureu"
+  },
+  {
+   "pojem": "voragine",
+   "hledej": "voragine"
+  },
+  {
+   "pojem": "dominikán",
+   "hledej": "dominikán"
+  },
+  {
+   "pojem": "liturgick / církevního kalendáře",
+   "hledej": "liturgick|církevního kalendáře"
+  },
+  {
+   "pojem": "pasionál",
+   "hledej": "pasionál"
+  },
+  {
+   "pojem": "františek",
+   "hledej": "františek"
+  },
+  {
+   "pojem": "assisi",
+   "hledej": "assisi"
+  },
+  {
+   "pojem": "jesl / betlém",
+   "hledej": "jesl|betlém"
+  },
+  {
+   "pojem": "tomáš akvinsk",
+   "hledej": "tomáš akvinsk"
+  },
+  {
+   "pojem": "suma teologick",
+   "hledej": "suma teologick"
+  },
+  {
+   "pojem": "suma proti pohanům",
+   "hledej": "suma proti pohanům"
+  },
+  {
+   "pojem": "scholastik",
+   "hledej": "scholastik"
+  },
+  {
+   "pojem": "aristotel",
+   "hledej": "aristotel"
+  },
+  {
+   "pojem": "officium / officia",
+   "hledej": "officium|officia"
+  },
+  {
+   "pojem": "drama",
+   "hledej": "drama"
+  },
+  {
+   "pojem": "hymnus / hymn",
+   "hledej": "hymnus|hymn"
+  },
+  {
+   "pojem": "žalm",
+   "hledej": "žalm"
+  },
+  {
+   "pojem": "150",
+   "hledej": "150"
+  },
+  {
+   "pojem": "traktát",
+   "hledej": "traktát"
+  },
+  {
+   "pojem": "hus",
+   "hledej": "hus"
+  },
+  {
+   "pojem": "štítn",
+   "hledej": "štítn"
+  },
+  {
+   "pojem": "kancionál",
+   "hledej": "kancionál"
+  },
+  {
+   "pojem": "epos",
+   "hledej": "epos"
+  },
+  {
+   "pojem": "aliterac",
+   "hledej": "aliterac"
+  },
+  {
+   "pojem": "chanson",
+   "hledej": "chanson"
+  },
+  {
+   "pojem": "roland",
+   "hledej": "roland"
+  },
+  {
+   "pojem": "karl / karla velik",
+   "hledej": "karl|karla velik"
+  },
+  {
+   "pojem": "olivier",
+   "hledej": "olivier"
+  },
+  {
+   "pojem": "saracén",
+   "hledej": "saracén"
+  },
+  {
+   "pojem": "roncevaux",
+   "hledej": "roncevaux"
+  },
+  {
+   "pojem": "věrnost",
+   "hledej": "věrnost"
+  },
+  {
+   "pojem": "ariosto / zuřivý roland",
+   "hledej": "ariosto|zuřivý roland"
+  },
+  {
+   "pojem": "cid",
+   "hledej": "cid"
+  },
+  {
+   "pojem": "maur",
+   "hledej": "maur"
+  },
+  {
+   "pojem": "rodrigo",
+   "hledej": "rodrigo"
+  },
+  {
+   "pojem": "nibelung",
+   "hledej": "nibelung"
+  },
+  {
+   "pojem": "siegfried",
+   "hledej": "siegfried"
+  },
+  {
+   "pojem": "kriemhild",
+   "hledej": "kriemhild"
+  },
+  {
+   "pojem": "beowulf",
+   "hledej": "beowulf"
+  },
+  {
+   "pojem": "grendel",
+   "hledej": "grendel"
+  },
+  {
+   "pojem": "drak",
+   "hledej": "drak"
+  },
+  {
+   "pojem": "8. st",
+   "hledej": "8. st"
+  },
+  {
+   "pojem": "edd",
+   "hledej": "edd"
+  },
+  {
+   "pojem": "starší edd",
+   "hledej": "starší edd"
+  },
+  {
+   "pojem": "mladší edd",
+   "hledej": "mladší edd"
+  },
+  {
+   "pojem": "snorri",
+   "hledej": "snorri"
+  },
+  {
+   "pojem": "1270",
+   "hledej": "1270"
+  },
+  {
+   "pojem": "skald",
+   "hledej": "skald"
+  },
+  {
+   "pojem": "sigurd",
+   "hledej": "sigurd"
+  },
+  {
+   "pojem": "bylin",
+   "hledej": "bylin"
+  },
+  {
+   "pojem": "bohatý",
+   "hledej": "bohatý"
+  },
+  {
+   "pojem": "čelakovsk",
+   "hledej": "čelakovsk"
+  },
+  {
+   "pojem": "ohlas písní ruských",
+   "hledej": "ohlas písní ruských"
+  },
+  {
+   "pojem": "igor",
+   "hledej": "igor"
+  },
+  {
+   "pojem": "polovc",
+   "hledej": "polovc"
+  },
+  {
+   "pojem": "junáck",
+   "hledej": "junáck"
+  },
+  {
+   "pojem": "kosov",
+   "hledej": "kosov"
+  },
+  {
+   "pojem": "marko / kraljevi",
+   "hledej": "marko|kraljevi"
+  },
+  {
+   "pojem": "turk",
+   "hledej": "turk"
+  },
+  {
+   "pojem": "alexandreid",
+   "hledej": "alexandreid"
+  },
+  {
+   "pojem": "alexandr",
+   "hledej": "alexandr"
+  },
+  {
+   "pojem": "kurtoazi",
+   "hledej": "kurtoazi"
+  },
+  {
+   "pojem": "courtois / dvorn",
+   "hledej": "courtois|dvorn"
+  },
+  {
+   "pojem": "vazal",
+   "hledej": "vazal"
+  },
+  {
+   "pojem": "platonick",
+   "hledej": "platonick"
+  },
+  {
+   "pojem": "trubadúr",
+   "hledej": "trubadúr"
+  },
+  {
+   "pojem": "truvé",
+   "hledej": "truvé"
+  },
+  {
+   "pojem": "minnesäng",
+   "hledej": "minnesäng"
+  },
+  {
+   "pojem": "guillaume",
+   "hledej": "guillaume"
+  },
+  {
+   "pojem": "strunn",
+   "hledej": "strunn"
+  },
+  {
+   "pojem": "tristan",
+   "hledej": "tristan"
+  },
+  {
+   "pojem": "tristram / izald",
+   "hledej": "tristram|izald"
+  },
+  {
+   "pojem": "vagant / žákovsk",
+   "hledej": "vagant|žákovsk"
+  },
+  {
+   "pojem": "student",
+   "hledej": "student"
+  },
+  {
+   "pojem": "makarón",
+   "hledej": "makarón"
+  },
+  {
+   "pojem": "mastičkář",
+   "hledej": "mastičkář"
+  },
+  {
+   "pojem": "podkoní a žák",
+   "hledej": "podkoní a žák"
+  },
+  {
+   "pojem": "spor",
+   "hledej": "spor"
+  }
+ ]
+}

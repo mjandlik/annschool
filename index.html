@@ -169,11 +169,21 @@ const NAZVY = {
 
 /* ===================== PŘÍPRAVA NA TEST (po testu blok smaž; prázdné = PRIPRAVA = []) =====================
    predmet: "fyzika" = rámeček uvnitř sekce předmětu hned pod nadpisem; bez predmet = nahoře nad všemi předměty. */
-const PRIPRAVA = [];   // 08.12.2026 (Martin): rámečky zrušeny, místo nich označení tématu (DULEZITE)
+const PRIPRAVA = [   // 13.12.2026 (Martin): rámeček k zítřejšímu testu z literatury – po testu smaž (PRIPRAVA = [])
+  { predmet: "literatura", nadpis: "Test 14. 12. – Středověká evropská a mimoevropská literatura",
+    info: "Pondělí 14. 12. v 9:00. Projdi to v tomhle pořadí – pokrývá to celou látku ze zápisků:",
+    polozky: [
+      { soubor: "literatura/stredoveka-literatura_zapisky", text: "Zápisky – výklad", popis: "přečti všech 6 kapitol" },
+      { soubor: "literatura/stredoveka-literatura_rychlouceni", text: "Rychloučení", popis: "nauč se všechna fakta; ráno „Ranní opakování“" },
+      { soubor: "literatura/stredoveka-literatura_test", text: "Test", popis: "výběr z možností – ověř si, co umíš" },
+      { soubor: "literatura/stredoveka-literatura_pisemka", text: "Písemka nanečisto", popis: "odpovědi napiš sama, bez možností – jako zítra ve škole" }
+    ] }
+];
 /* ===================== OZNAČENÍ TÉMATU (08.12.2026, Martin) =====================
    "předmět/téma": "text štítku" – téma se v sekci předmětu zvýrazní a u názvu dostane štítek (např. nejbližší písemka).
    Po písemce položku smaž (prázdné = DULEZITE = {}). */
 const DULEZITE = {   // 12.12.2026 (Martin): matematika 2. ČPP 8. 1. 2027 (rozsah odhadnutý podle učiva od 1. ČPP)
+  "literatura/stredoveka-literatura": "test 14. 12.",
   "matematika/absolutni-hodnota": "velká písemka 8. 1. (2. ČPP)",
   "matematika/pravouhly-trojuhelnik": "velká písemka 8. 1. (2. ČPP)",
   "matematika/goniometricke-funkce": "velká písemka 8. 1. (2. ČPP)",
