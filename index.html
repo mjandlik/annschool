@@ -169,31 +169,14 @@ const NAZVY = {
 
 /* ===================== PŘÍPRAVA NA TEST (po testu blok smaž; prázdné = PRIPRAVA = []) =====================
    predmet: "fyzika" = rámeček uvnitř sekce předmětu hned pod nadpisem; bez predmet = nahoře nad všemi předměty. */
-const PRIPRAVA = [   // 13.12.2026 (Martin): rámeček k zítřejšímu testu z literatury (Orient a Řecko, Řím, středověk) – po testu smaž (PRIPRAVA = [])
-  { predmet: "literatura", nadpis: "Test 14. 12. – Orient a Řecko, Řím, středověk",
-    info: "Pondělí 14. 12. v 9:00. Ke každé části v tomhle pořadí: zápisky → Rychloučení → test → písemka nanečisto. Pokrývá to celou látku ze zápisků.",
-    polozky: [
-      { soubor: "literatura/starovek-orient-a-recko_zapisky", text: "Orient a Řecko – zápisky", popis: "přečti celé" },
-      { soubor: "literatura/starovek-orient-a-recko_rychlouceni", text: "Orient a Řecko – Rychloučení", popis: "nauč se všechna fakta" },
-      { soubor: "literatura/starovek-orient-a-recko_test", text: "Orient a Řecko – test", popis: "výběr z možností" },
-      { soubor: "literatura/starovek-orient-a-recko_pisemka", text: "Orient a Řecko – písemka nanečisto", popis: "odpovědi napiš sama, jako ve škole" },
-      { soubor: "literatura/rimska-literatura_zapisky", text: "Řím – zápisky", popis: "přečti celé" },
-      { soubor: "literatura/rimska-literatura_rychlouceni", text: "Řím – Rychloučení", popis: "nauč se všechna fakta" },
-      { soubor: "literatura/rimska-literatura_test", text: "Řím – test", popis: "výběr z možností" },
-      { soubor: "literatura/rimska-literatura_pisemka", text: "Řím – písemka nanečisto", popis: "odpovědi napiš sama, jako ve škole" },
-      { soubor: "literatura/stredoveka-literatura_zapisky", text: "Středověk – zápisky", popis: "přečti celé" },
-      { soubor: "literatura/stredoveka-literatura_rychlouceni", text: "Středověk – Rychloučení", popis: "nauč se všechna fakta; ráno „Ranní opakování“ u všech tří" },
-      { soubor: "literatura/stredoveka-literatura_test", text: "Středověk – test", popis: "výběr z možností" },
-      { soubor: "literatura/stredoveka-literatura_pisemka", text: "Středověk – písemka nanečisto", popis: "odpovědi napiš sama, jako ve škole" }
-    ] }
-];
+const PRIPRAVA = [];   // 13.12.2026 (Martin): rámeček zrušen – příprava se značí jen štítkem v DULEZITE
 /* ===================== OZNAČENÍ TÉMATU (08.12.2026, Martin) =====================
    "předmět/téma": "text štítku" – téma se v sekci předmětu zvýrazní a u názvu dostane štítek (např. nejbližší písemka).
    Po písemce položku smaž (prázdné = DULEZITE = {}). */
 const DULEZITE = {   // 12.12.2026 (Martin): matematika 2. ČPP 8. 1. 2027 (rozsah odhadnutý podle učiva od 1. ČPP)
-  "literatura/stredoveka-literatura": "test 14. 12.",
-  "literatura/starovek-orient-a-recko": "test 14. 12.",
-  "literatura/rimska-literatura": "test 14. 12.",
+  "literatura/stredoveka-literatura": "písemka pondělí 14. 12.",
+  "literatura/starovek-orient-a-recko": "písemka pondělí 14. 12.",
+  "literatura/rimska-literatura": "písemka pondělí 14. 12.",
   "matematika/absolutni-hodnota": "velká písemka 8. 1. (2. ČPP)",
   "matematika/pravouhly-trojuhelnik": "velká písemka 8. 1. (2. ČPP)",
   "matematika/goniometricke-funkce": "velká písemka 8. 1. (2. ČPP)",
