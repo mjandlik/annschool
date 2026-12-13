@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kdo co napsal – strom</title>
+<!--
+  TAHÁK – Ann School (literatura/autori-a-dila_tahak-strom_vXX.html)
+  Strom autorů a děl k písemce z literatury: Orient a Řecko, Řím, středověk. Ke každému dílu forma (poezie / próza / drama)
+  a literární druh (lyrika / epika / věcná literatura). Obsah jen ze zápisků (starovek-orient-a-recko_zapisky_v01,
+  rimska-literatura_zapisky_v02, stredoveka-literatura_zapisky_v01). Druh a forma jsou určené podle literární teorie,
+  kde je zápisky u díla výslovně nepíšou. U každé větve Umím / Neumím. Generuje /home/claude/strom/gen.py.
+  v01 (13.12.2026): první verze.
+-->
+<link rel="apple-touch-icon" href="../system/img/apple-touch-icon.png">
+<style>
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  :root { --bg:#eceef2; --paper:#fff; --text:#1c1d22; --muted:#5d6070; --line:#cfd2dc; --accent:#9b1c2c; --mark:#f6e7ea;
+    --fialova:#5b4b8a; --ocel:#7c8291; --noc:#262833;
+    --poezie:#5b4b8a; --poezie-bg:#eeebf7; --proza:#2f6f5a; --proza-bg:#e5f2ec; --drama:#9b1c2c; --drama-bg:#f6e7ea; --nab:#7a5a10; --nab-bg:#f7f0dc; }
+  body { margin:0; color:var(--text); font:17px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif;
+    background:linear-gradient(180deg,#dfe2e9 0,var(--bg) 340px) no-repeat,var(--bg); }
+  #panel { position:sticky; top:0; z-index:20; padding:8px 16px; padding-top:calc(8px + env(safe-area-inset-top));
+    background:rgba(246,247,250,.97); border-bottom:2px solid var(--accent); display:flex; align-items:center; gap:12px; }
+  .panel-title { flex:1 1 auto; min-width:0; font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .panel-title .ver { color:var(--muted); font-weight:400; }
+  #panel a { font-size:14px; padding:4px 10px; border-radius:8px; border:1px solid var(--accent); color:var(--accent); text-decoration:none; white-space:nowrap; background:var(--paper); }
+  main { max-width:900px; margin:0 auto; padding:14px 16px 60px; }
+  svg.banner { display:block; width:100%; height:auto; margin:0 0 8px; }
+  h1 { font-size:25px; margin:10px 0 4px; color:var(--noc); }
+  .meta { color:var(--muted); font-size:15px; margin:4px 0 8px; }
+  .povzbuzeni { margin:10px 0; padding:8px 12px; border-radius:8px; border:1px solid #c9c1e3; color:var(--fialova); font-weight:600; background:#f5f3fb; }
+  .legenda { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin:8px 0; font-size:14px; color:var(--muted); }
+  .tag { display:inline-block; font-size:13px; font-weight:600; padding:1px 8px; border-radius:999px; white-space:nowrap; vertical-align:1px; }
+  .tag.poezie { color:var(--poezie); background:var(--poezie-bg); border:1px solid #c9c1e3; }
+  .tag.proza { color:var(--proza); background:var(--proza-bg); border:1px solid #b5d8c8; }
+  .tag.drama { color:var(--drama); background:var(--drama-bg); border:1px solid #e3b9c0; }
+  .tag.nab { color:var(--nab); background:var(--nab-bg); border:1px solid #e3d2a3; }
+  .filtr { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 4px; }
+  .filtr button { font:inherit; font-size:14px; padding:3px 10px; border-radius:8px; border:1px solid var(--noc); background:var(--paper); color:var(--noc); cursor:pointer; }
+  .filtr button[aria-pressed="true"] { background:var(--noc); color:#fff; }
+  .cast { margin:22px 0 6px; padding:8px 14px; border-radius:10px; background:var(--noc); color:#fff; font-size:21px; font-weight:700; }
+  .cast small { font-weight:400; opacity:.8; font-size:14px; }
+  section.vetev { background:var(--paper); border-radius:12px; padding:6px 14px 10px; margin:12px 0; border-top:3px solid var(--fialova);
+    box-shadow:0 6px 18px rgba(38,40,51,.10); }
+  section.vetev > h2 { font-size:19px; color:var(--noc); margin:8px 0 2px; }
+  section.vetev > .doba { color:var(--muted); font-size:14px; margin:0 0 6px; }
+  ul.strom, ul.strom ul { list-style:none; margin:0; padding:0; }
+  ul.strom { border-left:3px solid var(--fialova); margin-left:6px; padding-left:0; }
+  ul.strom > li { position:relative; padding:5px 0 5px 20px; }
+  ul.strom > li::before { content:""; position:absolute; left:0; top:19px; width:14px; border-top:3px solid var(--fialova); }
+  .autor { font-weight:700; color:var(--accent); font-size:18px; }
+  .autor.anon { color:var(--muted); font-style:italic; font-weight:600; font-size:16px; }
+  .kdo { color:var(--muted); font-size:14px; }
+  ul.dila { margin:2px 0 0 4px; border-left:2px dotted var(--ocel); }
+  ul.dila > li { position:relative; padding:2px 0 2px 16px; }
+  ul.dila > li::before { content:""; position:absolute; left:0; top:14px; width:11px; border-top:2px dotted var(--ocel); }
+  .dilo { font-style:italic; }
+  .zanr { color:var(--muted); font-size:14px; }
+  .pozn { color:var(--muted); font-size:14px; font-style:italic; }
+  .porozumeni { color:var(--muted); margin-top:6px; }
+  .doplneno { font-size:14px; color:var(--muted); border:1px dashed #b9bccb; border-radius:8px; padding:4px 10px; margin:10px 0; }
+  .skryt { display:none !important; }
+  @media print {
+    #panel, .filtr, .porozumeni, svg.banner, .povzbuzeni { display:none !important; }
+    body { background:#fff; font-size:12px; }
+    main { max-width:none; padding:0; }
+    .cast { background:#fff; color:#000; border:1px solid #000; break-after:avoid; }
+    section.vetev { box-shadow:none; border:1px solid #bbb; break-inside:avoid; }
+    @page { size:A4; margin:12mm; }
+  }
+</style>
+<script src="../system/lib/zaznam.js"></script>
+<script src="../system/lib/sledovani.js" data-typ="tahak-strom"></script>
+</head>
+<body>
+<div id="panel">
+  <div class="panel-title"><span>Kdo co napsal – strom</span> <span class="ver">· v01</span></div>
+  <a href="../">Rozcestník</a>
+</div>
+<main>
+<svg class="banner" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 120" role="img" aria-label="Déšť nad hladinou s kruhy"><defs><linearGradient id="bn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d4c"/><stop offset="1" stop-color="#6f7486"/></linearGradient><clipPath id="bo"><rect width="860" height="120" rx="12"/></clipPath></defs><g clip-path="url(#bo)"><rect width="860" height="120" fill="url(#bn)"/><g stroke="#c9ccd8" stroke-width="1.4" opacity=".55" stroke-linecap="round"><path d="M40 6l-8 26M120 20l-8 26M210 4l-8 26M300 24l-8 26M380 8l-8 26M470 22l-8 26M560 6l-8 26M650 20l-8 26M740 4l-8 26M820 18l-8 26M80 52l-8 26M260 58l-8 26M440 54l-8 26M610 60l-8 26M790 56l-8 26"/></g><g fill="none" stroke="#b9a9e6" stroke-width="1.6" opacity=".9"><ellipse cx="200" cy="100" rx="44" ry="9"/><ellipse cx="200" cy="100" rx="26" ry="5"/><ellipse cx="200" cy="100" rx="10" ry="2"/><ellipse cx="560" cy="104" rx="60" ry="11"/><ellipse cx="560" cy="104" rx="36" ry="7"/><ellipse cx="560" cy="104" rx="14" ry="3"/></g><rect x="0" y="112" width="860" height="8" fill="#9b1c2c" opacity=".85"/></g></svg>
+<div class="uvod" data-popisky="umim">
+<h1>Kdo co napsal – strom autorů a děl</h1>
+<p class="meta">Starověký Orient a Řecko → Řím → středověk. U každého autora jeho díla a štítek, jestli je to <b>poezie</b> (verše), <b>próza</b> (bez veršů) nebo <b>drama</b> (divadelní hra), a literární druh.</p>
+<div class="povzbuzeni">Nemusíš umět všechno najednou. Projdi jednu větev, řekni si nahlas „autor – dílo – poezie, nebo próza“, a teprve pak jdi dál. Zvládneš to!</div>
+</div>
+<div class="legenda"><span class="tag poezie">poezie · lyrika</span> = verše, city <span class="tag poezie">poezie · epika</span> = verše s dějem (epos) <span class="tag proza">próza · epika</span> = děj bez veršů <span class="tag proza">próza · věcná literatura</span> = dějepis, filozofie, řeči <span class="tag drama">drama</span> = divadelní hra</div>
+<div class="filtr" id="filtr">
+  <button type="button" data-f="vse" aria-pressed="true">Vše</button>
+  <button type="button" data-f="orient-recko" aria-pressed="false">Orient a Řecko</button>
+  <button type="button" data-f="rim" aria-pressed="false">Řím</button>
+  <button type="button" data-f="stredovek" aria-pressed="false">Středověk</button>
+</div>
+<div class="cast" data-cast="orient-recko">Starověký Orient a Řecko</div>
+<section class="vetev" data-cast="orient-recko"><h2>Starověký Orient</h2><p class="doba">Mezopotámie (Sumer), klínové písmo na hliněných tabulkách</p>
+<ul class="strom">
+<li><span class="autor anon">autor neznámý – Mezopotámie (Sumer)</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Epos o Gilgamešovi</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">epos – nejstarší známý epos světa</span></li><li data-forma="proza"><span class="dilo">sumerská přísloví</span> <span class="tag proza">próza</span> <span class="zanr">přísloví</span></li></ul></li>
+</ul><div data-porozumeni="Starověký Orient"></div></section>
+<section class="vetev" data-cast="orient-recko"><h2>Řecko – archaické období</h2><p class="doba">8.–6. st. př. n. l.</p>
+<ul class="strom">
+<li><span class="autor">Homér</span> <span class="kdo">– slepý pěvec, historicky nedoložený</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Ilias</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">hrdinský epos (24 zpěvů)</span></li><li data-forma="poezie"><span class="dilo">Odyssea</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">hrdinský epos (24 zpěvů)</span></li></ul></li>
+<li><span class="autor">Hésiodos</span> <span class="kdo">– básník</span><ul class="dila"><li><span class="pozn">dílo v zápiscích není jmenované</span></li></ul></li>
+<li><span class="autor">Sapfó</span> <span class="kdo">– básnířka z ostrova Lesbos</span><ul class="dila"><li data-forma="poezie"><span class="dilo">milostné básně</span> <span class="tag poezie">poezie · lyrika</span> <span class="zanr">milostná lyrika</span></li></ul></li>
+<li><span class="autor">Anakreón</span> <span class="kdo">– básník</span><ul class="dila"><li data-forma="poezie"><span class="dilo">básně o životě, víně a lásce</span> <span class="tag poezie">poezie · lyrika</span> <span class="zanr">anakreontská poezie</span></li></ul></li>
+<li><span class="autor">Ezop (Aisópos)</span> <span class="kdo">– autor bajek, 6. st. př. n. l.</span><ul class="dila"><li data-forma="proza"><span class="dilo">bajky – Liška a vrána, Vlk a beránek</span> <span class="tag proza">próza · epika</span> <span class="zanr">bajka</span></li></ul></li>
+</ul><div data-porozumeni="Řecko – archaické období"></div></section>
+<section class="vetev" data-cast="orient-recko"><h2>Řecko – klasické období</h2><p class="doba">5. st. – 323 př. n. l.</p>
+<ul class="strom">
+<li><span class="autor">Pindaros</span> <span class="kdo">– básník na přelomu archaického a klasického období</span><ul class="dila"><li data-forma="poezie"><span class="dilo">ódy na vítěze sportovních her</span> <span class="tag poezie">poezie · lyrika</span> <span class="zanr">óda</span></li></ul></li>
+<li><span class="autor">Aischylos</span> <span class="kdo">– tragik – přidal druhého herce</span><ul class="dila"><li data-forma="drama"><span class="dilo">Oresteia</span> <span class="tag drama">drama</span> <span class="zanr">tragédie</span></li></ul></li>
+<li><span class="autor">Sofoklés</span> <span class="kdo">– tragik – přidal třetího herce</span><ul class="dila"><li data-forma="drama"><span class="dilo">Antigona</span> <span class="tag drama">drama</span> <span class="zanr">tragédie</span></li><li data-forma="drama"><span class="dilo">Král Oidipus</span> <span class="tag drama">drama</span> <span class="zanr">tragédie</span></li></ul></li>
+<li><span class="autor">Euripidés</span> <span class="kdo">– tragik – ženské hrdinky, deus ex machina</span><ul class="dila"><li data-forma="drama"><span class="dilo">Médeia</span> <span class="tag drama">drama</span> <span class="zanr">tragédie</span></li></ul></li>
+<li><span class="autor">Aristofanés</span> <span class="kdo">– komediograf</span><ul class="dila"><li data-forma="drama"><span class="dilo">komedie – politická satira</span> <span class="tag drama">drama</span> <span class="zanr">stará attická komedie</span></li></ul></li>
+<li><span class="autor">Hérodotos</span> <span class="kdo">– „otec dějepisu“</span><ul class="dila"><li data-forma="proza"><span class="dilo">dějiny řecko-perských válek</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">dějepis</span></li></ul></li>
+<li><span class="autor">Thúkydidés</span> <span class="kdo">– dějepisec</span><ul class="dila"><li data-forma="proza"><span class="dilo">dějiny peloponéské války</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">dějepis</span></li></ul></li>
+<li><span class="autor">Xenofón</span> <span class="kdo">– dějepisec</span><ul class="dila"><li><span class="pozn">dílo v zápiscích není jmenované</span></li></ul></li>
+<li><span class="autor">Démosthenés</span> <span class="kdo">– řečník</span><ul class="dila"><li data-forma="proza"><span class="dilo">řeči</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">řečnictví</span></li></ul></li>
+<li><span class="autor">Sókratés</span> <span class="kdo">– filozof – sám nic nenapsal, učil rozhovorem</span><ul class="dila"><li><span class="pozn">jeho myšlenky zapsal Platón</span></li></ul></li>
+<li><span class="autor">Platón</span> <span class="kdo">– filozof, Sókratův žák; založil Akademii</span><ul class="dila"><li data-forma="proza"><span class="dilo">Obrana Sókratova</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">filozofický dialog</span></li><li data-forma="proza"><span class="dilo">Ústava</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">filozofický dialog</span></li><li data-forma="proza"><span class="dilo">Faidón</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">filozofický dialog</span></li></ul></li>
+<li><span class="autor">Aristotelés</span> <span class="kdo">– filozof, Platónův žák, učitel Alexandra Velikého</span><ul class="dila"><li data-forma="proza"><span class="dilo">Poetika</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">o literatuře a dramatu</span></li></ul></li>
+</ul><div data-porozumeni="Řecko – klasické období"></div></section>
+<section class="vetev" data-cast="orient-recko"><h2>Řecko – helénistické a římské období</h2><p class="doba">323 př. n. l. – 529 n. l.</p>
+<ul class="strom">
+<li><span class="autor">Menandros</span> <span class="kdo">– komediograf (helénismus)</span><ul class="dila"><li data-forma="drama"><span class="dilo">komedie – všední život, láska, majetek</span> <span class="tag drama">drama</span> <span class="zanr">nová attická komedie</span></li></ul></li>
+<li><span class="autor">Plútarchos</span> <span class="kdo">– římské období</span><ul class="dila"><li data-forma="proza"><span class="dilo">životopisy slavných mužů</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">životopisy</span></li></ul></li>
+<li><span class="autor">Galénos</span> <span class="kdo">– lékař, římské období</span><ul class="dila"><li data-forma="proza"><span class="dilo">spisy o medicíně</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">odborný spis</span></li></ul></li>
+<li><span class="autor">Strabón</span> <span class="kdo">– zeměpisec, římské období</span><ul class="dila"><li data-forma="proza"><span class="dilo">zeměpis</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">odborný spis</span></li></ul></li>
+</ul><div data-porozumeni="Řecko – helénistické a římské období"></div></section>
+<div class="cast" data-cast="rim">Řím</div>
+<section class="vetev" data-cast="rim"><h2>Řím – archaické období</h2><p class="doba">3.–2. st. př. n. l.</p>
+<ul class="strom">
+<li><span class="autor">Plautus</span> <span class="kdo">– komediograf</span><ul class="dila"><li data-forma="drama"><span class="dilo">Komedie o hrnci</span> <span class="tag drama">drama</span> <span class="zanr">komedie</span></li><li data-forma="drama"><span class="dilo">Blíženci</span> <span class="tag drama">drama</span> <span class="zanr">komedie</span></li><li data-forma="drama"><span class="dilo">Vychloubačný voják</span> <span class="tag drama">drama</span> <span class="zanr">komedie</span></li><li data-forma="drama"><span class="dilo">Pseudolus</span> <span class="tag drama">drama</span> <span class="zanr">komedie</span></li></ul></li>
+<li><span class="autor">Terentius</span> <span class="kdo">– komediograf</span><ul class="dila"><li data-forma="drama"><span class="dilo">komedie (herci v maskách)</span> <span class="tag drama">drama</span> <span class="zanr">komedie</span></li></ul></li>
+<li><span class="autor">Molière</span> <span class="kdo">– později – Francie, podle Komedie o hrnci</span><ul class="dila"><li data-forma="drama"><span class="dilo">Lakomec</span> <span class="tag drama">drama</span> <span class="zanr">komedie</span></li></ul></li>
+</ul><div data-porozumeni="Řím – archaické období"></div></section>
+<section class="vetev" data-cast="rim"><h2>Řím – Ciceronovo období (zlaté)</h2><p class="doba">1. st. př. n. l. – zlatý věk prózy</p>
+<ul class="strom">
+<li><span class="autor">Gaius Julius Caesar</span> <span class="kdo">– vojevůdce a politik (ne císař)</span><ul class="dila"><li data-forma="proza"><span class="dilo">Zápisky o válce galské</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">historická próza, er-forma</span></li><li data-forma="proza"><span class="dilo">Zápisky o válce občanské</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">historická próza, er-forma</span></li></ul></li>
+<li><span class="autor">Cicero</span> <span class="kdo">– největší římský řečník</span><ul class="dila"><li data-forma="proza"><span class="dilo">Řeč proti Catilinovi</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">řeč</span></li><li data-forma="proza"><span class="dilo">Řeči proti Verrovi</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">řeč</span></li><li data-forma="proza"><span class="dilo">Laelius o přátelství</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">filozofický spis</span></li><li data-forma="proza"><span class="dilo">O povinnostech</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">filozofický spis</span></li></ul></li>
+<li><span class="autor">Lucretius</span> <span class="kdo">– básník a filozof</span><ul class="dila"><li data-forma="poezie"><span class="dilo">O přírodě</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">didaktický (naučný) epos</span></li></ul></li>
+<li><span class="autor">Catullus</span> <span class="kdo">– básník</span><ul class="dila"><li data-forma="poezie"><span class="dilo">milostné básně a satirické epigramy</span> <span class="tag poezie">poezie · lyrika</span> <span class="zanr">milostná lyrika, satirický epigram</span></li></ul></li>
+</ul><div data-porozumeni="Řím – Ciceronovo období (zlaté)"></div></section>
+<section class="vetev" data-cast="rim"><h2>Řím – Augustovo období (zlaté)</h2><p class="doba">vláda Augusta, do 14 n. l.</p>
+<ul class="strom">
+<li><span class="autor">Horatius</span> <span class="kdo">– lyrický básník</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Listy – o pravidlech poezie</span> <span class="tag poezie">poezie · lyrika</span> <span class="zanr">básnické listy</span></li></ul></li>
+<li><span class="autor">Ovidius</span> <span class="kdo">– básník milostné lyriky, vyhnán Augustem k Černému moři</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Proměny</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">asi 250 mytologických příběhů</span></li><li data-forma="poezie"><span class="dilo">Listy heroin</span> <span class="tag poezie">poezie · lyrika</span> <span class="zanr">dopisy hrdinek</span></li><li data-forma="poezie"><span class="dilo">Umění milovat</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">naučná báseň – rady o lásce</span></li><li data-forma="poezie"><span class="dilo">Žalozpěvy</span> <span class="tag poezie">poezie · lyrika</span> <span class="zanr">stesk ve vyhnanství</span></li><li data-forma="poezie"><span class="dilo">Listy z Pontu</span> <span class="tag poezie">poezie · lyrika</span> <span class="zanr">dopisy z vyhnanství</span></li></ul></li>
+<li><span class="autor">Vergilius</span> <span class="kdo">– básník z kruhu Maecenata</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Aeneis</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">národní epos Římanů</span></li><li data-forma="poezie"><span class="dilo">Zpěvy pastýřské (Bukolika)</span> <span class="tag poezie">poezie · lyrika</span> <span class="zanr">pastýřské básně</span></li><li data-forma="poezie"><span class="dilo">Zpěvy rolnické (Georgika)</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">naučná báseň – oslava venkova</span></li></ul></li>
+<li><span class="autor">Titus Livius</span> <span class="kdo">– historik</span><ul class="dila"><li data-forma="proza"><span class="dilo">Dějiny Říma od jeho založení</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">dějepis</span></li></ul></li>
+<li><span class="autor">Dante</span> <span class="kdo">– později – středověk, Vergilius je v díle průvodcem</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Božská komedie</span> <span class="tag poezie">poezie · epika</span></li></ul></li>
+</ul><div data-porozumeni="Řím – Augustovo období (zlaté)"></div></section>
+<section class="vetev" data-cast="rim"><h2>Řím – stříbrné období</h2><p class="doba">1.–2. st. n. l.</p>
+<ul class="strom">
+<li><span class="autor">Petronius</span> <span class="kdo">– spisovatel za Nerona</span><ul class="dila"><li data-forma="proza"><span class="dilo">Satirikon (Hostina u Trimalchiona)</span> <span class="tag proza">próza · epika</span> <span class="zanr">satirický román</span></li></ul></li>
+<li><span class="autor">Juvenalis</span> <span class="kdo">– satirik – „ve zdravém těle zdravý duch“</span><ul class="dila"><li data-forma="poezie"><span class="dilo">satiry</span> <span class="tag poezie">poezie</span> <span class="zanr">satira</span></li></ul></li>
+<li><span class="autor">Martialis</span> <span class="kdo">– básník</span><ul class="dila"><li data-forma="poezie"><span class="dilo">epigramy</span> <span class="tag poezie">poezie · lyrika</span> <span class="zanr">epigram</span></li></ul></li>
+<li><span class="autor">Phaedrus</span> <span class="kdo">– básník</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Ezopovy bajky převedené do latiny</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">bajka</span></li></ul></li>
+<li><span class="autor">Seneca</span> <span class="kdo">– filozof (stoik), vychovatel Nerona</span><ul class="dila"><li data-forma="proza"><span class="dilo">Listy Luciliovi</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">filozofické listy</span></li><li data-forma="proza"><span class="dilo">O krátkosti života</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">filozofický spis</span></li></ul></li>
+<li><span class="autor">Tacitus</span> <span class="kdo">– historik</span><ul class="dila"><li data-forma="proza"><span class="dilo">Letopisy</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">dějepis</span></li></ul></li>
+</ul><div data-porozumeni="Řím – stříbrné období"></div></section>
+<section class="vetev" data-cast="rim"><h2>Řím – úpadkové období</h2><p class="doba">2.–5. st. n. l.</p>
+<ul class="strom">
+<li><span class="autor">Apuleius</span> <span class="kdo">– spisovatel</span><ul class="dila"><li data-forma="proza"><span class="dilo">Zlatý osel</span> <span class="tag proza">próza · epika</span> <span class="zanr">román</span></li></ul></li>
+<li><span class="autor">Marcus Aurelius</span> <span class="kdo">– císař a filozof (psal řecky)</span><ul class="dila"><li data-forma="proza"><span class="dilo">Hovory k sobě</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">filozofická próza</span></li></ul></li>
+<li><span class="autor">Ammianus Marcellinus</span> <span class="kdo">– poslední velký římský historik</span><ul class="dila"><li data-forma="proza"><span class="dilo">Dějiny Římské říše za soumraku antiky</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">dějepis</span></li></ul></li>
+<li><span class="autor">sv. Ambrož</span> <span class="kdo">– biskup v Miláně, zakladatel církevního zpěvu</span><ul class="dila"><li data-forma="poezie"><span class="dilo">hymny</span> <span class="tag poezie">poezie · lyrika</span> <span class="zanr">hymnus</span></li></ul></li>
+<li><span class="autor">sv. Jeroným</span> <span class="kdo">– překladatel</span><ul class="dila"><li data-forma="nab"><span class="dilo">Vulgata – překlad Bible do latiny</span> <span class="tag nab">náboženský text</span> <span class="zanr">překlad Bible</span></li></ul></li>
+<li><span class="autor">sv. Augustin</span> <span class="kdo">– filozof a teolog</span><ul class="dila"><li data-forma="proza"><span class="dilo">O Boží obci</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">filozofický spis</span></li><li data-forma="proza"><span class="dilo">Vyznání</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">autobiografie</span></li></ul></li>
+</ul><div data-porozumeni="Řím – úpadkové období"></div></section>
+<div class="cast" data-cast="stredovek">Středověk</div>
+<section class="vetev" data-cast="stredovek"><h2>Středověk – mimoevropská literatura</h2>
+<ul class="strom">
+<li><span class="autor">prorok Mohamed</span> <span class="kdo">– zjevení zapsaná v Koránu</span><ul class="dila"><li data-forma="nab"><span class="dilo">Korán</span> <span class="tag nab">náboženský text</span> <span class="zanr">posvátná kniha islámu, arabsky, 114 súr</span></li></ul></li>
+<li><span class="autor anon">autor neznámý – arabský svět (perský základ)</span><ul class="dila"><li data-forma="proza"><span class="dilo">Tisíc a jedna noc</span> <span class="tag proza">próza · epika</span> <span class="zanr">pohádky a příběhy, rámcové vyprávění</span></li></ul></li>
+<li><span class="autor">Li Po</span> <span class="kdo">– čínský básník, 8. st.</span><ul class="dila"><li data-forma="poezie"><span class="dilo">básně</span> <span class="tag poezie">poezie · lyrika</span></li></ul></li>
+<li><span class="autor">Tu Fu</span> <span class="kdo">– čínský básník, 8. st.</span><ul class="dila"><li data-forma="poezie"><span class="dilo">básně</span> <span class="tag poezie">poezie · lyrika</span></li></ul></li>
+<li><span class="autor">Čang Ťi</span> <span class="kdo">– čínský básník</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Dopis ženy</span> <span class="tag poezie">poezie · lyrika</span> <span class="zanr">lyrická báseň</span></li></ul></li>
+<li><span class="autor">Bohumil Mathesius</span> <span class="kdo">– český překladatel (ne středověký)</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Zpěvy staré Číny – volné přebásnění</span> <span class="tag poezie">poezie · lyrika</span></li></ul></li>
+</ul><div data-porozumeni="Středověk – mimoevropská literatura"></div></section>
+<section class="vetev" data-cast="stredovek"><h2>Středověk – duchovní literatura</h2>
+<ul class="strom">
+<li><span class="autor">Jacobus de Voragine</span> <span class="kdo">– dominikán, Itálie, 13. st.</span><ul class="dila"><li data-forma="proza"><span class="dilo">Legenda aurea (Zlatá legenda)</span> <span class="tag proza">próza · epika</span> <span class="zanr">sbírka legend (česky Pasionál)</span></li></ul></li>
+<li><span class="autor">Kristián</span> <span class="kdo">– autor latinské legendy</span><ul class="dila"><li data-forma="proza"><span class="dilo">Kristiánova legenda (o sv. Václavovi)</span> <span class="tag proza">próza · epika</span> <span class="zanr">legenda</span></li></ul></li>
+<li><span class="autor anon">autor neznámý – legendy</span><ul class="dila"><li data-forma="proza"><span class="dilo">Život Konstantinův, Život Metodějův</span> <span class="tag proza">próza · epika</span> <span class="zanr">legenda (staroslověnsky)</span></li><li data-forma="poezie"><span class="dilo">Legenda o sv. Kateřině</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">legenda</span></li><li data-forma="proza"><span class="dilo">staročeský Pasionál</span> <span class="tag proza">próza · epika</span> <span class="zanr">sbírka legend</span></li></ul></li>
+<li><span class="autor">sv. František z Assisi</span> <span class="kdo">– zavedl betlém (jesle)</span><ul class="dila"><li data-forma="poezie"><span class="dilo">duchovní poezie</span> <span class="tag poezie">poezie · lyrika</span></li></ul></li>
+<li><span class="autor">sv. Tomáš Akvinský</span> <span class="kdo">– dominikán, filozof a teolog – scholastika</span><ul class="dila"><li data-forma="proza"><span class="dilo">Suma teologická</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">filozofický spis</span></li><li data-forma="proza"><span class="dilo">Suma proti pohanům</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">filozofický spis</span></li></ul></li>
+<li><span class="autor">Jan Hus, Tomáš Štítný</span> <span class="kdo">– čeští autoři</span><ul class="dila"><li data-forma="proza"><span class="dilo">traktáty</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">traktát</span></li></ul></li>
+</ul><div data-porozumeni="Středověk – duchovní literatura"></div></section>
+<section class="vetev" data-cast="stredovek"><h2>Středověk – hrdinská epika podle zemí</h2><p class="doba">všechny eposy jsou anonymní (autor neznámý)</p>
+<ul class="strom">
+<li><span class="autor anon">Francie – hrdina Roland</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Píseň o Rolandovi</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">hrdinský epos – chanson de geste</span></li></ul></li>
+<li><span class="autor anon">Španělsko – hrdina Cid</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Píseň o Cidovi</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">hrdinský epos</span></li></ul></li>
+<li><span class="autor anon">Německo – Siegfried, Kriemhilda</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Píseň o Nibelunzích</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">hrdinský epos</span></li></ul></li>
+<li><span class="autor anon">Anglie – hrdina Beowulf</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Beowulf</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">hrdinský epos (staroanglický)</span></li></ul></li>
+<li><span class="autor anon">Island</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Starší Edda</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">bájeslovné a hrdinské písně</span></li></ul></li>
+<li><span class="autor">Snorri Sturluson</span> <span class="kdo">– Island, 1220</span><ul class="dila"><li data-forma="proza"><span class="dilo">Mladší Edda</span> <span class="tag proza">próza · věcná literatura</span> <span class="zanr">příručka mytologie a básnického umění</span></li></ul></li>
+<li><span class="autor anon">Rusko – bohatýři, kníže Igor</span><ul class="dila"><li data-forma="poezie"><span class="dilo">byliny</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">lidové epické písně</span></li><li data-forma="poezie"><span class="dilo">Slovo o pluku Igorově</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">hrdinský epos</span></li></ul></li>
+<li><span class="autor anon">jižní Slované (Srbsko) – Marko Kraljević</span><ul class="dila"><li data-forma="poezie"><span class="dilo">junácké zpěvy</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">hrdinské lidové písně</span></li></ul></li>
+<li><span class="autor anon">Čechy – hrdina Alexandr Veliký</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Alexandreida</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">rytířský epos</span></li></ul></li>
+<li><span class="autor">Ludovico Ariosto</span> <span class="kdo">– později – renesance</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Zuřivý Roland</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">renesanční epos (volně podle Písně o Rolandovi)</span></li></ul></li>
+<li><span class="autor">F. L. Čelakovský</span> <span class="kdo">– později – český básník</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Ohlas písní ruských</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">napodobil ruské byliny</span></li></ul></li>
+</ul><div data-porozumeni="Středověk – hrdinská epika podle zemí"></div></section>
+<section class="vetev" data-cast="stredovek"><h2>Středověk – dvorská a žákovská literatura</h2>
+<ul class="strom">
+<li><span class="autor">Guillaume de Poitiers</span> <span class="kdo">– první trubadúr (jih Francie)</span><ul class="dila"><li data-forma="poezie"><span class="dilo">milostné básně</span> <span class="tag poezie">poezie · lyrika</span> <span class="zanr">trubadúrská poezie</span></li></ul></li>
+<li><span class="autor anon">autor neznámý – dvorská epika</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Tristan a Isolda (česky Tristram a Izalda)</span> <span class="tag poezie">poezie · epika</span> <span class="zanr">dvorský (rytířský) příběh</span></li></ul></li>
+<li><span class="autor anon">autor neznámý – žákovská (vagantská) poezie</span><ul class="dila"><li data-forma="poezie"><span class="dilo">Podkoní a žák</span> <span class="tag poezie">poezie</span> <span class="zanr">spor</span></li><li data-forma="drama"><span class="dilo">Mastičkář</span> <span class="tag drama">drama</span> <span class="zanr">hra – makarónská poezie (latina + čeština)</span></li></ul></li>
+</ul><div data-porozumeni="Středověk – dvorská a žákovská literatura"></div></section>
+<p class="doplneno">Doplněno, není v zápiscích výslovně: u některých děl je forma (poezie / próza) nebo druh určený podle literární teorie (lyrika – epika – drama, poezie – próza), protože zápisky u díla napíšou jen žánr (např. „bajka“, „legenda“, „román“).</p>
+</main>
+<script>
+(function () {
+  const tl = document.querySelectorAll("#filtr button");
+  tl.forEach(b => b.addEventListener("click", () => {
+    const f = b.dataset.f;
+    tl.forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+    document.querySelectorAll("[data-cast]").forEach(el => el.classList.toggle("skryt", f !== "vse" && el.dataset.cast !== f));
+    if (window.Sledovani) Sledovani.oblast(b.textContent);
+  }));
+})();
+</script>
+</body>
+</html>
