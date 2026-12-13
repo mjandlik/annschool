@@ -13,6 +13,8 @@ Data: `system/data/pisemky.json` (písemky a akce) a `system/data/plan.json` (pl
 - Učení zapnuté: vlevo od písemky je bílý pruh ve stejném rámečku (od prvního dne učení) a ve dnech, kdy se má učit,
   štítek s počtem hodin („2 hod“). Z akcí zůstanou jen prázdniny, volno a akce s vlivem na docházku (druh `volno`, `vylet`).
 - Učení vypnuté: jen písemky a všechny akce.
+- Jednodenní akce má zaoblený rámeček, čáru od data a tečku na rámečku (jako písemka). Vícedenní akce (prázdniny, lyžák) je hranatý pruh
+  přes své dny, bez čáry a tečky (13.12.2026).
 - Klepnutí na písemku, pruh nebo štítek otevře pod osou detail písemky s odkazy na materiály k tématu (`temata`).
 
 ## 2. pisemky.json

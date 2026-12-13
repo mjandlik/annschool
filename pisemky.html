@@ -66,7 +66,7 @@
   .dnes span { position: absolute; top: 2px; left: 5px; background: var(--dnes); color: #fff; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 8px; white-space: nowrap; }
   .akce { position: absolute; height: 24px; padding: 2px 5px; border-radius: 6px; font-size: 12px; line-height: 20px; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; border: 1px solid; z-index: 2; }
-  .znacka-akce { position: absolute; z-index: 1; width: 2px; opacity: .6; }
+  .znacka-akce { position: absolute; z-index: 1; width: 2px; }
   .znacka-akce.volno { background: #7fb069; } .znacka-akce.vylet { background: #7aa2e3; } .znacka-akce.skola { background: #d9a400; } .znacka-akce.trida { background: #b28be0; }
   .akce.volno { background: #cfeac2; border-color: #7fb069; color: #24561a; }
   .akce.vylet { background: #e0ecff; border-color: #7aa2e3; color: #1d3f7a; }
@@ -92,6 +92,8 @@
   .kolecko span { font-size: 10px; font-weight: 600; }
   .tecka { position: absolute; z-index: 6; width: 6px; height: 6px; border-radius: 50%; background: var(--c); pointer-events: none; }
   .tecka.probehla { opacity: .55; }
+  .tecka.volno { background: #7fb069; } .tecka.vylet { background: #7aa2e3; } .tecka.skola { background: #d9a400; } .tecka.trida { background: #b28be0; }
+  .akce.vicedenni { border-radius: 0; }
   .znacka { position: absolute; z-index: 2; width: 2px; background: var(--c); opacity: .8; pointer-events: none; }
   .legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
   .legenda i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; border: 1px solid; vertical-align: -1px; margin-right: 4px; }
@@ -261,10 +263,17 @@ function kresli(naDnes) {
       let r = radky.findIndex(k => k <= x - 3); if (r < 0) { r = radky.length; radky.push(0); }
       radky[r] = x + w;
       const top = y + r * 28;
-      const zn = document.createElement("div"); zn.className = "znacka-akce " + a.druh;
-      zn.style.cssText = `left:${x + W / 2 - 1}px;top:60px;height:${top - 60}px`;
-      pl.appendChild(zn);
-      const el = document.createElement("div"); el.className = "akce " + a.druh;
+      // 13.12.2026 (Martin): jednodenní akce má čáru od data a tečku na rámečku (jako písemka); vícedenní (prázdniny, lyžák) je hranatý pruh bez čáry
+      const viceDni = a.do !== a.od;
+      if (!viceDni) {
+        const zn = document.createElement("div"); zn.className = "znacka-akce " + a.druh;
+        zn.style.cssText = `left:${x + W / 2 - 1}px;top:60px;height:${top - 60}px`;
+        pl.appendChild(zn);
+        const tc = document.createElement("div"); tc.className = "tecka " + a.druh;
+        tc.style.cssText = `left:${x + W / 2 - 3}px;top:${top - 2}px`;
+        pl.appendChild(tc);
+      }
+      const el = document.createElement("div"); el.className = "akce " + a.druh + (viceDni ? " vicedenni" : "");
       el.style.cssText = `left:${x}px;width:${w}px;top:${top}px`;
       el.textContent = a.nazev; el.title = `${a.nazev} – ${fmt(a.od)}${a.do !== a.od ? " až " + fmt(a.do) : ""}`;
       pl.appendChild(el);
