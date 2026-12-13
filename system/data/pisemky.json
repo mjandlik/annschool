@@ -51,7 +51,7 @@
     { "datum": "2026-12-04", "cas": "10:00", "predmet": "biologie", "nazev": "Syntéza nukleových kyselin, dělení buněk", "temata": ["molekularni-zaklady-dedicnosti", "bunecny-cyklus"] },
     { "datum": "2026-12-10", "cas": "11:50", "predmet": "spanelstina", "nazev": "Familia, carácter, aspecto físico", "temata": [] },
     { "datum": "2026-12-11", "cas": "07:15", "predmet": "chemie", "nazev": "Výpočty (vzorce pro n, procenta)", "temata": ["chemicke-vypocty"] },
-    { "datum": "2026-12-14", "cas": "09:00", "predmet": "literatura", "nazev": "Středověká evropská a mimoevropská literatura", "temata": ["stredoveka-literatura"] },
+    { "datum": "2026-12-14", "cas": "09:00", "predmet": "literatura", "nazev": "Středověká evropská a mimoevropská literatura", "temata": ["starovek-orient-a-recko", "rimska-literatura", "stredoveka-literatura"] },
     { "datum": "2026-12-14", "cas": "13:35", "predmet": "anglictina", "nazev": "U2 test", "temata": [] },
     { "datum": "2026-12-15", "cas": "09:00", "predmet": "zsv", "nazev": "Vývojová psychologie", "temata": [] },
     { "datum": "2027-01-04", "cas": "13:35", "predmet": "anglictina", "nazev": "Reading + Listening + Use of English (U1 a U2)", "temata": [] },
