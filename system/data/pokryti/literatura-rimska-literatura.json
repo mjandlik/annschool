@@ -1,0 +1,499 @@
+{
+ "tema": "literatura/rimska-literatura",
+ "zdroj": "zápisky z hodiny (2 fotky, 06.12.2026), pracovní listy ze školy (PDF Čeština_Literatura, 12.12.2026)",
+ "vytvoreno": "13.12.2026",
+ "polozky": [
+  {
+   "pojem": "nebyla originální / napodob",
+   "hledej": "nebyla originální|napodob"
+  },
+  {
+   "pojem": "latin",
+   "hledej": "latin"
+  },
+  {
+   "pojem": "kontaminac",
+   "hledej": "kontaminac"
+  },
+  {
+   "pojem": "komedi + (raději / víc / více)",
+   "hledej": "komedi&(raději|víc|více)"
+  },
+  {
+   "pojem": "poklasick",
+   "hledej": "poklasick"
+  },
+  {
+   "pojem": "archaick + drama",
+   "hledej": "archaick&drama"
+  },
+  {
+   "pojem": "attick",
+   "hledej": "attick"
+  },
+  {
+   "pojem": "hrnci",
+   "hledej": "hrnci"
+  },
+  {
+   "pojem": "euklio",
+   "hledej": "euklio"
+  },
+  {
+   "pojem": "blíženci",
+   "hledej": "blíženci"
+  },
+  {
+   "pojem": "vychloubačný voják",
+   "hledej": "vychloubačný voják"
+  },
+  {
+   "pojem": "pseudolus",
+   "hledej": "pseudolus"
+  },
+  {
+   "pojem": "caesar + gramatik",
+   "hledej": "caesar&gramatik"
+  },
+  {
+   "pojem": "caesar + politick",
+   "hledej": "caesar&politick"
+  },
+  {
+   "pojem": "válce galské",
+   "hledej": "válce galské"
+  },
+  {
+   "pojem": "válce občansk",
+   "hledej": "válce občansk"
+  },
+  {
+   "pojem": "catilin",
+   "hledej": "catilin"
+  },
+  {
+   "pojem": "verr",
+   "hledej": "verr"
+  },
+  {
+   "pojem": "lucretius",
+   "hledej": "lucretius"
+  },
+  {
+   "pojem": "přírody, ne bohů / ne bohů",
+   "hledej": "přírody, ne bohů|ne bohů"
+  },
+  {
+   "pojem": "o přírodě",
+   "hledej": "o přírodě"
+  },
+  {
+   "pojem": "didaktick",
+   "hledej": "didaktick"
+  },
+  {
+   "pojem": "catullus",
+   "hledej": "catullus"
+  },
+  {
+   "pojem": "něžn",
+   "hledej": "něžn"
+  },
+  {
+   "pojem": "hrub",
+   "hledej": "hrub"
+  },
+  {
+   "pojem": "epigram",
+   "hledej": "epigram"
+  },
+  {
+   "pojem": "horatius",
+   "hledej": "horatius"
+  },
+  {
+   "pojem": "listy + poezi",
+   "hledej": "listy&poezi"
+  },
+  {
+   "pojem": "proměny",
+   "hledej": "proměny"
+  },
+  {
+   "pojem": "250",
+   "hledej": "250"
+  },
+  {
+   "pojem": "vyhnanstv",
+   "hledej": "vyhnanstv"
+  },
+  {
+   "pojem": "listy heroin",
+   "hledej": "listy heroin"
+  },
+  {
+   "pojem": "žalozpěv",
+   "hledej": "žalozpěv"
+  },
+  {
+   "pojem": "listy z pontu",
+   "hledej": "listy z pontu"
+  },
+  {
+   "pojem": "umění milovat",
+   "hledej": "umění milovat"
+  },
+  {
+   "pojem": "tři knihy / 3 knihy",
+   "hledej": "tři knihy|3 knihy"
+  },
+  {
+   "pojem": "aeneis",
+   "hledej": "aeneis"
+  },
+  {
+   "pojem": "povinnost",
+   "hledej": "povinnost"
+  },
+  {
+   "pojem": "národní epos",
+   "hledej": "národní epos"
+  },
+  {
+   "pojem": "zpěvy pastýřské",
+   "hledej": "zpěvy pastýřské"
+  },
+  {
+   "pojem": "chlapc",
+   "hledej": "chlapc"
+  },
+  {
+   "pojem": "zpěvy rolnické",
+   "hledej": "zpěvy rolnické"
+  },
+  {
+   "pojem": "rolník",
+   "hledej": "rolník"
+  },
+  {
+   "pojem": "petronius",
+   "hledej": "petronius"
+  },
+  {
+   "pojem": "satirikon",
+   "hledej": "satirikon"
+  },
+  {
+   "pojem": "ironi",
+   "hledej": "ironi"
+  },
+  {
+   "pojem": "trimalchio",
+   "hledej": "trimalchio"
+  },
+  {
+   "pojem": "úplatk",
+   "hledej": "úplatk"
+  },
+  {
+   "pojem": "juvenalis",
+   "hledej": "juvenalis"
+  },
+  {
+   "pojem": "zdravém těle",
+   "hledej": "zdravém těle"
+  },
+  {
+   "pojem": "martialis",
+   "hledej": "martialis"
+  },
+  {
+   "pojem": "phaedrus",
+   "hledej": "phaedrus"
+  },
+  {
+   "pojem": "ezop",
+   "hledej": "ezop"
+  },
+  {
+   "pojem": "satirick + román",
+   "hledej": "satirick&román"
+  },
+  {
+   "pojem": "provinci",
+   "hledej": "provinci"
+  },
+  {
+   "pojem": "hadrian",
+   "hledej": "hadrian"
+  },
+  {
+   "pojem": "pohansk",
+   "hledej": "pohansk"
+  },
+  {
+   "pojem": "křesťansk",
+   "hledej": "křesťansk"
+  },
+  {
+   "pojem": "právnictví / práv",
+   "hledej": "právnictví|práv"
+  },
+  {
+   "pojem": "apuleius",
+   "hledej": "apuleius"
+  },
+  {
+   "pojem": "zlatý osel",
+   "hledej": "zlatý osel"
+  },
+  {
+   "pojem": "vedlejší",
+   "hledej": "vedlejší"
+  },
+  {
+   "pojem": "marcus aurelius",
+   "hledej": "marcus aurelius"
+  },
+  {
+   "pojem": "hovory k sobě",
+   "hledej": "hovory k sobě"
+  },
+  {
+   "pojem": "řecky",
+   "hledej": "řecky"
+  },
+  {
+   "pojem": "konstantin",
+   "hledej": "konstantin"
+  },
+  {
+   "pojem": "edikt milánsk",
+   "hledej": "edikt milánsk"
+  },
+  {
+   "pojem": "pronásledování",
+   "hledej": "pronásledování"
+  },
+  {
+   "pojem": "ambrož",
+   "hledej": "ambrož"
+  },
+  {
+   "pojem": "církevní zpěv / církevního zpěvu",
+   "hledej": "církevní zpěv|církevního zpěvu"
+  },
+  {
+   "pojem": "hymn",
+   "hledej": "hymn"
+  },
+  {
+   "pojem": "jeroným",
+   "hledej": "jeroným"
+  },
+  {
+   "pojem": "vulgat",
+   "hledej": "vulgat"
+  },
+  {
+   "pojem": "hebrej",
+   "hledej": "hebrej"
+  },
+  {
+   "pojem": "augustin",
+   "hledej": "augustin"
+  },
+  {
+   "pojem": "boží obci",
+   "hledej": "boží obci"
+  },
+  {
+   "pojem": "vyznání",
+   "hledej": "vyznání"
+  },
+  {
+   "pojem": "autobiograf",
+   "hledej": "autobiograf"
+  },
+  {
+   "pojem": "jací jsme my",
+   "hledej": "jací jsme my"
+  },
+  {
+   "pojem": "miluj a dělej",
+   "hledej": "miluj a dělej"
+  },
+  {
+   "pojem": "romulus",
+   "hledej": "romulus"
+  },
+  {
+   "pojem": "remus",
+   "hledej": "remus"
+  },
+  {
+   "pojem": "753",
+   "hledej": "753"
+  },
+  {
+   "pojem": "království",
+   "hledej": "království"
+  },
+  {
+   "pojem": "republik",
+   "hledej": "republik"
+  },
+  {
+   "pojem": "císařství",
+   "hledej": "císařství"
+  },
+  {
+   "pojem": "395",
+   "hledej": "395"
+  },
+  {
+   "pojem": "476",
+   "hledej": "476"
+  },
+  {
+   "pojem": "koloseum",
+   "hledej": "koloseum"
+  },
+  {
+   "pojem": "forum romanum",
+   "hledej": "forum romanum"
+  },
+  {
+   "pojem": "via appia",
+   "hledej": "via appia"
+  },
+  {
+   "pojem": "cloaca maxima",
+   "hledej": "cloaca maxima"
+  },
+  {
+   "pojem": "akvadukt",
+   "hledej": "akvadukt"
+  },
+  {
+   "pojem": "triumf",
+   "hledej": "triumf"
+  },
+  {
+   "pojem": "všechny cesty",
+   "hledej": "všechny cesty"
+  },
+  {
+   "pojem": "terentius",
+   "hledej": "terentius"
+  },
+  {
+   "pojem": "mask",
+   "hledej": "mask"
+  },
+  {
+   "pojem": "imitátoři",
+   "hledej": "imitát"
+  },
+  {
+   "pojem": "81 př",
+   "hledej": "81 př"
+  },
+  {
+   "pojem": "zlatý věk",
+   "hledej": "zlatý věk"
+  },
+  {
+   "pojem": "laelius",
+   "hledej": "laelius"
+  },
+  {
+   "pojem": "o povinnostech",
+   "hledej": "o povinnostech"
+  },
+  {
+   "pojem": "er-form",
+   "hledej": "er-form"
+  },
+  {
+   "pojem": "diktátor",
+   "hledej": "diktátor"
+  },
+  {
+   "pojem": "livius",
+   "hledej": "livius"
+  },
+  {
+   "pojem": "sabin",
+   "hledej": "sabin"
+  },
+  {
+   "pojem": "maecenat / mecenáš",
+   "hledej": "maecenat|mecenáš"
+  },
+  {
+   "pojem": "12 knih",
+   "hledej": "12 knih"
+  },
+  {
+   "pojem": "bukolika",
+   "hledej": "bukolika"
+  },
+  {
+   "pojem": "georgika",
+   "hledej": "georgika"
+  },
+  {
+   "pojem": "dant",
+   "hledej": "dant"
+  },
+  {
+   "pojem": "tomis",
+   "hledej": "tomis"
+  },
+  {
+   "pojem": "roční období",
+   "hledej": "roční období"
+  },
+  {
+   "pojem": "seneca",
+   "hledej": "seneca"
+  },
+  {
+   "pojem": "luciliovi",
+   "hledej": "luciliovi"
+  },
+  {
+   "pojem": "gladiát",
+   "hledej": "gladiát"
+  },
+  {
+   "pojem": "krátkosti života",
+   "hledej": "krátkosti života"
+  },
+  {
+   "pojem": "tacitus",
+   "hledej": "tacitus"
+  },
+  {
+   "pojem": "letopisy",
+   "hledej": "letopisy"
+  },
+  {
+   "pojem": "sardy / tiberi",
+   "hledej": "sardy|tiberi"
+  },
+  {
+   "pojem": "ammianus",
+   "hledej": "ammianus"
+  },
+  {
+   "pojem": "věčné město / věčném městě",
+   "hledej": "věčné město|věčném městě"
+  },
+  {
+   "pojem": "vín",
+   "hledej": "vín"
+  }
+ ]
+}

@@ -1,0 +1,595 @@
+{
+ "tema": "literatura/starovek-orient-a-recko",
+ "zdroj": "zápisky a pracovní listy ze školy (PDF Čeština_Literatura, 12.12.2026)",
+ "vytvoreno": "13.12.2026",
+ "polozky": [
+  {
+   "pojem": "gilgameš",
+   "hledej": "gilgameš"
+  },
+  {
+   "pojem": "sumer",
+   "hledej": "sumer"
+  },
+  {
+   "pojem": "uruk",
+   "hledej": "uruk"
+  },
+  {
+   "pojem": "enkidu",
+   "hledej": "enkidu"
+  },
+  {
+   "pojem": "utanapištim",
+   "hledej": "utanapištim"
+  },
+  {
+   "pojem": "potop",
+   "hledej": "potop"
+  },
+  {
+   "pojem": "rostlin",
+   "hledej": "rostlin"
+  },
+  {
+   "pojem": "had",
+   "hledej": "had"
+  },
+  {
+   "pojem": "hradby",
+   "hledej": "hradby"
+  },
+  {
+   "pojem": "klínov",
+   "hledej": "klínov"
+  },
+  {
+   "pojem": "hliněn",
+   "hledej": "hliněn"
+  },
+  {
+   "pojem": "odysse",
+   "hledej": "odysse"
+  },
+  {
+   "pojem": "přísloví",
+   "hledej": "přísloví"
+  },
+  {
+   "pojem": "antick",
+   "hledej": "antick"
+  },
+  {
+   "pojem": "egejsk",
+   "hledej": "egejsk"
+  },
+  {
+   "pojem": "kykladsk",
+   "hledej": "kykladsk"
+  },
+  {
+   "pojem": "minojsk",
+   "hledej": "minojsk"
+  },
+  {
+   "pojem": "mykénsk",
+   "hledej": "mykénsk"
+  },
+  {
+   "pojem": "2. tisíciletí",
+   "hledej": "2. tisíciletí"
+  },
+  {
+   "pojem": "kolon",
+   "hledej": "kolon"
+  },
+  {
+   "pojem": "neapol",
+   "hledej": "neapol",
+   "bez": [
+    "test"
+   ],
+   "proc": "drobnost, je v Rychloučení"
+  },
+  {
+   "pojem": "marseill / massalia",
+   "hledej": "marseill|massalia"
+  },
+  {
+   "pojem": "byzantion / istanbul",
+   "hledej": "byzantion|istanbul"
+  },
+  {
+   "pojem": "polis / městsk + stát",
+   "hledej": "polis|městsk&stát"
+  },
+  {
+   "pojem": "sparta",
+   "hledej": "sparta"
+  },
+  {
+   "pojem": "demokrat",
+   "hledej": "demokrat"
+  },
+  {
+   "pojem": "součástí říma / římsk",
+   "hledej": "součástí říma|římsk"
+  },
+  {
+   "pojem": "sov",
+   "hledej": "sov"
+  },
+  {
+   "pojem": "sovy do athén",
+   "hledej": "sovy do athén"
+  },
+  {
+   "pojem": "archaick",
+   "hledej": "archaick"
+  },
+  {
+   "pojem": "klasick",
+   "hledej": "klasick"
+  },
+  {
+   "pojem": "helénist",
+   "hledej": "helénist"
+  },
+  {
+   "pojem": "529",
+   "hledej": "529"
+  },
+  {
+   "pojem": "homér",
+   "hledej": "homér"
+  },
+  {
+   "pojem": "hésiodos",
+   "hledej": "hésiodos"
+  },
+  {
+   "pojem": "sapfó",
+   "hledej": "sapfó"
+  },
+  {
+   "pojem": "anakreón",
+   "hledej": "anakreón"
+  },
+  {
+   "pojem": "aischylos",
+   "hledej": "aischylos"
+  },
+  {
+   "pojem": "sofoklés",
+   "hledej": "sofoklés"
+  },
+  {
+   "pojem": "euripidés",
+   "hledej": "euripidés"
+  },
+  {
+   "pojem": "aristofanés",
+   "hledej": "aristofanés"
+  },
+  {
+   "pojem": "hérodotos",
+   "hledej": "hérodotos"
+  },
+  {
+   "pojem": "thúkydidés",
+   "hledej": "thúkydidés"
+  },
+  {
+   "pojem": "xenofón",
+   "hledej": "xenofón"
+  },
+  {
+   "pojem": "démosthenés",
+   "hledej": "démosthenés"
+  },
+  {
+   "pojem": "sókratés",
+   "hledej": "sókratés"
+  },
+  {
+   "pojem": "platón",
+   "hledej": "platón"
+  },
+  {
+   "pojem": "aristotelés",
+   "hledej": "aristotelés"
+  },
+  {
+   "pojem": "menandros",
+   "hledej": "menandros"
+  },
+  {
+   "pojem": "alexandri",
+   "hledej": "alexandri"
+  },
+  {
+   "pojem": "plútarchos",
+   "hledej": "plútarchos"
+  },
+  {
+   "pojem": "galénos",
+   "hledej": "galénos"
+  },
+  {
+   "pojem": "strabón",
+   "hledej": "strabón"
+  },
+  {
+   "pojem": "pindaros",
+   "hledej": "pindaros"
+  },
+  {
+   "pojem": "776",
+   "hledej": "776"
+  },
+  {
+   "pojem": "kyklopsk",
+   "hledej": "kyklopsk"
+  },
+  {
+   "pojem": "tíryns",
+   "hledej": "tíryns",
+   "bez": [
+    "test"
+   ],
+   "proc": "drobnost, je v Rychloučení"
+  },
+  {
+   "pojem": "dórsk",
+   "hledej": "dórsk"
+  },
+  {
+   "pojem": "iónsk",
+   "hledej": "iónsk"
+  },
+  {
+   "pojem": "korintsk",
+   "hledej": "korintsk"
+  },
+  {
+   "pojem": "akropol",
+   "hledej": "akropol"
+  },
+  {
+   "pojem": "parthenón",
+   "hledej": "parthenón"
+  },
+  {
+   "pojem": "erechtheion",
+   "hledej": "erechtheion"
+  },
+  {
+   "pojem": "kalokagathi",
+   "hledej": "kalokagathi"
+  },
+  {
+   "pojem": "myrón",
+   "hledej": "myrón"
+  },
+  {
+   "pojem": "diskobolos",
+   "hledej": "diskobolos"
+  },
+  {
+   "pojem": "feidi",
+   "hledej": "feidi"
+  },
+  {
+   "pojem": "rhodsk",
+   "hledej": "rhodsk"
+  },
+  {
+   "pojem": "héli",
+   "hledej": "héli"
+  },
+  {
+   "pojem": "divů",
+   "hledej": "divů"
+  },
+  {
+   "pojem": "mozaik",
+   "hledej": "mozaik"
+  },
+  {
+   "pojem": "amfor",
+   "hledej": "amfor",
+   "bez": [
+    "test"
+   ],
+   "proc": "drobnost, je v Rychloučení"
+  },
+  {
+   "pojem": "mousiké / múz",
+   "hledej": "mousiké|múz"
+  },
+  {
+   "pojem": "malé asie / malá asie",
+   "hledej": "malé asie|malá asie"
+  },
+  {
+   "pojem": "dionýs",
+   "hledej": "dionýs"
+  },
+  {
+   "pojem": "museion",
+   "hledej": "museion"
+  },
+  {
+   "pojem": "slep",
+   "hledej": "slep"
+  },
+  {
+   "pojem": "24 zpěv",
+   "hledej": "24 zpěv"
+  },
+  {
+   "pojem": "múz",
+   "hledej": "múz"
+  },
+  {
+   "pojem": "ilias",
+   "hledej": "ilias"
+  },
+  {
+   "pojem": "15 000 / 15000",
+   "hledej": "15 000|15000",
+   "bez": [
+    "test"
+   ],
+   "proc": "drobnost, je v Rychloučení"
+  },
+  {
+   "pojem": "agamemnon",
+   "hledej": "agamemnon"
+  },
+  {
+   "pojem": "patroklos",
+   "hledej": "patroklos"
+  },
+  {
+   "pojem": "hektor",
+   "hledej": "hektor"
+  },
+  {
+   "pojem": "kůň / koně",
+   "hledej": "kůň|koně"
+  },
+  {
+   "pojem": "pata / patu",
+   "hledej": "pata|patu"
+  },
+  {
+   "pojem": "danaj",
+   "hledej": "danaj"
+  },
+  {
+   "pojem": "10 let",
+   "hledej": "10 let"
+  },
+  {
+   "pojem": "skylla",
+   "hledej": "skylla"
+  },
+  {
+   "pojem": "charybd",
+   "hledej": "charybd"
+  },
+  {
+   "pojem": "sirén",
+   "hledej": "sirén"
+  },
+  {
+   "pojem": "kirké",
+   "hledej": "kirké"
+  },
+  {
+   "pojem": "polyfém",
+   "hledej": "polyfém"
+  },
+  {
+   "pojem": "podsvět",
+   "hledej": "podsvět"
+  },
+  {
+   "pojem": "penelop",
+   "hledej": "penelop"
+  },
+  {
+   "pojem": "ithak",
+   "hledej": "ithak"
+  },
+  {
+   "pojem": "zlom",
+   "hledej": "zlom"
+  },
+  {
+   "pojem": "papyr",
+   "hledej": "papyr"
+  },
+  {
+   "pojem": "lesbos",
+   "hledej": "lesbos"
+  },
+  {
+   "pojem": "anakreontsk",
+   "hledej": "anakreontsk"
+  },
+  {
+   "pojem": "ód",
+   "hledej": "ód"
+  },
+  {
+   "pojem": "bajk",
+   "hledej": "bajk"
+  },
+  {
+   "pojem": "phaedrus",
+   "hledej": "phaedrus"
+  },
+  {
+   "pojem": "mask",
+   "hledej": "mask"
+  },
+  {
+   "pojem": "deus ex machina",
+   "hledej": "deus ex machina"
+  },
+  {
+   "pojem": "jeřáb",
+   "hledej": "jeřáb"
+  },
+  {
+   "pojem": "druhého herce / druhý herec",
+   "hledej": "druhého herce|druhý herec"
+  },
+  {
+   "pojem": "oreste",
+   "hledej": "oreste"
+  },
+  {
+   "pojem": "klytaimnéstr",
+   "hledej": "klytaimnéstr"
+  },
+  {
+   "pojem": "aigisth",
+   "hledej": "aigisth"
+  },
+  {
+   "pojem": "orestés",
+   "hledej": "orestés"
+  },
+  {
+   "pojem": "třetího herce / třetí herec",
+   "hledej": "třetího herce|třetí herec"
+  },
+  {
+   "pojem": "antigon",
+   "hledej": "antigon"
+  },
+  {
+   "pojem": "polyneik",
+   "hledej": "polyneik"
+  },
+  {
+   "pojem": "kreón",
+   "hledej": "kreón"
+  },
+  {
+   "pojem": "zazd",
+   "hledej": "zazd"
+  },
+  {
+   "pojem": "oidip",
+   "hledej": "oidip"
+  },
+  {
+   "pojem": "sfing",
+   "hledej": "sfing"
+  },
+  {
+   "pojem": "médei",
+   "hledej": "médei"
+  },
+  {
+   "pojem": "iás",
+   "hledej": "iás"
+  },
+  {
+   "pojem": "ženské hrdinky / ženských hrdin",
+   "hledej": "ženské hrdinky|ženských hrdin"
+  },
+  {
+   "pojem": "star + attick",
+   "hledej": "star&attick"
+  },
+  {
+   "pojem": "politick",
+   "hledej": "politick"
+  },
+  {
+   "pojem": "sbor",
+   "hledej": "sbor"
+  },
+  {
+   "pojem": "nov + attick",
+   "hledej": "nov&attick"
+  },
+  {
+   "pojem": "všední",
+   "hledej": "všední"
+  },
+  {
+   "pojem": "otec dějepisu",
+   "hledej": "otec dějepisu"
+  },
+  {
+   "pojem": "řecko-persk",
+   "hledej": "řecko-persk"
+  },
+  {
+   "pojem": "peloponésk",
+   "hledej": "peloponésk"
+  },
+  {
+   "pojem": "řečník",
+   "hledej": "řečník"
+  },
+  {
+   "pojem": "životopis",
+   "hledej": "životopis"
+  },
+  {
+   "pojem": "lékař",
+   "hledej": "lékař"
+  },
+  {
+   "pojem": "zeměpis",
+   "hledej": "zeměpis"
+  },
+  {
+   "pojem": "dialog",
+   "hledej": "dialog"
+  },
+  {
+   "pojem": "nic nevím",
+   "hledej": "nic nevím"
+  },
+  {
+   "pojem": "bolehlav",
+   "hledej": "bolehlav"
+  },
+  {
+   "pojem": "idej",
+   "hledej": "idej"
+  },
+  {
+   "pojem": "obrana sókratova",
+   "hledej": "obrana sókratova"
+  },
+  {
+   "pojem": "ústava",
+   "hledej": "ústava"
+  },
+  {
+   "pojem": "akademi",
+   "hledej": "akademi"
+  },
+  {
+   "pojem": "alexandr",
+   "hledej": "alexandr"
+  },
+  {
+   "pojem": "poetik",
+   "hledej": "poetik"
+  },
+  {
+   "pojem": "faidón / převtěl",
+   "hledej": "faidón|převtěl"
+  }
+ ]
+}
