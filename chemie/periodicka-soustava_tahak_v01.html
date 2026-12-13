@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Periodická soustava prvků – tahák</title>
+<!--
+  TAHÁK – Ann School (chemie/periodicka-soustava_tahak_vXX.html)
+  Periodická soustava prvků: tabulka všech 118 prvků, klepnutím karta prvku (Z, Ar, skupina, perioda, oxidační čísla,
+  druh prvku, skupenství, radioaktivita, jádra z učiva radioaktivity), hledání podle Z, značky nebo názvu,
+  zvýraznění 30 prvků z písemky. Pod tabulkou 6 krátkých částí s Chápu / Nechápu. Tisk: A4 na šířku.
+  Vzhled jako ostatní chemie (třešňový květ).
+-->
+<link rel="apple-touch-icon" href="../system/img/apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  :root { --bg:#fff5f8; --paper:#fffdfe; --text:#2b1f24; --muted:#74585f; --line:#f1c9d6; --accent:#b0235a; --mark:#ffe3ec;
+    --prakticky:#eef7f0; --ruzova:#f48fb1; --tmava:#8e1b4b; --zelena:#2f8f5b; --cervena:#c62839;
+    --alk:#ffd3d3; --alz:#ffe2c2; --pre:#f7ecc8; --kov:#dde9fb; --pol:#d9f0dd; --nek:#e6f5c4; --hal:#d3eff5; --vzp:#e9defb; --lan:#fadcef; --akt:#f3cde2;
+    --sg:#d6e8ff; --sl:#ffe58f; --ss:#f1eeef; --sq:#ffffff; }
+  body { margin: 0; color: var(--text); font: 17px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: hidden;
+    background: radial-gradient(1000px 480px at 90% -10%, #ffd0df 0%, rgba(255,208,223,0) 62%) no-repeat, var(--bg); }
+  a { color: var(--accent); }
+  #panel { position: sticky; top: 0; z-index: 20; padding: 8px 16px; padding-top: calc(8px + env(safe-area-inset-top));
+    background: rgba(255,246,249,.97); border-bottom: 2px solid var(--ruzova); display: flex; align-items: center; gap: 12px; }
+  .panel-title { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .panel-title .ver { color: var(--muted); font-weight: 400; }
+  #panel a { font-size: 14px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--accent); color: var(--accent); text-decoration: none; white-space: nowrap; background: var(--paper); }
+  main { max-width: 860px; margin: 0 auto; padding: 14px 16px 60px; }
+  .siroky { max-width: 1180px; margin: 0 auto; padding: 0 12px; }
+  h1 { font-size: 25px; margin: 10px 0 4px; color: var(--tmava); }
+  .meta { color: var(--muted); font-size: 15px; margin: 4px 0 8px; }
+  svg.banner { display: block; width: 100%; height: auto; margin: 0 0 8px; }
+  section.sekce { background: var(--paper); border-radius: 12px; padding: 4px 16px 10px; margin: 16px 0; border-top: 3px solid var(--ruzova);
+    box-shadow: 0 6px 18px rgba(176,35,90,.08); }
+  section.sekce > h2 { font-size: 20px; color: var(--tmava); margin: 12px 0 8px; padding-bottom: 6px; border-bottom: 2px solid var(--ruzova); }
+  h2 .cis { display: inline-block; min-width: 28px; height: 28px; line-height: 28px; border-radius: 50%; background: var(--accent); color: #fff;
+    text-align: center; font-size: 16px; margin-right: 8px; vertical-align: 2px; }
+  .rule { background: var(--mark); border-left: 4px solid var(--accent); border-radius: 8px; padding: 6px 12px; margin: 8px 0; }
+  .prakticky { background: var(--prakticky); border-left: 4px solid var(--zelena); border-radius: 8px; padding: 6px 12px; margin: 8px 0; }
+  .prakticky::before { content: "Na konkrétních číslech: "; font-weight: 700; color: var(--zelena); }
+  .zivot { margin: 8px 0; padding: 6px 12px; border-radius: 8px; border-left: 4px solid var(--ruzova); background: #fff0f5; }
+  .zivot::before { content: "Ze života: "; font-weight: 700; color: var(--accent); }
+  .pozor { margin: 8px 0; padding: 6px 12px; border-radius: 8px; border-left: 4px solid var(--cervena); background: #fff1f1; }
+  .pozor::before { content: "Pozor: "; font-weight: 700; color: var(--cervena); }
+  .povzbuzeni { margin: 10px 0; padding: 8px 12px; border-radius: 8px; border: 1px solid #f6b3c8; color: var(--tmava); font-weight: 600;
+    background: linear-gradient(90deg, #ffe0ea 0%, #fff3f7 100%); }
+  .doplneno { font-size: 14px; color: var(--muted); border: 1px dashed #d9a8b8; border-radius: 8px; padding: 4px 10px; margin: 8px 0; }
+  .obal { overflow-x: auto; }
+  table.tab { border-collapse: collapse; margin: 8px 0; font-size: 15px; }
+  table.tab td, table.tab th { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+  table.tab th { background: #ffe3ec; color: var(--tmava); }
+  ol li, ul li { margin: 4px 0; }
+  main .porozumeni { color: var(--muted); margin-top: 6px; }
+
+  /* ---------- ovládání tabulky ---------- */
+  .ovladani { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  #hledat { flex: 1 1 260px; min-width: 0; font: inherit; font-size: 16px; padding: 6px 10px; border: 1px solid var(--ruzova); border-radius: 8px; background: #fff; }
+  .tl { font: inherit; font-size: 14px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--accent); color: var(--accent); background: var(--paper); cursor: pointer; }
+  .tl[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  #navrhy { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; min-height: 0; }
+  #navrhy:empty { display: none; }
+  #hlaska { font-size: 14px; color: var(--muted); }
+
+  /* ---------- tabulka ---------- */
+  .tab-obal { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+  #psp { display: grid; grid-template-columns: 18px repeat(18, minmax(0, 1fr)); gap: 2px; min-width: 720px; }
+  #psp .hl { font-size: 11px; color: var(--muted); text-align: center; line-height: 1.15; align-self: end; padding-bottom: 2px; }
+  #psp .hl b { display: block; color: var(--tmava); font-size: 12px; }
+  #psp .per { font-size: 12px; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+  .bun { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; aspect-ratio: 1 / 1.12;
+    border: 1px solid rgba(0,0,0,.12); border-radius: 5px; padding: 1px; font: inherit; color: var(--text); cursor: pointer; overflow: hidden;
+    background: #fff; line-height: 1.05; -webkit-tap-highlight-color: transparent; }
+  .bun .z { position: absolute; top: 2px; left: 3px; font-size: 10px; color: #5b4a50; }
+  .bun .s { font-weight: 700; font-size: 17px; }
+  .bun .n, .bun .ar, .bun .ox { display: none; font-size: 9px; color: #4a3a40; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bun .rad { position: absolute; top: 1px; right: 2px; font-size: 9px; color: #8a6d00; }
+  .bun.pis { box-shadow: inset 0 0 0 2px var(--accent); }
+  .bun.vyb { outline: 3px solid var(--tmava); outline-offset: 1px; z-index: 2; }
+  .bun.mezera { cursor: default; background: transparent; border: 1px dashed #d9a8b8; font-size: 10px; color: var(--muted); text-align: center; }
+  #psp.jen-pis .bun:not(.pis):not(.mezera) { opacity: .22; }
+  .d-alk { background: var(--alk); } .d-alz { background: var(--alz); } .d-pre { background: var(--pre); } .d-kov { background: var(--kov); }
+  .d-pol { background: var(--pol); } .d-nek { background: var(--nek); } .d-hal { background: var(--hal); } .d-vzp { background: var(--vzp); }
+  .d-lan { background: var(--lan); } .d-akt { background: var(--akt); }
+  #psp.skup .bun { background: var(--ss); } #psp.skup .k-g { background: var(--sg); } #psp.skup .k-l { background: var(--sl); } #psp.skup .k-q { background: var(--sq); }
+  .fmez { grid-column: 1 / -1; height: 8px; }
+  @media (min-width: 1000px) {
+    .bun .n, .bun .ar { display: block; }
+    .bun .s { font-size: 19px; }
+    .bun { aspect-ratio: 1 / 1; }
+  }
+  .legenda { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
+  .legenda[hidden] { display: none; }
+  .legenda span { display: inline-flex; align-items: center; gap: 4px; }
+  .legenda i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.15); }
+  .legenda .ram { box-shadow: inset 0 0 0 2px var(--accent); background: #fff; }
+
+  /* ---------- karta prvku ---------- */
+  #karta { background: var(--paper); border-radius: 12px; border-top: 3px solid var(--ruzova); box-shadow: 0 6px 18px rgba(176,35,90,.08);
+    padding: 10px 16px 12px; margin: 12px auto 0; max-width: 860px; }
+  #karta .hlava { display: flex; align-items: center; gap: 14px; }
+  #karta .velka { flex: 0 0 auto; width: 84px; height: 92px; border-radius: 10px; border: 1px solid rgba(0,0,0,.15); position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #karta .velka .z { position: absolute; top: 4px; left: 6px; font-size: 14px; }
+  #karta .velka .s { font-size: 34px; font-weight: 700; line-height: 1; }
+  #karta .velka .ar { font-size: 12px; margin-top: 4px; }
+  #karta h2 { margin: 0; font-size: 24px; color: var(--tmava); }
+  #karta .druh { color: var(--muted); font-size: 15px; }
+  #karta .sipky { margin-left: auto; display: flex; gap: 6px; }
+  #karta dl { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 3px 14px; margin: 10px 0 0; font-size: 16px; }
+  #karta dt { color: var(--muted); }
+  #karta dd { margin: 0; }
+  @media (max-width: 600px) { #karta dl { grid-template-columns: minmax(0, 1fr); } #karta dt { margin-top: 6px; font-size: 14px; } #karta .hlava { flex-wrap: wrap; } }
+  .nuk { display: inline-flex; align-items: center; margin: 0 2px; }
+  .nuk .ci { display: inline-flex; flex-direction: column; align-items: flex-end; font-size: .68em; line-height: 1.05; margin-right: 1px; }
+  .nuk .zn { font-weight: 600; }
+  .jadra { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .jadra span { white-space: nowrap; }
+
+  @media print {
+    @page { size: A4 landscape; margin: 8mm; }
+    body { background: #fff; font-size: 12px; }
+    #panel, svg.banner, .povzbuzeni, .porozumeni, .ovladani, #navrhy, #hlaska, #karta, .meta.ovl { display: none !important; }
+    main, .siroky { max-width: none; padding: 0; }
+    h1 { font-size: 16px; margin: 0 0 2px; }
+    .tab-obal { overflow: visible; }
+    #psp { min-width: 0; gap: 1px; grid-template-columns: 4mm repeat(18, 1fr); }
+    #psp.jen-pis .bun:not(.pis) { opacity: 1; }
+    .bun { aspect-ratio: auto; height: 17.5mm; border-radius: 2px; border-color: #999; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .bun.vyb { outline: none; }
+    .bun .z { font-size: 6.5pt; top: 1px; left: 2px; }
+    .bun .s { font-size: 11pt; }
+    .bun .n, .bun .ar, .bun .ox { display: block; font-size: 5.6pt; }
+    .bun .rad { font-size: 6pt; }
+    #psp .hl, #psp .per { font-size: 6.5pt; }
+    #psp .hl b { font-size: 7pt; }
+    .legenda { font-size: 8pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .tabulka-strana { break-after: page; }
+    section.sekce { box-shadow: none; border: 1px solid #bbb; break-inside: avoid; padding: 2px 10px 6px; margin: 6px 0; }
+    .rule, .prakticky, .zivot, .pozor { background: #fff; border: 1px solid #bbb; }
+    .casti { columns: 2; column-gap: 8mm; }
+  }
+</style>
+<script src="../system/lib/zaznam.js"></script>
+<script src="../system/lib/sledovani.js" data-typ="tahak"></script>
+</head>
+<body>
+<div id="panel">
+  <div class="panel-title"><span>Periodická soustava prvků</span> <span class="ver">· v01</span></div>
+  <a href="../">Rozcestník</a>
+</div>
+
+<div class="tabulka-strana">
+<main style="padding-bottom: 0">
+<svg class="banner" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 130" role="img" aria-label="Rozkvetlá třešňová větev a padající okvětní lístky"><defs><linearGradient id="bn-nebe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc2d6"/><stop offset="1" stop-color="#fff0f5"/></linearGradient><clipPath id="bn-okraj"><rect width="860" height="130" rx="12"/></clipPath><g id="bn-kvet"><g fill="#f8a5c2" stroke="#d6336c" stroke-width=".7"><path id="bn-l" d="M0 -2C-7 -9 -6 -18 0 -20C6 -18 7 -9 0 -2Z"/><use href="#bn-l" transform="rotate(72)"/><use href="#bn-l" transform="rotate(144)"/><use href="#bn-l" transform="rotate(216)"/><use href="#bn-l" transform="rotate(288)"/></g><circle r="4" fill="#ffd54f"/></g><path id="bn-p" d="M0 0C-5 -5 -4 -11 0 -13C4 -11 5 -5 0 0Z" fill="#f8a5c2"/></defs><g clip-path="url(#bn-okraj)"><rect width="860" height="130" fill="url(#bn-nebe)"/><circle cx="730" cy="48" r="34" fill="#fff" opacity=".55"/><path d="M-10 118C120 96 230 84 340 58C420 40 470 44 540 22" fill="none" stroke="#6d4335" stroke-width="7" stroke-linecap="round"/><path d="M210 90C250 60 270 40 300 14M380 50C420 60 450 80 470 104" fill="none" stroke="#6d4335" stroke-width="4" stroke-linecap="round"/><use href="#bn-kvet" transform="translate(120 98) scale(.9)"/><use href="#bn-kvet" transform="translate(232 74)"/><use href="#bn-kvet" transform="translate(300 18) scale(.8) rotate(20)"/><use href="#bn-kvet" transform="translate(345 56) scale(1.1) rotate(40)"/><use href="#bn-kvet" transform="translate(455 40) scale(.9) rotate(10)"/><use href="#bn-kvet" transform="translate(468 100) scale(.75) rotate(30)"/><use href="#bn-kvet" transform="translate(538 24) scale(.85) rotate(55)"/><use href="#bn-p" transform="translate(600 40) rotate(30)"/><use href="#bn-p" transform="translate(650 86) rotate(-40)"/><use href="#bn-p" transform="translate(705 104) rotate(70)"/><use href="#bn-p" transform="translate(770 78) rotate(15)"/><use href="#bn-p" transform="translate(815 30) rotate(-25)"/><use href="#bn-p" transform="translate(570 96) rotate(110)"/></g></svg>
+<h1>Periodická soustava prvků</h1>
+<p class="meta ovl">Klepni na prvek – pod tabulkou se ukáže jeho karta. Prvek najdeš i podle protonového čísla, značky nebo názvu.</p>
+<div class="povzbuzeni">Tabulku se nemusíš učit nazpaměť – stačí v ní umět rychle najít, co potřebuješ. Na to je tenhle tahák.</div>
+<div class="ovladani">
+  <input id="hledat" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Najdi prvek: 90, Th nebo thorium">
+  <button class="tl" id="t-pis" aria-pressed="false">Jen 30 prvků z písemky</button>
+  <button class="tl" id="t-skup" aria-pressed="false">Barvy: skupenství</button>
+</div>
+<div id="navrhy"></div>
+<div id="hlaska"></div>
+</main>
+<div class="siroky">
+  <div class="tab-obal"><div id="psp" aria-label="Periodická tabulka prvků"></div></div>
+  <div class="legenda" id="leg-druh">
+    <span><i class="d-alk"></i>alkalické kovy</span><span><i class="d-alz"></i>kovy alkalických zemin</span><span><i class="d-pre"></i>přechodné kovy</span>
+    <span><i class="d-kov"></i>ostatní kovy</span><span><i class="d-lan"></i>lanthanoidy</span><span><i class="d-akt"></i>aktinoidy</span>
+    <span><i class="d-pol"></i>polokovy</span><span><i class="d-nek"></i>nekovy</span><span><i class="d-hal"></i>halogeny</span><span><i class="d-vzp"></i>vzácné plyny</span>
+    <span><i class="ram"></i>prvek z písemky (30)</span><span>☢ jen radioaktivní izotopy</span>
+  </div>
+  <div class="legenda" id="leg-skup" hidden>
+    <span><i style="background:var(--ss)"></i>pevná látka</span><span><i style="background:var(--sl)"></i>kapalina</span>
+    <span><i style="background:var(--sg)"></i>plyn</span><span><i style="background:var(--sq)"></i>neznámé</span><span>(při 20 °C)</span>
+  </div>
+  <div id="karta" hidden></div>
+</div>
+</div>
+
+<main>
+<p class="doplneno">Doplněno, není v zápiscích: druh prvku (barvy), skupenství a oxidační čísla prvků, které v názvosloví nebyly, jsou převzaté z chemických tabulek.</p>
+<div class="casti">
+<section class="sekce" id="s1">
+<h2><span class="cis">1</span> Co je v políčku prvku</h2>
+<div class="rule">Vlevo nahoře je <b>protonové číslo Z</b> = počet protonů v jádře = počet elektronů v neutrálním atomu. Uprostřed <b>značka</b>, pod ní <b>český název</b> a <b>relativní atomová hmotnost</b> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">r</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>. Prvky jsou v tabulce seřazené podle Z.</div>
+<div class="prakticky">Sodík Na: <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">Z</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">11</span></span></span></span> → v jádře 11 protonů, v obalu 11 elektronů. <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">r</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">22</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">99</span></span></span></span>, ve výpočtech počítáme 23.</div>
+<div class="zivot">Kuchyňská sůl NaCl je ze sodíku (Z = 11) a chloru (Z = 17) – v tabulce je najdeš ve 3. řádku, sodík úplně vlevo a chlor skoro vpravo.</div>
+<div data-porozumeni="1. Co je v políčku prvku"></div>
+</section>
+
+<section class="sekce" id="s2">
+<h2><span class="cis">2</span> Protonové a nukleonové číslo</h2>
+<div class="rule">Nukleonové číslo <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal">A</span></span></span></span> = počet protonů + počet neutronů: <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">Z</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.10903em;">N</span></span></span></span>, takže <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">Z</span></span></span></span>. Zápis jádra: <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1167em;vertical-align:-0.2753em;"></span><span class="mord"><span class="mord"></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-2.4247em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.07153em;">Z</span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">A</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2753em;"><span></span></span></span></span></span></span><span class="mord mathrm">X</span></span></span></span> (nahoře A, dole Z). <b>A v tabulce není</b> – izotopy jednoho prvku mají stejné Z, ale různé A.</div>
+<div class="prakticky"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0622em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord"></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4519em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">92</span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">238</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span><span class="mord mathrm">U</span></span></span></span>: 92 protonů a <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">238</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">92</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">146</span></span></span></span> neutronů. Chlor <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0622em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord"></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4519em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">17</span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">35</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathrm">Cl</span></span></span></span></span> a <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0622em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord"></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4519em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">17</span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">37</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathrm">Cl</span></span></span></span></span>: oba mají 17 protonů, neutronů 18 a 20.</div>
+<p>U většiny prvků, které mají jen radioaktivní izotopy (☢), je místo <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">r</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> v hranaté závorce nukleonové číslo nejstabilnějšího izotopu, např. radon [222]. Výjimky thorium, protaktinium a uran mají <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">r</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> – jejich izotopy jsou v přírodě ve stálém poměru.</p>
+<div data-porozumeni="2. Protonové a nukleonové číslo"></div>
+</section>
+
+<section class="sekce" id="s3">
+<h2><span class="cis">3</span> Prvek podle protonového čísla</h2>
+<div class="rule">Který prvek to je, určuje <b>jen Z</b>. Když se při jaderné přeměně změní Z, vznikne <b>jiný prvek</b> – najdi ho v tabulce podle nového Z (stačí napsat číslo do hledání nahoře).</div>
+<div class="prakticky"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0622em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord"></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4519em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">92</span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">234</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span><span class="mord mathrm">U</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0622em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord"></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4519em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">90</span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">230</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span><span class="mord text"><span class="mord">?</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0622em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord"></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4519em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">4</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathrm">He</span></span></span></span></span>: dole <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">92</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">90</span></span></span></span> → v tabulce Z = 90 je thorium, výsledek je <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0622em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord"></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4519em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">90</span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">230</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathrm">Th</span></span></span></span></span>, ne U. Uhlík <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0622em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord"></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4519em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">6</span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">14</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span><span class="mord mathrm">C</span></span></span></span> po přeměně β⁻: <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">Z</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">6</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">7</span></span></span></span> → dusík <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0622em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord"></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4519em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">7</span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">14</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span><span class="mord mathrm">N</span></span></span></span>.</div>
+<div class="pozor">Přeměna α: Z − 2 (o dvě políčka zpět), β⁻: Z + 1 (o políčko dál), β⁺: Z − 1 (o políčko zpět). Prvek vždy znovu najdi v tabulce.</div>
+<div data-porozumeni="3. Prvek podle protonového čísla"></div>
+</section>
+
+<section class="sekce" id="s4">
+<h2><span class="cis">4</span> Relativní atomová hmotnost</h2>
+<div class="rule"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">r</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> říká, kolikrát je atom těžší než atomová hmotnostní konstanta <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">m</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">u</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">661</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">27</span></span></span></span></span></span></span></span></span></span></span></span> kg. Je bez jednotky a není celé číslo, protože je to průměr přes izotopy prvku. Molární hmotnost <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.10903em;">M</span></span></span></span> v g/mol má stejné číslo.</div>
+<div class="prakticky">Chlor má <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">r</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">35</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">45</span></span></span></span> (směs ³⁵Cl a ³⁷Cl), ve výpočtech 35,5. <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.10903em;">M</span><span class="mopen">(</span><span class="mord"><span class="mord mathrm">NaCl</span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">23</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">35</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">5</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">58</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">5</span></span></span></span> g/mol.</div>
+<div class="pozor">Ve škole se počítá se zaokrouhlenými hodnotami (H 1, C 12, O 16, Cl 35,5, Cu 63,5 …) – v kartě prvku jsou jako „ve výpočtech ve škole“. V písemce použij tabulku, kterou dostaneš.</div>
+<div data-porozumeni="4. Relativní atomová hmotnost"></div>
+</section>
+
+<section class="sekce" id="s5">
+<h2><span class="cis">5</span> Skupiny a periody</h2>
+<div class="rule"><b>Řádek = perioda</b> (1 až 7), <b>sloupec = skupina</b> (1 až 18; ve starším značení I.A až VIII.A a skupiny B). Lanthanoidy a aktinoidy jsou kvůli šířce vytažené pod tabulku.</div>
+<div class="obal"><table class="tab">
+<tr><th>skupina</th><th>název</th><th>v názvosloví</th></tr>
+<tr><td>1. (I.A)</td><td>alkalické kovy (Li, Na, K …)</td><td>oxidační číslo I</td></tr>
+<tr><td>2. (II.A)</td><td>kovy alkalických zemin (Mg, Ca, Ba …)</td><td>oxidační číslo II</td></tr>
+<tr><td>17. (VII.A)</td><td>halogeny (F, Cl, Br, I)</td><td>v halogenidech −I</td></tr>
+<tr><td>18. (VIII.A)</td><td>vzácné plyny (He, Ne, Ar …)</td><td>–</td></tr>
+</table></div>
+<div class="prakticky">Hydridy nekovů – počet vodíků podle skupiny: BH₃ (III.A) 3, CH₄ (IV.A) 4, NH₃ (V.A) 3, H₂O (VI.A) 2, HF (VII.A) 1. Peroxidy: draslík je v 1. skupině → K₂O₂, vápník ve 2. skupině → CaO₂.</div>
+<div data-porozumeni="5. Skupiny a periody"></div>
+</section>
+
+<section class="sekce" id="s6">
+<h2><span class="cis">6</span> Oxidační čísla</h2>
+<div class="rule"><b>Vždy stejné:</b> Li, Na, K I · Mg, Ca, Zn II · Al III · O −II (v peroxidech −I) · F −I. <b>Ostatní</b> prvky mají víc oxidačních čísel – které je ve sloučenině, prozradí koncovka názvu. Běžná oxidační čísla najdeš v kartě prvku.</div>
+<div class="prakticky">Olovo má II nebo IV: PbS je sulfid olovnatý (II), PbO₂ oxid olovičitý (IV). Železo: Fe(OH)₃ je hydroxid železitý (III), FeS₂ disulfid železnatý (II).</div>
+<div class="pozor">CaO₂ není oxid – dva kyslíky po −II by daly −4, ale vápník má vždy jen II. Je to peroxid vápenatý.</div>
+<div data-porozumeni="6. Oxidační čísla"></div>
+</section>
+
+</div>
+</main>
+
+<script>
+const PRVKY = [{"z":1,"s":"H","n":"vodík","p":1,"g":1,"st":"I.A","d":"nek","sk":"g","ar":1.008,"ars":"1,008","ox":"I, −I","skola":"1","vzdy":"v kyselinách a hydroxidech I, v hydridech kovů −I","pis":1,"j":[1,2,3],"jr":[3],"zivot":"ve vodě H₂O, nejlehčí plyn"},{"z":2,"s":"He","n":"helium","p":1,"g":18,"st":"VIII.A","d":"vzp","sk":"g","ar":4.003,"ars":"4,003","ox":"0","pis":1,"j":[4],"zivot":"balonky, které letí vzhůru"},{"z":3,"s":"Li","n":"lithium","p":2,"g":1,"st":"I.A","d":"alk","sk":"s","ar":6.94,"ars":"6,94","ox":"I","vzdy":"vždy I","pis":1,"zivot":"baterie v mobilu"},{"z":4,"s":"Be","n":"beryllium","p":2,"g":2,"st":"II.A","d":"alz","sk":"s","ar":9.012,"ars":"9,012","ox":"II","j":[9]},{"z":5,"s":"B","n":"bor","p":2,"g":13,"st":"III.A","d":"pol","sk":"s","ar":10.81,"ars":"10,81","ox":"III"},{"z":6,"s":"C","n":"uhlík","p":2,"g":14,"st":"IV.A","d":"nek","sk":"s","ar":12.01,"ars":"12,01","ox":"IV, II, −IV","skola":"12","pis":1,"j":[12,13,14],"jr":[14],"zivot":"tuha v tužce, diamant, uhlí"},{"z":7,"s":"N","n":"dusík","p":2,"g":15,"st":"V.A","d":"nek","sk":"g","ar":14.01,"ars":"14,01","ox":"−III, I, II, III, IV, V","skola":"14","pis":1,"j":[14],"zivot":"tvoří asi 78 % vzduchu"},{"z":8,"s":"O","n":"kyslík","p":2,"g":16,"st":"VI.A","d":"nek","sk":"g","ar":16.0,"ars":"16,00","ox":"−II (v peroxidech −I)","skola":"16","vzdy":"vždy −II (v peroxidech −I)","pis":1,"j":[16,17],"zivot":"dýcháme ho, asi 21 % vzduchu"},{"z":9,"s":"F","n":"fluor","p":2,"g":17,"st":"VII.A","d":"hal","sk":"g","ar":19.0,"ars":"19,00","ox":"−I","vzdy":"vždy −I","pis":1,"j":[19],"zivot":"zubní pasta (fluoridy chrání zuby)"},{"z":10,"s":"Ne","n":"neon","p":2,"g":18,"st":"VIII.A","d":"vzp","sk":"g","ar":20.18,"ars":"20,18","ox":"0","pis":1,"j":[22],"zivot":"svítící reklamy"},{"z":11,"s":"Na","n":"sodík","p":3,"g":1,"st":"I.A","d":"alk","sk":"s","ar":22.99,"ars":"22,99","ox":"I","skola":"23","vzdy":"vždy I","pis":1,"j":[22,23],"jr":[22],"zivot":"kuchyňská sůl NaCl","lat":"Natrium"},{"z":12,"s":"Mg","n":"hořčík","p":3,"g":2,"st":"II.A","d":"alz","sk":"s","ar":24.31,"ars":"24,31","ox":"II","skola":"24,3","vzdy":"vždy II","pis":1,"j":[24],"zivot":"hořčík v tabletách proti křečím"},{"z":13,"s":"Al","n":"hliník","p":3,"g":13,"st":"III.A","d":"kov","sk":"s","ar":26.98,"ars":"26,98","ox":"III","skola":"27","vzdy":"vždy III","pis":1,"j":[27],"zivot":"alobal, plechovky"},{"z":14,"s":"Si","n":"křemík","p":3,"g":14,"st":"IV.A","d":"pol","sk":"s","ar":28.09,"ars":"28,09","ox":"IV, −IV","pis":1,"j":[30],"zivot":"písek, sklo, počítačové čipy"},{"z":15,"s":"P","n":"fosfor","p":3,"g":15,"st":"V.A","d":"nek","sk":"s","ar":30.97,"ars":"30,97","ox":"V, III, −III","skola":"31","pis":1,"j":[30],"jr":[30],"zivot":"škrtátko na krabičce zápalek"},{"z":16,"s":"S","n":"síra","p":3,"g":16,"st":"VI.A","d":"nek","sk":"s","ar":32.06,"ars":"32,06","ox":"−II, IV, VI","skola":"32","vzdy":"v sulfidech −II","pis":1,"j":[30],"jr":[30],"zivot":"žlutá látka u sopek, zápach zkažených vajec","lat":"Sulfur – proto „sulfid“"},{"z":17,"s":"Cl","n":"chlor","p":3,"g":17,"st":"VII.A","d":"hal","sk":"g","ar":35.45,"ars":"35,45","ox":"−I, I, III, V, VII","skola":"35,5","vzdy":"v halogenidech vždy −I","pis":1,"j":[35,36,37],"jr":[36],"zivot":"bazén (dezinfekce), kuchyňská sůl NaCl"},{"z":18,"s":"Ar","n":"argon","p":3,"g":18,"st":"VIII.A","d":"vzp","sk":"g","ar":39.95,"ars":"39,95","ox":"0","pis":1,"j":[36,40],"zivot":"třetí nejčastější plyn ve vzduchu"},{"z":19,"s":"K","n":"draslík","p":4,"g":1,"st":"I.A","d":"alk","sk":"s","ar":39.1,"ars":"39,10","ox":"I","skola":"39,1 (ve vzorovém testu 39)","vzdy":"vždy I","pis":1,"j":[40],"jr":[40],"zivot":"banány, hnojiva","lat":"Kalium"},{"z":20,"s":"Ca","n":"vápník","p":4,"g":2,"st":"II.A","d":"alz","sk":"s","ar":40.08,"ars":"40,08","ox":"II","skola":"40","vzdy":"vždy II","pis":1,"j":[40],"zivot":"kosti, zuby, mléko, vápenec"},{"z":21,"s":"Sc","n":"skandium","p":4,"g":3,"st":"III.B","d":"pre","sk":"s","ar":44.96,"ars":"44,96","ox":"III"},{"z":22,"s":"Ti","n":"titan","p":4,"g":4,"st":"IV.B","d":"pre","sk":"s","ar":47.87,"ars":"47,87","ox":"IV, III, II"},{"z":23,"s":"V","n":"vanad","p":4,"g":5,"st":"V.B","d":"pre","sk":"s","ar":50.94,"ars":"50,94","ox":"V, IV, III, II"},{"z":24,"s":"Cr","n":"chrom","p":4,"g":6,"st":"VI.B","d":"pre","sk":"s","ar":52.0,"ars":"52,00","ox":"III, VI, II","pis":1,"zivot":"lesklé pochromované kohoutky"},{"z":25,"s":"Mn","n":"mangan","p":4,"g":7,"st":"VII.B","d":"pre","sk":"s","ar":54.94,"ars":"54,94","ox":"II, IV, VI, VII","pis":1,"j":[55],"zivot":"ocel, „hypermangan“ (fialový roztok)"},{"z":26,"s":"Fe","n":"železo","p":4,"g":8,"st":"VIII.B","d":"pre","sk":"s","ar":55.85,"ars":"55,85","ox":"II, III","skola":"56","pis":1,"j":[55],"jr":[55],"zivot":"ocel, hřebíky, v krvi (hemoglobin)","lat":"Ferrum"},{"z":27,"s":"Co","n":"kobalt","p":4,"g":9,"st":"VIII.B","d":"pre","sk":"s","ar":58.93,"ars":"58,93","ox":"II, III"},{"z":28,"s":"Ni","n":"nikl","p":4,"g":10,"st":"VIII.B","d":"pre","sk":"s","ar":58.69,"ars":"58,69","ox":"II"},{"z":29,"s":"Cu","n":"měď","p":4,"g":11,"st":"I.B","d":"pre","sk":"s","ar":63.55,"ars":"63,55","ox":"II, I","skola":"63,5","pis":1,"zivot":"elektrické kabely","lat":"Cuprum"},{"z":30,"s":"Zn","n":"zinek","p":4,"g":12,"st":"II.B","d":"pre","sk":"s","ar":65.38,"ars":"65,38","ox":"II","skola":"65,4","vzdy":"vždy II","pis":1,"zivot":"pozinkovaný plech, mast na opruzeniny"},{"z":31,"s":"Ga","n":"gallium","p":4,"g":13,"st":"III.A","d":"kov","sk":"s","ar":69.72,"ars":"69,72","ox":"III"},{"z":32,"s":"Ge","n":"germanium","p":4,"g":14,"st":"IV.A","d":"pol","sk":"s","ar":72.63,"ars":"72,63","ox":"IV, II"},{"z":33,"s":"As","n":"arsen","p":4,"g":15,"st":"V.A","d":"pol","sk":"s","ar":74.92,"ars":"74,92","ox":"III, V, −III"},{"z":34,"s":"Se","n":"selen","p":4,"g":16,"st":"VI.A","d":"nek","sk":"s","ar":78.97,"ars":"78,97","ox":"−II, IV, VI"},{"z":35,"s":"Br","n":"brom","p":4,"g":17,"st":"VII.A","d":"hal","sk":"l","ar":79.9,"ars":"79,90","ox":"−I, I, V","vzdy":"v halogenidech vždy −I","pis":1,"zivot":"jediný nekov, který je za normálních podmínek kapalný"},{"z":36,"s":"Kr","n":"krypton","p":4,"g":18,"st":"VIII.A","d":"vzp","sk":"g","ar":83.8,"ars":"83,80","ox":"0"},{"z":37,"s":"Rb","n":"rubidium","p":5,"g":1,"st":"I.A","d":"alk","sk":"s","ar":85.47,"ars":"85,47","ox":"I"},{"z":38,"s":"Sr","n":"stroncium","p":5,"g":2,"st":"II.A","d":"alz","sk":"s","ar":87.62,"ars":"87,62","ox":"II","j":[90],"jr":[90]},{"z":39,"s":"Y","n":"yttrium","p":5,"g":3,"st":"III.B","d":"pre","sk":"s","ar":88.91,"ars":"88,91","ox":"III","j":[90],"jr":[90]},{"z":40,"s":"Zr","n":"zirkonium","p":5,"g":4,"st":"IV.B","d":"pre","sk":"s","ar":91.22,"ars":"91,22","ox":"IV"},{"z":41,"s":"Nb","n":"niob","p":5,"g":5,"st":"V.B","d":"pre","sk":"s","ar":92.91,"ars":"92,91","ox":"V"},{"z":42,"s":"Mo","n":"molybden","p":5,"g":6,"st":"VI.B","d":"pre","sk":"s","ar":95.95,"ars":"95,95","ox":"VI, IV","j":[96]},{"z":43,"s":"Tc","n":"technecium","p":5,"g":7,"st":"VII.B","d":"pre","sk":"s","a":98,"ox":"VII, IV","rad":1,"j":[96],"jr":[96]},{"z":44,"s":"Ru","n":"ruthenium","p":5,"g":8,"st":"VIII.B","d":"pre","sk":"s","ar":101.07,"ars":"101,07","ox":"III, IV, VIII"},{"z":45,"s":"Rh","n":"rhodium","p":5,"g":9,"st":"VIII.B","d":"pre","sk":"s","ar":102.91,"ars":"102,91","ox":"III"},{"z":46,"s":"Pd","n":"palladium","p":5,"g":10,"st":"VIII.B","d":"pre","sk":"s","ar":106.42,"ars":"106,42","ox":"II, IV"},{"z":47,"s":"Ag","n":"stříbro","p":5,"g":11,"st":"I.B","d":"pre","sk":"s","ar":107.87,"ars":"107,87","ox":"I","pis":1,"zivot":"šperky, příbory","lat":"Argentum"},{"z":48,"s":"Cd","n":"kadmium","p":5,"g":12,"st":"II.B","d":"pre","sk":"s","ar":112.41,"ars":"112,41","ox":"II"},{"z":49,"s":"In","n":"indium","p":5,"g":13,"st":"III.A","d":"kov","sk":"s","ar":114.82,"ars":"114,82","ox":"III"},{"z":50,"s":"Sn","n":"cín","p":5,"g":14,"st":"IV.A","d":"kov","sk":"s","ar":118.71,"ars":"118,71","ox":"II, IV","pis":1,"zivot":"pájka, cínoví vojáčci","lat":"Stannum"},{"z":51,"s":"Sb","n":"antimon","p":5,"g":15,"st":"V.A","d":"pol","sk":"s","ar":121.76,"ars":"121,76","ox":"III, V"},{"z":52,"s":"Te","n":"tellur","p":5,"g":16,"st":"VI.A","d":"pol","sk":"s","ar":127.6,"ars":"127,60","ox":"−II, IV, VI"},{"z":53,"s":"I","n":"jod","p":5,"g":17,"st":"VII.A","d":"hal","sk":"s","ar":126.9,"ars":"126,90","ox":"−I, I, V, VII","vzdy":"v halogenidech vždy −I","pis":1,"zivot":"jodizovaná sůl, jodová tinktura na rány"},{"z":54,"s":"Xe","n":"xenon","p":5,"g":18,"st":"VIII.A","d":"vzp","sk":"g","ar":131.29,"ars":"131,29","ox":"0 (výjimečně II, IV, VI)"},{"z":55,"s":"Cs","n":"cesium","p":6,"g":1,"st":"I.A","d":"alk","sk":"s","ar":132.91,"ars":"132,91","ox":"I"},{"z":56,"s":"Ba","n":"baryum","p":6,"g":2,"st":"II.A","d":"alz","sk":"s","ar":137.33,"ars":"137,33","ox":"II","skola":"137,3"},{"z":57,"s":"La","n":"lanthan","p":6,"g":3,"st":"III.B","d":"lan","sk":"s","ar":138.91,"ars":"138,91","ox":"III"},{"z":58,"s":"Ce","n":"cer","p":6,"g":3,"st":"III.B","d":"lan","sk":"s","ar":140.12,"ars":"140,12","ox":"III, IV"},{"z":59,"s":"Pr","n":"praseodym","p":6,"g":3,"st":"III.B","d":"lan","sk":"s","ar":140.91,"ars":"140,91","ox":"III"},{"z":60,"s":"Nd","n":"neodym","p":6,"g":3,"st":"III.B","d":"lan","sk":"s","ar":144.24,"ars":"144,24","ox":"III"},{"z":61,"s":"Pm","n":"promethium","p":6,"g":3,"st":"III.B","d":"lan","sk":"s","a":145,"ox":"III","rad":1},{"z":62,"s":"Sm","n":"samarium","p":6,"g":3,"st":"III.B","d":"lan","sk":"s","ar":150.36,"ars":"150,36","ox":"III, II"},{"z":63,"s":"Eu","n":"europium","p":6,"g":3,"st":"III.B","d":"lan","sk":"s","ar":151.96,"ars":"151,96","ox":"III, II"},{"z":64,"s":"Gd","n":"gadolinium","p":6,"g":3,"st":"III.B","d":"lan","sk":"s","ar":157.25,"ars":"157,25","ox":"III"},{"z":65,"s":"Tb","n":"terbium","p":6,"g":3,"st":"III.B","d":"lan","sk":"s","ar":158.93,"ars":"158,93","ox":"III"},{"z":66,"s":"Dy","n":"dysprosium","p":6,"g":3,"st":"III.B","d":"lan","sk":"s","ar":162.5,"ars":"162,50","ox":"III"},{"z":67,"s":"Ho","n":"holmium","p":6,"g":3,"st":"III.B","d":"lan","sk":"s","ar":164.93,"ars":"164,93","ox":"III"},{"z":68,"s":"Er","n":"erbium","p":6,"g":3,"st":"III.B","d":"lan","sk":"s","ar":167.26,"ars":"167,26","ox":"III"},{"z":69,"s":"Tm","n":"thulium","p":6,"g":3,"st":"III.B","d":"lan","sk":"s","ar":168.93,"ars":"168,93","ox":"III"},{"z":70,"s":"Yb","n":"ytterbium","p":6,"g":3,"st":"III.B","d":"lan","sk":"s","ar":173.05,"ars":"173,05","ox":"III, II"},{"z":71,"s":"Lu","n":"lutecium","p":6,"g":3,"st":"III.B","d":"lan","sk":"s","ar":174.97,"ars":"174,97","ox":"III"},{"z":72,"s":"Hf","n":"hafnium","p":6,"g":4,"st":"IV.B","d":"pre","sk":"s","ar":178.49,"ars":"178,49","ox":"IV"},{"z":73,"s":"Ta","n":"tantal","p":6,"g":5,"st":"V.B","d":"pre","sk":"s","ar":180.95,"ars":"180,95","ox":"V"},{"z":74,"s":"W","n":"wolfram","p":6,"g":6,"st":"VI.B","d":"pre","sk":"s","ar":183.84,"ars":"183,84","ox":"VI"},{"z":75,"s":"Re","n":"rhenium","p":6,"g":7,"st":"VII.B","d":"pre","sk":"s","ar":186.21,"ars":"186,21","ox":"VII, IV"},{"z":76,"s":"Os","n":"osmium","p":6,"g":8,"st":"VIII.B","d":"pre","sk":"s","ar":190.23,"ars":"190,23","ox":"IV, VIII"},{"z":77,"s":"Ir","n":"iridium","p":6,"g":9,"st":"VIII.B","d":"pre","sk":"s","ar":192.22,"ars":"192,22","ox":"III, IV"},{"z":78,"s":"Pt","n":"platina","p":6,"g":10,"st":"VIII.B","d":"pre","sk":"s","ar":195.08,"ars":"195,08","ox":"II, IV"},{"z":79,"s":"Au","n":"zlato","p":6,"g":11,"st":"I.B","d":"pre","sk":"s","ar":196.97,"ars":"196,97","ox":"III, I","pis":1,"zivot":"šperky, zlaté mince a cihly","lat":"Aurum"},{"z":80,"s":"Hg","n":"rtuť","p":6,"g":12,"st":"II.B","d":"pre","sk":"l","ar":200.59,"ars":"200,59","ox":"II, I","pis":1,"zivot":"jediný kov kapalný za pokojové teploty, staré teploměry","lat":"Hydrargyrum"},{"z":81,"s":"Tl","n":"thallium","p":6,"g":13,"st":"III.A","d":"kov","sk":"s","ar":204.38,"ars":"204,38","ox":"I, III","j":[208],"jr":[208]},{"z":82,"s":"Pb","n":"olovo","p":6,"g":14,"st":"IV.A","d":"kov","sk":"s","ar":207.2,"ars":"207,2","ox":"II, IV","skola":"207,2","pis":1,"j":[206,208,212],"jr":[212],"zivot":"závaží na rybaření, akumulátor v autě","lat":"Plumbum"},{"z":83,"s":"Bi","n":"bismut","p":6,"g":15,"st":"V.A","d":"kov","sk":"s","ar":208.98,"ars":"208,98","ox":"III","j":[212,213,214],"jr":[212,213,214]},{"z":84,"s":"Po","n":"polonium","p":6,"g":16,"st":"VI.A","d":"kov","sk":"s","a":209,"ox":"IV, II","rad":1,"j":[212,214,216,218],"jr":[212,214,216,218]},{"z":85,"s":"At","n":"astat","p":6,"g":17,"st":"VII.A","d":"hal","sk":"s","a":210,"ox":"−I","rad":1,"j":[210,217],"jr":[210,217]},{"z":86,"s":"Rn","n":"radon","p":6,"g":18,"st":"VIII.A","d":"vzp","sk":"g","a":222,"ox":"0","rad":1,"j":[219,220,222],"jr":[219,220,222]},{"z":87,"s":"Fr","n":"francium","p":7,"g":1,"st":"I.A","d":"alk","sk":"s","a":223,"ox":"I","rad":1},{"z":88,"s":"Ra","n":"radium","p":7,"g":2,"st":"II.A","d":"alz","sk":"s","a":226,"ox":"II","rad":1,"j":[223,224,225,226,228],"jr":[223,224,225,226,228]},{"z":89,"s":"Ac","n":"aktinium","p":7,"g":3,"st":"III.B","d":"akt","sk":"s","a":227,"ox":"III","rad":1,"j":[225,228],"jr":[225,228]},{"z":90,"s":"Th","n":"thorium","p":7,"g":3,"st":"III.B","d":"akt","sk":"s","ar":232.04,"ars":"232,04","ox":"IV","rad":1,"j":[228,230,232,234],"jr":[228,230,232,234]},{"z":91,"s":"Pa","n":"protaktinium","p":7,"g":3,"st":"III.B","d":"akt","sk":"s","ar":231.04,"ars":"231,04","ox":"V","rad":1,"j":[233,234],"jr":[233,234]},{"z":92,"s":"U","n":"uran","p":7,"g":3,"st":"III.B","d":"akt","sk":"s","ar":238.03,"ars":"238,03","ox":"VI, IV","rad":1,"j":[233,234,238],"jr":[233,234,238]},{"z":93,"s":"Np","n":"neptunium","p":7,"g":3,"st":"III.B","d":"akt","sk":"s","a":237,"ox":"V","rad":1},{"z":94,"s":"Pu","n":"plutonium","p":7,"g":3,"st":"III.B","d":"akt","sk":"s","a":244,"ox":"IV","rad":1},{"z":95,"s":"Am","n":"americium","p":7,"g":3,"st":"III.B","d":"akt","sk":"s","a":243,"ox":"III","rad":1},{"z":96,"s":"Cm","n":"curium","p":7,"g":3,"st":"III.B","d":"akt","sk":"s","a":247,"ox":"III","rad":1},{"z":97,"s":"Bk","n":"berkelium","p":7,"g":3,"st":"III.B","d":"akt","sk":"s","a":247,"ox":"III","rad":1},{"z":98,"s":"Cf","n":"kalifornium","p":7,"g":3,"st":"III.B","d":"akt","sk":"s","a":251,"ox":"III","rad":1},{"z":99,"s":"Es","n":"einsteinium","p":7,"g":3,"st":"III.B","d":"akt","sk":"s","a":252,"ox":"III","rad":1},{"z":100,"s":"Fm","n":"fermium","p":7,"g":3,"st":"III.B","d":"akt","sk":"s","a":257,"ox":"III","rad":1},{"z":101,"s":"Md","n":"mendelevium","p":7,"g":3,"st":"III.B","d":"akt","sk":"s","a":258,"ox":"III","rad":1},{"z":102,"s":"No","n":"nobelium","p":7,"g":3,"st":"III.B","d":"akt","sk":"s","a":259,"ox":"II","rad":1},{"z":103,"s":"Lr","n":"lawrencium","p":7,"g":3,"st":"III.B","d":"akt","sk":"s","a":266,"ox":"III","rad":1},{"z":104,"s":"Rf","n":"rutherfordium","p":7,"g":4,"st":"IV.B","d":"pre","sk":"?","a":267,"rad":1,"nez":1},{"z":105,"s":"Db","n":"dubnium","p":7,"g":5,"st":"V.B","d":"pre","sk":"?","a":268,"rad":1,"nez":1},{"z":106,"s":"Sg","n":"seaborgium","p":7,"g":6,"st":"VI.B","d":"pre","sk":"?","a":269,"rad":1,"nez":1},{"z":107,"s":"Bh","n":"bohrium","p":7,"g":7,"st":"VII.B","d":"pre","sk":"?","a":270,"rad":1,"nez":1},{"z":108,"s":"Hs","n":"hassium","p":7,"g":8,"st":"VIII.B","d":"pre","sk":"?","a":269,"rad":1,"nez":1},{"z":109,"s":"Mt","n":"meitnerium","p":7,"g":9,"st":"VIII.B","d":"pre","sk":"?","a":278,"rad":1,"nez":1},{"z":110,"s":"Ds","n":"darmstadtium","p":7,"g":10,"st":"VIII.B","d":"pre","sk":"?","a":281,"rad":1,"nez":1},{"z":111,"s":"Rg","n":"roentgenium","p":7,"g":11,"st":"I.B","d":"pre","sk":"?","a":282,"rad":1,"nez":1},{"z":112,"s":"Cn","n":"kopernicium","p":7,"g":12,"st":"II.B","d":"pre","sk":"?","a":285,"rad":1,"nez":1},{"z":113,"s":"Nh","n":"nihonium","p":7,"g":13,"st":"III.A","d":"kov","sk":"?","a":286,"rad":1,"nez":1},{"z":114,"s":"Fl","n":"flerovium","p":7,"g":14,"st":"IV.A","d":"kov","sk":"?","a":289,"rad":1,"nez":1},{"z":115,"s":"Mc","n":"moscovium","p":7,"g":15,"st":"V.A","d":"kov","sk":"?","a":290,"rad":1,"nez":1},{"z":116,"s":"Lv","n":"livermorium","p":7,"g":16,"st":"VI.A","d":"kov","sk":"?","a":293,"rad":1,"nez":1},{"z":117,"s":"Ts","n":"tennessin","p":7,"g":17,"st":"VII.A","d":"hal","sk":"?","a":294,"rad":1,"nez":1},{"z":118,"s":"Og","n":"oganesson","p":7,"g":18,"st":"VIII.A","d":"vzp","sk":"?","a":294,"rad":1,"nez":1}];
+const DRUH = { alk: "alkalický kov (kov)", alz: "kov alkalických zemin (kov)", pre: "přechodný kov (kov)", kov: "kov", lan: "lanthanoid (kov)",
+  akt: "aktinoid (kov)", pol: "polokov", nek: "nekov", hal: "halogen (nekov)", vzp: "vzácný plyn (nekov)" };
+const SKUP = { s: "pevná látka", l: "kapalina", g: "plyn", "?": "neznámé – vzniklo jen pár atomů" };
+const RODINA = { 1: "alkalické kovy (kromě vodíku)", 2: "kovy alkalických zemin", 17: "halogeny", 18: "vzácné plyny" };
+const psp = document.getElementById("psp"), karta = document.getElementById("karta");
+const carka = x => String(x).replace(".", ",");
+const ar2 = d => d.ars != null ? d.ars : "[" + d.a + "]";
+const bez = t => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+function nuk(a, z, s) { return `<span class="nuk"><span class="ci"><span>${a}</span><span>${z}</span></span><span class="zn">${s}</span></span>`; }
+
+// ---------- stavba tabulky ----------
+const bunky = {};
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function umisti(e, r, c) { e.style.gridRow = r; e.style.gridColumn = c; psp.appendChild(e); }
+umisti(el("div", "hl", ""), 1, 1);
+for (let g = 1; g <= 18; g++) { const st = PRVKY.find(d => d.g === g).st; umisti(el("div", "hl", `<b>${g}</b>${st}`), 1, g + 1); }
+for (let p = 1; p <= 7; p++) umisti(el("div", "per", p), p + 1, 1);
+umisti(el("div", "fmez"), 9, 1);
+for (const d of PRVKY) {
+  const b = el("button", "bun d-" + d.d + " k-" + (d.sk === "?" ? "q" : d.sk) + (d.pis ? " pis" : ""));
+  b.type = "button"; b.dataset.z = d.z;
+  b.setAttribute("aria-label", d.n + ", " + d.s + ", protonové číslo " + d.z);
+  b.innerHTML = `<span class="z">${d.z}</span>${d.rad ? '<span class="rad">☢</span>' : ""}<span class="s">${d.s}</span><span class="n">${d.n}</span><span class="ar">${ar2(d)}</span>${d.ox ? `<span class="ox">${d.ox.replace(/ \(.*\)/, "")}</span>` : ""}`;
+  let r = d.p + 1, c = d.g + 1;
+  if (d.z >= 57 && d.z <= 71) { r = 10; c = d.z - 57 + 4; }
+  if (d.z >= 89 && d.z <= 103) { r = 11; c = d.z - 89 + 4; }
+  umisti(b, r, c); bunky[d.z] = b;
+}
+umisti(el("div", "bun mezera", "57–71<br>La–Lu"), 7, 4);
+umisti(el("div", "bun mezera", "89–103<br>Ac–Lr"), 8, 4);
+umisti(el("div", "per", "La"), 10, 3); umisti(el("div", "per", "Ac"), 11, 3);
+
+// ---------- karta ----------
+let vybrany = null;
+function ukaz(z, posun) {
+  const d = PRVKY[z - 1]; if (!d) return;
+  if (vybrany) bunky[vybrany].classList.remove("vyb");
+  vybrany = z; bunky[z].classList.add("vyb");
+  const radky = [];
+  radky.push(["protonové číslo Z", `${d.z} → v jádře ${d.z} protonů, v neutrálním atomu ${d.z} elektronů`]);
+  if (d.ar != null) {
+    radky.push(["relativní atomová hmotnost A<sub>r</sub>", ar2(d) + (d.skola ? ` · ve výpočtech ve škole <b>${d.skola}</b>` : ` · zaokrouhleně ${carka((Math.round(d.ar * 10) / 10).toFixed(1))}`)]);
+  } else {
+    radky.push(["relativní atomová hmotnost A<sub>r</sub>", `neuvádí se (prvek nemá stálé složení izotopů) – v tabulce je v hranaté závorce nukleonové číslo nejstabilnějšího izotopu: <b>${d.a}</b>`]);
+  }
+  if (d.rad && d.ar != null) radky.push(["proč má A<sub>r</sub>", "i když je radioaktivní, jeho izotopy jsou v přírodě ve stálém poměru"]);
+  if (d.a) radky.push(["nejstabilnější izotop", `${nuk(d.a, d.z, d.s)} – ${d.z} protonů, ${d.a - d.z} neutronů (N = ${d.a} − ${d.z})`]);
+  radky.push(["skupina", `${d.g}. skupina (${d.st})` + (RODINA[d.g] && !(d.g === 1 && d.z === 1) ? " – " + RODINA[d.g] : "") + (d.z >= 57 && d.z <= 71 ? " – lanthanoidy" : "") + (d.z >= 89 && d.z <= 103 ? " – aktinoidy" : "")]);
+  radky.push(["perioda", `${d.p}. perioda`]);
+  if (d.ox) radky.push(["oxidační čísla", d.ox + (d.vzdy ? ` · <b>${d.vzdy}</b>` : "")]);
+  else radky.push(["oxidační čísla", "neznámá (vzniklo jen pár atomů)"]);
+  radky.push(["skupenství při 20 °C", SKUP[d.sk]]);
+  radky.push(["radioaktivita", d.rad ? "☢ všechny izotopy jsou radioaktivní" : (d.jr ? "má stabilní izotopy, některé jeho izotopy jsou radioaktivní (☢ níže)" : "má stabilní izotopy")]);
+  if (d.j) radky.push(["jádra z učiva", '<span class="jadra">' + d.j.map(a => `<span>${nuk(a, d.z, d.s)} = ${d.z} p + ${a - d.z} n${d.jr && d.jr.includes(a) ? " ☢" : ""}</span>`).join("") + "</span>"]);
+  if (d.lat) radky.push(["latinsky", d.lat]);
+  if (d.zivot) radky.push(["ze života", d.zivot]);
+  if (d.pis) radky.push(["písemka", "patří mezi 30 prvků z písemky (název ↔ značka)"]);
+  karta.innerHTML = `<div class="hlava"><div class="velka d-${d.d}"><span class="z">${d.z}</span><span class="s">${d.s}</span><span class="ar">${ar2(d)}</span></div>
+    <div><h2>${d.n}</h2><div class="druh">${DRUH[d.d]}${d.nez ? " – vlastnosti neznámé, odhad podle polohy" : ""}</div></div>
+    <div class="sipky"><button class="tl" type="button" data-sip="-1" aria-label="předchozí prvek"${d.z === 1 ? " disabled" : ""}>‹ ${d.z - 1 || ""}</button><button class="tl" type="button" data-sip="1" aria-label="další prvek"${d.z === 118 ? " disabled" : ""}>${d.z === 118 ? "" : d.z + 1} ›</button></div></div>
+    <dl>${radky.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>`;
+  karta.hidden = false;
+  if (posun) karta.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+psp.addEventListener("click", e => { const b = e.target.closest(".bun[data-z]"); if (b) ukaz(+b.dataset.z, true); });
+karta.addEventListener("click", e => { const b = e.target.closest("[data-sip]"); if (b) ukaz(vybrany + +b.dataset.sip, false); });
+
+// ---------- hledání ----------
+const vstup = document.getElementById("hledat"), navrhy = document.getElementById("navrhy"), hlaska = document.getElementById("hlaska");
+function hledej(t) {
+  t = t.trim(); navrhy.innerHTML = ""; hlaska.textContent = "";
+  if (!t) return;
+  if (/^\d+$/.test(t)) {
+    const z = +t;
+    if (z >= 1 && z <= 118) ukaz(z, true); else hlaska.textContent = "Prvek s protonovým číslem " + t + " neexistuje (známe Z = 1 až 118).";
+    return;
+  }
+  let d = PRVKY.find(x => x.s === t) || PRVKY.find(x => x.s.toLowerCase() === t.toLowerCase());
+  const b = bez(t);
+  const shody = PRVKY.filter(x => bez(x.n).startsWith(b));
+  if (d && !shody.some(x => bez(x.n) === b)) { ukaz(d.z, true); if (shody.length) nabidni(shody.filter(x => x !== d)); return; }
+  const presne = shody.find(x => bez(x.n) === b);
+  if (presne) { ukaz(presne.z, true); return; }
+  if (shody.length === 1) { ukaz(shody[0].z, true); return; }
+  if (shody.length) { nabidni(shody); return; }
+  hlaska.textContent = "Nic jsem nenašel. Zkus protonové číslo, značku (Fe) nebo český název (železo).";
+}
+function nabidni(seznam) {
+  navrhy.innerHTML = seznam.slice(0, 10).map(x => `<button class="tl" type="button" data-z="${x.z}">${x.n} (${x.s}, ${x.z})</button>`).join("");
+}
+navrhy.addEventListener("click", e => { const b = e.target.closest("[data-z]"); if (b) ukaz(+b.dataset.z, true); });
+vstup.addEventListener("input", () => hledej(vstup.value));
+vstup.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); vstup.blur(); } });
+
+// ---------- přepínače ----------
+const tPis = document.getElementById("t-pis"), tSkup = document.getElementById("t-skup");
+tPis.addEventListener("click", () => { const on = tPis.getAttribute("aria-pressed") !== "true"; tPis.setAttribute("aria-pressed", on); psp.classList.toggle("jen-pis", on); });
+tSkup.addEventListener("click", () => { const on = tSkup.getAttribute("aria-pressed") !== "true"; tSkup.setAttribute("aria-pressed", on); psp.classList.toggle("skup", on);
+  document.getElementById("leg-druh").hidden = on; document.getElementById("leg-skup").hidden = !on; });
+</script>
+</body>
+</html>
