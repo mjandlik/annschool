@@ -548,6 +548,7 @@ if not _kp:
     chyba("system/Kontrola_pokryti_vXX.py chybí")
 else:
     import importlib.util as _iu
+    sys.dont_write_bytecode = True
     _sp = _iu.spec_from_file_location("kontrola_pokryti", os.path.join("system", _kp[-1]))
     _kpm = _iu.module_from_spec(_sp); _sp.loader.exec_module(_kpm)
     _temata = set()
